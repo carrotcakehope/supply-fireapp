@@ -12,9 +12,9 @@ echo.
 
 :: [가드] 원격 로드 구조 보호 — server.url 없으면 번들 빌드가 되어 APK가 ~283MB로 커지고
 ::        웹배포가 앱에 안 먹혀 재설치 지옥이 된다. 반드시 server.url 이 있어야 빌드 진행.
-findstr /C:"github.io/fireapp" capacitor.config.json >nul
+findstr /C:"github.io/app" capacitor.config.json >nul
 if errorlevel 1 (
-    echo [ERROR] capacitor.config.json 에 server.url ^(github.io/fireapp^) 이 없습니다!
+    echo [ERROR] capacitor.config.json 에 server.url ^(github.io/app^) 이 없습니다!
     echo         원격 로드 구조가 깨졌습니다. server.url 복구 후 다시 빌드하세요.
     echo         ^(번들 빌드는 APK ~283MB + 웹배포가 앱에 반영 안 됨^)
     pause

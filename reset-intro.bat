@@ -30,9 +30,9 @@ echo Done
 echo [4/4] Pushing to GitHub...
 git config user.name "carrotcakehope" > nul 2>&1
 git config user.email "carrotcakehpe@gmail.com" > nul 2>&1
-git remote get-url fireapp > nul 2>&1
+git remote get-url appsite > nul 2>&1
 if %errorlevel% neq 0 (
-    git remote add fireapp https://github.com/carrotcakehope/fireapp.git
+    git remote add appsite https://github.com/fire-assistant/app.git
 )
 git fetch origin
 git reset --soft origin/main
@@ -44,13 +44,13 @@ if exist video              git add video/
 git commit -m "update: reset intro video for all users" --allow-empty
 git push origin main
 if %errorlevel% neq 0 ( echo [ERROR] push to supply-fireapp failed & pause & exit /b 1 )
-git push fireapp main --force
-if %errorlevel% neq 0 ( echo [ERROR] push to fireapp failed & pause & exit /b 1 )
+git push appsite main --force
+if %errorlevel% neq 0 ( echo [ERROR] push to appsite failed & pause & exit /b 1 )
 
 echo.
 echo ================================
 echo  Done! Reflected in 1-2 min
-echo  https://carrotcakehope.github.io/fireapp
+echo  https://fire-assistant.github.io/app
 echo ================================
 echo.
 pause

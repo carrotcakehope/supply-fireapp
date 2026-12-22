@@ -26,6 +26,7 @@ function isLocalEnv() {
   return false;
 }
 function isGaSuppressed() {
+  if (window.__analyticsDisabled) return true; // index.html 판정(실제 주소가 아님, ?noga 등)을 그대로 따름
   var until = Number(localStorage.getItem('gaSuppressedUntil') || '0');
   if (localStorage.getItem('devMode') === 'true') return true;
   if (Date.now() < until) return true;

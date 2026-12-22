@@ -37,18 +37,11 @@
   <!-- Analytics (devMode/gaSuppressed면 GTM·gtag 스크립트 자체를 로드하지 않음) -->
   <script>(function(){
     var until = Number(localStorage.getItem('gaSuppressedUntil') || '0');
-    var h = location.hostname;
-    var isLocal = !h
-      || location.protocol === 'file:'
-      || h === 'localhost'
-      || h === '127.0.0.1'
-      || h === '0.0.0.0'
-      || h === '::1'
-      || h.endsWith('.local')
-      || /^192\.168\./.test(h)
-      || /^10\./.test(h)
-      || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
-    var isDev = localStorage.getItem('devMode') === 'true' || Date.now() < until || isLocal;
+    // 통계는 실제 사이트 주소에서만 집계 (localhost·미리보기·옛 주소·복사본은 전부 제외)
+    var isRealSite = location.hostname === 'fire-assistant.github.io';
+    // 배포 확인용: 주소에 ?noga 를 붙여 한 번 열면 그 브라우저는 계속 통계에서 제외
+    if (new URLSearchParams(location.search).has('noga')) localStorage.setItem('noGa', 'true');
+    var isDev = localStorage.getItem('devMode') === 'true' || localStorage.getItem('noGa') === 'true' || Date.now() < until || !isRealSite;
     window.__analyticsDisabled = isDev;
     window['ga-disable-G-LKQZX5YS2H'] = isDev;
     if (isDev) return;

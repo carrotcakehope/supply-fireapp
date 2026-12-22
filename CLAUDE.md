@@ -2,7 +2,8 @@
 
 - **이 앱은 원격 로드(remote-load) APK다.** `capacitor.config.json`의 `server.url`이 **반드시 있어야** 한다. APK는 번들된 파일이 아니라 이 URL(github.io)을 띄운다.
   - **현재 주소: `https://fire-assistant.github.io/app` (fire-assistant org, repo `app`).**
-  - 옛 주소 `https://carrotcakehope.github.io/fireapp` 도 **병행 유지 중**(기존 설치 APK가 그 server.url로 고정돼 있어 안 끊기게). `웹배포.bat`가 `fireapp`(옛)·`appsite`(새) 양쪽에 동시 push 한다. 신규 빌드 APK는 새 주소를 본다.
+  - 옛 주소 `https://carrotcakehope.github.io/fireapp` 는 2026-12-22 버전(커밋 5363d69)에서 **동결**. 기능은 그대로 쓰되 열 때마다 사이트 이전 안내 창과 "옛 사이트" 띠가 뜬다(원본: `old-site/old-notice.js`). `웹배포.bat`는 `appsite`(새)에만 올린다. `fireapp` 저장소에 다시 push하지 말 것(이전 안내가 덮어써짐). 공휴일은 새 사이트의 `holidays.json`을 받아 쓰므로 그 파일과 worker의 옛 주소 허용(`ALLOWED_ORIGINS`)을 지우지 말 것.
+  - 옛 주소 방문이 거의 없어지면 `old-site/docs/`(기능 없이 안내 화면만)로 교체한다.
 - **그래서 app.js/index.html/styles.css 등 웹 코드 수정은 `웹배포.bat`만 돌리면 폰 앱에도 즉시 반영된다. APK 재설치 불필요.**
 - **APK 재빌드·재설치를 시키지 말 것.** capacitor 네이티브 설정/플러그인/MainActivity를 바꿀 때만 (거의 없음). 코드 버그 수정은 무조건 웹배포로 끝.
 - `server.url`이 빠지면 번들 방식이 되어 ① APK가 245MB 이미지까지 떠안아 ~283MB로 비대해지고 ② 웹배포가 앱에 안 먹혀 매번 283MB 재설치 지옥이 된다. (2026-04~05 실제로 이 일이 났었음: server.url 제거됨 → 번들 APK 설치 → 재설치 지옥. server.url 복구로 해결.)
@@ -15,6 +16,12 @@
   - 홈에서 더블탭 종료는 시간 기반(`_homeExitArmedAt`). 홈 클릭도 연료를 쌓아야 얕은 탐색 후에도 홈에서 토스트가 뜬다(홈 연료 스킵 금지).
 - **수용된 한계(고치려 들지 말 것):** 앱 켜자마자 **아무 터치 없이 첫 뒤로가기**를 누르면 종료된다. 로드 직후엔 연료(히스토리 엔트리)가 0이라 popstate로 못 막고, 네이티브 back은 위 이유로 불가. 한 번이라도 화면을 터치(=연료 생성)하면 정상. 사용자와 합의해 이 엣지는 수용함(2026-05-31).
 - 정리: 뒤로가기 코드는 popstate 모델 유지. `@capacitor/app`/네이티브 onBackPressed/registerPlugin 재시도 금지.
+
+## 실제 사이트 확인 시 방문 통계(GA)에 잡히지 않게 할 것
+
+- 배포 반영 확인은 **`curl`로 파일 내용만** 받아서 할 것(예: `styles.css`, `sw.js`의 버전). 스크립트가 실행되지 않아 통계에 안 잡힌다.
+- 화면을 꼭 봐야 하면 localhost 미리보기를 쓰고, 실제 주소를 브라우저로 열어야만 할 때는 **반드시 `https://fire-assistant.github.io/app/?noga`** 로 열 것(그 브라우저는 이후 계속 통계 제외). `?noga` 없이 실제 주소를 열지 말 것. 옛 주소 안내 화면도 통계를 집계하므로 똑같이 `?noga`를 붙인다.
+- (2026-12-22 Claude가 배포 확인하려고 실제 주소를 여러 번 열어 방문자로 집계된 일이 있었음.)
 
 # 작업 원칙
 
