@@ -13,7 +13,14 @@ h3{margin:0;font-size:18px;line-height:1.4}
 p{margin:0}
 .sub{color:var(--sub)}
 ul{list-style:none;margin:0;padding:0}
-.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 56px;padding-top:36px;align-items:end}
+.hero{position:relative;height:clamp(520px,42vw,680px);overflow:hidden;background:#3b5487;color:#fff}
+.hero .photo{position:absolute;top:0;right:0;width:111%;height:100%;object-fit:cover;object-position:50% 0;filter:saturate(.6)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(22,52,116,.88),rgba(36,64,122,.62) 45%,rgba(28,46,86,.45))}
+.hero .scene{position:absolute;z-index:1;right:max(0px,calc(50% - 560px));bottom:0;height:94%;width:auto}
+.hero .wrap{position:relative;z-index:2;padding-top:clamp(32px,6vw,84px)}
+.hero h1{font-size:clamp(32px,4.4vw,54px);line-height:1.25}
+.hero p{font-size:clamp(16px,1.5vw,19px);margin-top:12px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 56px;padding-top:36px;align-items:start}
 .who{border-top:2px solid var(--ink);margin-top:14px}
 .who a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 4px;border-bottom:1px solid var(--line);text-decoration:none}
 .who a:hover strong{text-decoration:underline;text-underline-offset:4px}
@@ -21,10 +28,24 @@ ul{list-style:none;margin:0;padding:0}
 .who span{color:var(--sub);font-size:15px}
 .stand{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .stand img{display:block;margin-bottom:-6px}
-table{width:100%;border-collapse:collapse;table-layout:fixed;border-top:2px solid var(--ink)}
-th,td{border-bottom:1px solid var(--line);padding:9px 2px;text-align:center;font-size:15px}
-thead th{font-weight:500}
-td span{display:block;padding:4px 0;font-weight:700;font-size:14px}
+.turn{display:flex;gap:4px;margin-right:auto}
+.turn button{width:44px;height:44px;margin-block:-6px;padding:0;border:0;background:none;font-size:26px;line-height:1}
+.turn button:hover:not(:disabled){color:var(--red)}
+.turn button:disabled{opacity:.3;cursor:default}
+.month{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:36px;grid-auto-rows:minmax(60px,1fr);border-top:2px solid var(--ink)}
+.month>*{border-bottom:1px solid var(--line);padding:5px 3px;font-size:15px;line-height:20px}
+.month .dow{padding-block:7px;text-align:center;font-weight:500}
+.month a{display:grid;grid-template-columns:1fr 1fr;gap:3px;align-content:center;text-decoration:none}
+.month b{grid-column:1/-1;padding-left:3px;font-weight:700}
+.month a:hover b{text-decoration:underline;text-underline-offset:3px}
+.month a span,.key span{text-align:center;font-size:13px;line-height:24px;font-weight:500}
+.month .full,.key .full{text-decoration:line-through}
+.month .off{display:grid;align-content:center;color:var(--red);padding-left:6px}
+.month .off b{padding:0}
+.month .off small{font-size:13px;line-height:17px}
+.under{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px}
+.key{display:flex;gap:4px}
+.key span{padding:0 10px}
 .more{display:inline-block;line-height:44px;font-weight:500;text-underline-offset:4px}
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 20px}
 .tabs{display:flex;flex-wrap:wrap;gap:0 22px;border-bottom:1px solid var(--line);margin-top:8px}
@@ -32,9 +53,21 @@ td span{display:block;padding:4px 0;font-weight:700;font-size:14px}
 .tabs [aria-pressed=true]{font-weight:700;border-color:var(--red)}
 .rows li{display:grid;grid-template-columns:110px minmax(0,1fr);gap:2px 20px;padding:14px 4px;border-bottom:1px solid var(--line)}
 .rows small{font-size:15px;color:var(--sub)}
-.pics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:14px}
-.pics div{aspect-ratio:1;border:1px dashed #9a9a9a;display:grid;place-items:center;text-align:center;font-size:14px;color:var(--sub);padding:8px}
+.pics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:14px}
+.pics a{display:block;text-decoration:none}
+.pics a:hover h3{text-decoration:underline;text-underline-offset:4px}
+.pics img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border:1px solid var(--line)}
+.pics small{font-size:14px;color:var(--sub)}
 .pics h3{font-size:16px;margin-top:8px}
+#post{width:min(980px,calc(100% - 32px));max-height:90vh;max-height:90dvh;padding:0;border:1px solid var(--ink);color:inherit;background:#fff;overflow:auto;overscroll-behavior:contain}
+#post::backdrop{background:rgba(0,0,0,.6)}
+html:has(#post[open]){overflow:hidden;scrollbar-gutter:stable}
+#post .bar{position:sticky;top:0;display:flex;justify-content:flex-end;background:#fff;border-bottom:1px solid var(--line)}
+#post .bar button{min-height:48px;padding:0 24px;border:0;background:none;font-weight:700}
+#post .body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 32px;align-items:start;padding:24px}
+#post img{display:block;width:100%;height:auto}
+#post small{display:block;font-size:15px;color:var(--sub);margin-top:4px}
+#post p{white-space:pre-line;margin:16px 0}
 .game{display:flex;flex-wrap:wrap;align-items:center;gap:12px 32px;border:1px solid var(--ink);padding:20px 24px;margin-top:52px}
 .game div{flex:1 1 280px}
 .btn{display:inline-block;padding:11px 22px;background:var(--red);color:#fff;font-weight:700;text-decoration:none}
@@ -42,10 +75,26 @@ td span{display:block;padding:4px 0;font-weight:700;font-size:14px}
 .tools li{break-inside:avoid;display:flex;flex-wrap:wrap;gap:0 14px;padding:11px 4px;border-bottom:1px solid var(--line)}
 .tools strong{min-width:9em}
 .tools a{flex:1;text-underline-offset:4px}
+/* 넓은 화면: 달력 높이를 왼쪽 네 줄과 똑같이 해서 첫 줄과 끝 줄을 맞춘다 */
+@media(min-width:761px){
+.top{--row:84px;padding-top:60px}
+.who a{height:var(--row);padding-block:0}
+.month{height:calc(var(--row)*4 + 2px)}
+.stand{position:relative;align-items:center;margin-bottom:14px}
+.stand img{position:absolute;right:0;bottom:-16px}
+}
+@media(min-width:761px) and (max-width:1080px){.stand img{display:none}}
 @media(max-width:760px){
+.stand{align-items:center}
+.stand img{align-self:flex-end;width:96px;height:96px;margin-bottom:-6px}
+.month .off small{font-size:12px;line-height:15px}
+.hero{height:560px}
+.hero .scene{height:350px;right:50%;transform:translateX(50%)}
 .top{grid-template-columns:minmax(0,1fr)}
 .pics{grid-template-columns:repeat(2,minmax(0,1fr))}
 .tools{columns:1}
+#post{width:100%;max-width:100%;height:100vh;height:100dvh;max-height:none;border:0}
+#post .body{grid-template-columns:minmax(0,1fr);padding:16px 16px 32px}
 .rows li{grid-template-columns:minmax(0,1fr)}
 }
 </style>
@@ -56,11 +105,16 @@ td span{display:block;padding:4px 0;font-weight:700;font-size:14px}
 <nav aria-label="주 메뉴"><a href="#edu">소방교육</a><a href="schedule.html">교육 일정</a><a href="../index.html?citizen">우리 건물</a><a href="#promo">홍보자료</a><a href="game.html">게임</a><a href="#officer">소방관용</a></nav>
 </div></div>
 
-<div class="wip"><div class="wrap">만드는 중인 사이트입니다. <b>교육 일정과 사진은 실제가 아닌 예시</b>예요.</div></div>
+<div class="hero">
+<img class="photo" src="img/daegu-1920.webp" srcset="img/daegu-1100.webp 1100w, img/daegu-1920.webp 1920w" sizes="(max-width: 760px) 300px, 111vw" fetchpriority="high" alt="높은 곳에서 내려다본 대구 시내">
+<img class="scene" src="img/scene.svg?v=2" width="620" height="520" alt="119 점무늬 언덕 위에서 경례하는 일구">
+<div class="wrap"><h1>불나기 전에<br>먼저 챙겨요</h1><p>소방교육, 우리 건물 점검, 홍보자료</p></div>
+</div>
+<div class="wip"><div class="wrap">만드는 중인 사이트입니다. <b>교육 일정은 실제가 아닌 예시</b>예요.</div></div>
 <main class="wrap">
 <div class="top">
 <div>
-<h1>어떤 일로 오셨어요?</h1>
+<h2>어떤 일로 오셨어요?</h2>
 <div class="who">
 <a href="#edu"><div><strong>소방교육을 받고 싶어요</strong><span>유치원, 학교, 직장, 경로당</span></div><b aria-hidden="true">→</b></a>
 <a href="../index.html?citizen"><div><strong>우리 건물을 점검하고 싶어요</strong><span>건물주, 업주, 소방안전관리자</span></div><b aria-hidden="true">→</b></a>
@@ -69,12 +123,9 @@ td span{display:block;padding:4px 0;font-weight:700;font-size:14px}
 </div>
 </div>
 <div>
-<div class="stand"><h2>1월 첫 주 교육 일정 <small>(예시)</small></h2><img class="px" src="img/salute.png" width="128" height="128" alt="경례하는 일구"></div>
-<table>
-<thead><tr><td></td><th scope="col">4 월</th><th scope="col">5 화</th><th scope="col">6 수</th><th scope="col">7 목</th><th scope="col">8 금</th></tr></thead>
-<tbody id="week"></tbody>
-</table>
-<a class="more" href="schedule.html">2027년 전체 일정 보기</a>
+<div class="stand"><h2 aria-live="polite"><span id="mon"></span> 교육 일정 <small>(예시)</small></h2><div class="turn"><button type="button" id="prev" aria-label="이전 달">‹</button><button type="button" id="next" aria-label="다음 달">›</button></div><img class="px" src="img/salute.png" width="128" height="128" alt="경례하는 일구"></div>
+<div class="month" id="days"></div>
+<div class="under"><div class="key"><span class="free">여유</span><span class="busy">복잡</span><span class="full">마감</span></div><a class="more" href="schedule.html">2027년 전체 일정 보기</a></div>
 </div>
 </div>
 
@@ -97,13 +148,8 @@ td span{display:block;padding:4px 0;font-weight:700;font-size:14px}
 </section>
 
 <section id="promo">
-<div class="head"><h2>홍보자료</h2><span class="sub">소방서 인스타그램에 올린 글이 이 자리에 나옵니다</span></div>
-<div class="pics">
-<article><div>인스타 사진 1</div><h3>겨울철 난방기구</h3></article>
-<article><div>인스타 사진 2</div><h3>명절 음식 조리</h3></article>
-<article><div>인스타 사진 3</div><h3>봄철 산불 예방</h3></article>
-<article><div>인스타 사진 4</div><h3>여름철 에어컨</h3></article>
-</div>
+<div class="head"><h2>홍보자료</h2><a class="more" href="https://www.instagram.com/dalseo_fire119/" target="_blank" rel="noopener">달서소방서 인스타그램에서 더 보기</a></div>
+<div class="pics" id="posts"></div>
 </section>
 
 <div class="game">
@@ -125,14 +171,44 @@ td span{display:block;padding:4px 0;font-weight:700;font-size:14px}
 </ul>
 </section>
 </main>
-<footer class="end"><div class="wrap"><strong>불이 나면 대피 먼저, 신고는 119</strong><br>개인이 만드는 중인 사이트이며 소방기관 공식 사이트가 아닙니다. 교육 내용은 예시입니다.</div></footer>
+<dialog id="post" aria-labelledby="postTitle">
+<div class="bar"><button type="button" id="postClose">닫기</button></div>
+<div class="body">
+<img id="postImg" alt="">
+<div><h2 id="postTitle"></h2><small id="postDate"></small><p id="postText"></p><a class="more" id="postLink" target="_blank" rel="noopener"></a></div>
+</div>
+</dialog>
+<footer class="end"><div class="wrap"><strong>불이 나면 대피 먼저, 신고는 119</strong><br>개인이 만드는 중인 사이트이며 소방기관 공식 사이트가 아닙니다. 교육 내용은 예시입니다.<br>첫 화면 사진: <a href="https://unsplash.com/photos/2OVrcbIyNT0" target="_blank" rel="noopener">HFNY4, Unsplash</a></div></footer>
+<script src="edu-data.js"></script>
 <script>
 {
 const $ = (i) => document.getElementById(i);
-const W = { free: '여유', busy: '복잡', full: '마감' };
-// schedule.html의 예시 자료와 같은 상태
-const week = [['오전', ['free', 'free', 'full', 'free', 'free']], ['오후', ['free', 'free', 'free', 'busy', 'free']]];
-$('week').innerHTML = week.map(([n, a]) => '<tr><th scope="row">' + n + '</th>' + a.map((s) => '<td><span class="' + s + '">' + W[s] + '</span></td>').join('') + '</tr>').join('');
+const db = eduPlan.load();
+let m = eduPlan.firstMonth();
+const month = () => {
+const { YEAR, HOL, LABEL, pad, today } = eduPlan;
+$('mon').textContent = (m + 1) + '월';
+$('prev').disabled = m === 0;
+$('next').disabled = m === 11;
+let h = [...'월화수목금'].map((d) => '<div class="dow">' + d + '</div>').join('');
+let cells = 0;
+for (let d = 1; d <= new Date(YEAR, m + 1, 0).getDate(); d++) {
+const w = new Date(YEAR, m, d).getDay();
+if (w === 0 || w === 6) continue;
+if (!cells) for (; cells < w - 1; cells++) h += '<div></div>';
+cells++;
+const md = pad(m + 1) + '-' + pad(d), date = YEAR + '-' + md;
+if (HOL[md]) { h += '<div class="off"><b>' + d + '</b><small>' + HOL[md] + '</small></div>'; continue; }
+const [am, pm] = ['am', 'pm'].map((s) => date < today ? 'full' : eduPlan.state(db, date + '-' + s));
+h += '<a href="schedule.html#' + date + '" aria-label="' + (m + 1) + '월 ' + d + '일, 오전 ' + LABEL[am] + ', 오후 ' + LABEL[pm] + '"><b>' + d + '</b><span class="' + am + '">오전</span><span class="' + pm + '">오후</span></a>';
+}
+while (cells++ % 5) h += '<div></div>';
+$('days').innerHTML = h;
+};
+$('prev').onclick = () => { m--; month(); };
+$('next').onclick = () => { m++; month(); };
+month();
+
 const edu = {
 '유아': [['그림 자료', '불은 뜨거워요', '만지면 안 되는 물건을 그림으로 찾아봅니다.'], ['따라 하기', '연기 아래로 엉금엉금', '몸을 낮추고 밖으로 나가는 연습을 합니다.'], ['역할 놀이', '119에 전화해요', '이름과 있는 곳을 말하는 연습을 합니다.']],
 '초등학생': [['퀴즈', '우리 집 위험 찾기', '집 안에서 불이 날 만한 곳을 찾습니다.'], ['영상', '불이 나면 이렇게', '알리고, 대피하고, 신고하는 순서를 배웁니다.'], ['활동지', '우리 집 대피 지도', '가족과 함께 나가는 길 두 곳을 그려 봅니다.']],
@@ -147,6 +223,95 @@ $(id).onclick = (e) => { if (e.target.tagName === 'BUTTON') pick(e.target); };
 pick($(id).children[0]);
 };
 tabs('ages', Object.keys(edu), (a) => { $('lessons').innerHTML = edu[a].map(([k, t, d]) => '<li><small>' + k + '</small><div><h3>' + t + '</h3><p>' + d + '</p></div></li>').join(''); });
+// 홍보자료: 인스타그램 글. 사진은 img/insta/에 (id).jpg(목록용)와 (id)-large.jpg(글 창용) 두 장
+const posts = [
+{ id: 'DhO4-7czkFk', video: true, date: '12월 22일', title: '흉기난동 대처 방법', text: `🚨 예고 없는 흉기난동, 어떻게 대처해야 할까요?
+갑작스러운 위협 상황에서는 무엇보다 자신의 안전을 확보하는 것이 중요합니다.
+B tv 뉴스 「위기감지반」을 통해 흉기난동 발생 시 행동요령과 부상자 응급처치 방법을 알아봅니다.
+나와 주변 사람의 생명을 지키는 올바른 행동요령, 영상을 통해 확인해 주세요!` },
+{ id: 'DhLK9AoTJIn', date: '12월 20일', title: '달서 안전뉴스: 대설주의보 발효', text: `🚨 [달서 안전뉴스] 대구 대설주의보 발효
+
+12월 20일 22시 40분, 대구지역에 대설주의보가 발효되었습니다.
+밤사이 내린 눈과 젖은 도로가 얼어붙어 내일 아침 출근길 교통사고와 낙상사고가 우려됩니다.
+
+✅ 차량 서행 및 충분한 안전거리 확보
+✅ 교량·그늘진 도로 살얼음 주의
+✅ 보행 시 보폭 줄이고 미끄럼 주의
+✅ 가급적 대중교통 이용
+
+시민 여러분께서는 평소보다 여유 있게 출발하시고 안전한 출근길 되시길 바랍니다.` },
+{ id: 'DhLG-H3zTcO', date: '12월 20일', title: '대구지역 대설주의보 안내', text: `🚨 대구지역 대설주의보 발효 안내
+12월 20일 22시 40분, 대구지역에 대설주의보가 발효되었습니다.
+밤사이 내린 눈이 얼어붙어 내일(21일) 아침 출근길 도로 결빙 및 보행자 낙상사고가 우려됩니다.
+
+✅ 차량 운행 시 서행 및 안전거리 확보
+✅ 교량·터널 출입구 등 도로 살얼음 주의
+✅ 보행 시 미끄럼 방지 신발 착용
+✅ 가급적 대중교통 이용
+
+시민 여러분께서는 안전수칙을 준수하여 안전한 출근길 되시길 바랍니다. ☃️` },
+{ id: 'DhFOZFaT-JK', date: '12월 18일', title: '연말연시 화재예방 현장 행정지도', text: `🚒 연말연시 대비 화재예방 현장 행정지도
+달서소방서는 18일 관내 중점관리대상물인 대구 크리스탈호텔을 방문해 겨울철 화재예방 및 안전관리 강화를 위한 현장 행정지도를 실시했습니다.
+✅ 소방시설 및 피난기구 유지관리 상태 확인
+✅ 비상구 및 피난통로 확보 지도
+✅ 화재취약요인 확인 및 관계인 안전관리 당부
+시민 모두가 안전하고 따뜻한 연말연시를 보낼 수 있도록 달서소방서가 함께하겠습니다. 🧡` },
+{ id: 'Dgw4YtIzmWZ', video: true, date: '12월 10일', title: '어린이 불조심 포스터 전시회', text: `🎨 어린이들이 그린 안전한 세상, 달서소방서 온라인 불조심 포스터 전시회🎨
+
+달서소방서는 11월 불조심 강조의 달을 맞아 개최한 「2026년 어린이 불조심 포스터 공모전」 달서소방서 예선에서 총 82점의 출품작 중 우수작품 20점을 선정했습니다. 🏆
+
+이번 공모전은 어린이들이 그림을 통해 화재예방의 중요성을 배우고, 생활 속 안전수칙을 생각해 보는 뜻깊은 시간이었습니다.
+
+최우수상과 우수상으로 선정된 작품 2점은 달서소방서를 대표해 대구소방안전본부 주관 본선에 출품될 예정입니다.
+
+🖍️ 어린이들의 상상력과 정성이 담긴 수상작을 영상으로 만나보세요!
+
+작은 그림 한 장에 담긴 커다란 안전의 메시지.
+
+멋진 작품을 보내준 모든 어린이에게 감사드리며, 수상한 어린이들에게도 축하의 박수를 보냅니다. 👏
+
+어릴 때부터 실천하는 불조심,
+함께 만들어가는 안전한 달서! 🚒` }
+];
+const url = (p) => 'https://www.instagram.com/dalseo_fire119/' + (p.video ? 'reel/' : 'p/') + p.id + '/';
+$('posts').innerHTML = posts.map((p, i) => '<article><a href="' + url(p) + '" data-i="' + i + '"><img src="img/insta/' + p.id + '.jpg" alt="" loading="lazy"><h3>' + p.title + '</h3></a><small>' + p.date + (p.video ? ', 영상' : '') + '</small></article>').join('');
+const box = $('post');
+let stacked = false; // 글 창 몫의 기록 한 칸이 쌓여 있는지
+let undoing = false; // 그 칸을 되돌리는 중인지
+const stack = () => { history.pushState({ post: true }, ''); stacked = true; };
+if (history.state && history.state.post) history.replaceState(null, ''); // 글 창을 연 채 새로고침한 경우
+$('posts').onclick = (e) => {
+const a = e.target.closest('a');
+if (!a || e.ctrlKey || e.metaKey || e.shiftKey || !box.showModal) return;
+e.preventDefault();
+const p = posts[a.dataset.i];
+$('postImg').removeAttribute('src'); // 앞 글 사진이 잠깐 보이지 않게
+$('postImg').src = 'img/insta/' + p.id + '-large.jpg';
+$('postImg').alt = p.title + (p.video ? ' 영상의 대표 사진' : ' 사진');
+$('postTitle').textContent = p.title;
+$('postDate').textContent = p.date + ', 달서소방서 인스타그램';
+$('postText').textContent = p.text;
+$('postLink').href = url(p);
+$('postLink').textContent = p.video ? '인스타그램에서 영상 보기' : '인스타그램에서 보기';
+box.showModal();
+box.scrollTop = 0;
+stack();
+};
+// 휴대폰 뒤로가기로도 닫히게: 창을 열 때 기록 한 칸을 쌓고, 다른 방법으로 닫으면 그 칸을 되돌린다
+const undo = () => { if (stacked) { stacked = false; undoing = true; history.back(); } };
+const shut = () => { box.close(); undo(); };
+$('postClose').onclick = shut;
+box.onclick = (e) => { if (e.target === box) shut(); };
+box.onclose = () => { if (!box.open) undo(); }; // ESC로 닫힌 경우
+addEventListener('popstate', () => {
+if (undoing) { // 우리가 되돌린 것. 그 사이 다른 글을 열었으면 그 창은 그대로 둔다
+undoing = false;
+if (box.open && !(history.state && history.state.post)) stack();
+return;
+}
+stacked = false;
+if (box.open) box.close();
+});
 }
 </script>
 </body>

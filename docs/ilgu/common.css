@@ -9,7 +9,8 @@ a{color:inherit}
 :focus-visible{outline:3px solid #2563c9;outline-offset:2px}
 .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
 .px{image-rendering:pixelated}
-.site{border-bottom:1px solid var(--ink)}
+html{scroll-padding-top:58px}
+.site{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--ink)}
 .site .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px;padding-block:6px}
 .site a{text-decoration:none;line-height:44px}
 .site a:hover{text-decoration:underline;text-underline-offset:5px}
@@ -23,3 +24,9 @@ a{color:inherit}
 .full{background:#ededed;color:#595959}
 .wip{font-size:14px;color:var(--sub)}
 .wip .wrap{padding-block:10px 0}
+@media(max-width:720px){
+html{scroll-padding-top:90px}
+.site .wrap{padding-block:2px 0}
+.site nav{flex:1 0 100%;flex-wrap:nowrap;justify-content:space-between;gap:0 8px;overflow-x:auto;scrollbar-width:none;font-size:14px;white-space:nowrap}
+.site nav a{line-height:40px}
+}

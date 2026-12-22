@@ -10,12 +10,18 @@
 ## 뒤로가기(back) 구조와 한계 — 또 헤매지 말 것
 
 - **원격 로드 APK에는 Capacitor 네이티브 브리지가 주입되지 않는다** (원격 페이지에서 `window.Capacitor === undefined`, `window.AndroidBack === undefined`로 확인됨, 2026-05-31). 따라서 `@capacitor/app` 의 `backButton` 리스너도, `Capacitor.Plugins.App.exitApp` 도, MainActivity가 추가하는 JS 인터페이스도 **원격 페이지에선 못 쓴다.** 네이티브 back 핸들러 시도(=며칠 날림)는 이 구조에선 무의미. 다시 시도하지 말 것.
-- 그래서 뒤로가기는 **JS popstate "연료(fuel)" 모델**로만 동작한다 (app.js `initBackButton`):
+- 그래서 뒤로가기는 웹 코드로만 처리한다. 기본은 **JS popstate "연료(fuel)" 모델**, 연료가 없을 때는 아래 `CloseWatcher` (app.js `initBackButton`):
   - forward(사용자 클릭)마다 `history.pushState` 로 실제 엔트리 1개 적재(클릭=제스처라 크롬 history-intervention이 안 건너뜀).
   - `popstate` 에서 `doHandleBack`로 한 단계만 복원, re-push 안 함.
   - 홈에서 더블탭 종료는 시간 기반(`_homeExitArmedAt`). 홈 클릭도 연료를 쌓아야 얕은 탐색 후에도 홈에서 토스트가 뜬다(홈 연료 스킵 금지).
-- **수용된 한계(고치려 들지 말 것):** 앱 켜자마자 **아무 터치 없이 첫 뒤로가기**를 누르면 종료된다. 로드 직후엔 연료(히스토리 엔트리)가 0이라 popstate로 못 막고, 네이티브 back은 위 이유로 불가. 한 번이라도 화면을 터치(=연료 생성)하면 정상. 사용자와 합의해 이 엣지는 수용함(2026-05-31).
-- 정리: 뒤로가기 코드는 popstate 모델 유지. `@capacitor/app`/네이티브 onBackPressed/registerPlugin 재시도 금지.
+- **연료가 0칸일 때의 즉시 종료는 `CloseWatcher`로 해결함(2026-12-22, 사용자가 폰에서 확인). `armBackWatcher`/`pauseBackWatcher`를 지우거나 되돌리지 말 것.**
+  - 원인: 앱을 켠 직후나 얕게 둘러보고 홈에 오면 히스토리가 0칸이라, 브라우저가 popstate 없이 앱을 바로 닫았다. popstate만으로는 못 막는다.
+  - 해결: `CloseWatcher`는 히스토리와 무관하게, 터치가 한 번도 없어도 1개까지는 뒤로가기를 받는다. 받을 때마다 `handleBack()`을 부르고 새로 만든다(항상 1개만 유지, 안드로이드에서만).
+  - 홈에서 "한 번 더 누르면 종료" 안내를 띄운 뒤 2초간은 일부러 감시를 끈다. 그래야 두 번째 뒤로가기가 실제 종료로 이어진다.
+  - popstate 연료 모델은 `CloseWatcher` 미지원 브라우저와 화면 ← 버튼에 필요하므로 함께 유지한다.
+  - PC에서 테스트: 안드로이드 UA로 띄우고 ESC 키가 뒤로가기 역할. 앱의 PC용 ESC 처리(keydown)가 먼저 가로채므로 테스트 때만 그 리스너를 막아야 한다.
+- 사용자가 폰에서 쓰는 앱은 APK가 아니라 **브라우저로 설치한 웹앱(PWA)으로 보인다**(2026-12-22 영상의 시작 화면이 `manifest.json`의 `background_color`와 일치, APK 스플래시와는 다름). 위에서 `window.Capacitor`가 undefined였던 것도 이 때문일 수 있다(미확정).
+- 정리: 뒤로가기 코드는 popstate 모델 + `CloseWatcher` 유지. `@capacitor/app`/네이티브 onBackPressed/registerPlugin 재시도 금지.
 
 ## 실제 사이트 확인 시 방문 통계(GA)에 잡히지 않게 할 것
 
