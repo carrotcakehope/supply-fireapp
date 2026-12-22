@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>심폐소생술 박자</title>
+<link rel="stylesheet" href="시안.css">
+<style>
+#order{padding:16px;display:grid;gap:10px}#order button{min-height:54px;border:2px solid var(--ink);background:#fff;font-weight:700;text-align:left;padding:8px 14px}#order button:disabled{background:var(--ink);color:#fff}
+#press{padding:12px 16px 16px;text-align:center}
+#dog{width:192px;height:192px;display:block;margin:0 auto -84px;position:relative}#dog.down{top:10px}
+#man{display:block;width:100%;max-width:400px;margin:auto;position:relative;z-index:1;image-rendering:pixelated}
+#meter{position:relative;height:30px;border:2px solid var(--ink);margin:14px 0 4px}#meter i{position:absolute;left:40%;width:20%;top:0;bottom:0;background:#a9dcb8}#meter b{position:absolute;top:-6px;bottom:-6px;width:6px;margin-left:-3px;background:var(--red);left:0}
+.scale{display:flex;justify-content:space-between;font-size:14px}
+#push{width:100%;min-height:92px;margin-top:10px;border:0;background:var(--red);color:#fff;font-size:22px;font-weight:700;touch-action:manipulation}
+#push.beat{outline:6px solid var(--ink);outline-offset:-6px}
+#stage{min-height:480px}</style>
+</head>
+<body><main>
+<div class="top"><a href="index.html">← 목록</a><h1>심폐소생술 박자</h1></div>
+<div class="hud"><span>누른 횟수 <b id="cnt">0</b> / 30</span><span>빠르기 <b id="bpm">-</b></span><label style="margin-left:auto"><input type="checkbox" id="snd" checked> 소리</label></div>
+<div id="stage"><div id="order"></div>
+<div id="press" hidden><img id="dog" class="px" src="../그림/밀기1.png" alt="가슴을 누르는 일구"><canvas id="man" width="120" height="34"></canvas>
+<div id="meter"><i></i><b id="needle"></b></div><div class="scale"><span>느려요</span><span>100~120 알맞아요</span><span>빨라요</span></div>
+<button type="button" id="push">꾹!</button></div><div id="cover"><h2 id="c-title"></h2><p id="c-text"></p><button class="go" id="start" type="button"></button></div></div>
+<p id="msg" aria-live="polite"></p>
+</main>
+<script src="시안.js"></script>
+<script>
+const STEPS = ['어깨를 두드리며 "괜찮으세요?" 확인하기', '119 신고와 자동심장충격기(AED) 부탁하기', '숨을 쉬는지 확인하기', '가슴 한가운데를 강하고 빠르게 누르기'];
+const BEAT = 60 / 110, TOTAL = 30, LO = 100, HI = 120;
+let taps = [], wrong = 0, on = false, beat = 0, clock = 0, ac;
+
+function man(down) {
+  const c = $('man').getContext('2d'), R = brush(c); c.clearRect(0, 0, 120, 34);
+  R(0, 32, 120, 2, INK);
+  R(6, 12, 18, 18, INK); R(8, 14, 14, 14, '#f3c9a0'); R(6, 12, 6, 18, '#4a3323'); R(15, 14, 2, 3, INK); R(20, 18, 2, 3, '#c9756a');
+  
+  R(24, 14, 46, 18, INK); R(25, 15, 44, 16, '#6fa3d8');
+  if (down) { c.clearRect(40, 14, 20, 4); R(40, 18, 20, 1, INK); }
+  R(70, 18, 42, 13, INK); R(71, 19, 38, 11, '#4b5358'); R(110, 14, 8, 17, INK);
+
+}
+function tick() {
+  if (!$('snd').checked || !ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.12, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.07);
+  o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.08);
+}
+const rate = (a) => a.length < 2 ? 0 : 60000 * (a.length - 1) / (a[a.length - 1] - a[0]);
+function push() {
+  if (!on) return;
+  taps.push(performance.now());
+  $('dog').src = '../그림/밀기2.png'; $('dog').className = 'px down'; man(true);
+  setTimeout(() => { $('dog').src = '../그림/밀기1.png'; $('dog').className = 'px'; man(false); }, 130);
+  $('cnt').textContent = taps.length;
+  if (taps.length > 1) {
+    const r = rate(taps.slice(-5));
+    $('bpm').textContent = '분당 ' + Math.round(r) + '번';
+    $('needle').style.left = Math.max(1, Math.min(99, 50 + (r - 110) * 1)) + '%';
+    say(r < LO ? '조금 더 빠르게!' : r > HI ? '조금 천천히!' : '좋아요, 그대로!');
+  }
+  if (taps.length === TOTAL) finish();
+}
+function finish() {
+  on = false;
+  const gaps = taps.slice(1).map((x, i) => 60000 / (x - taps[i])), good = gaps.filter((g) => g >= LO - 5 && g <= HI + 5).length, all = Math.round(rate(taps));
+  const pct = Math.round(good / gaps.length * 100);
+  setTimeout(() => cover(all >= LO && all <= HI ? '알맞은 빠르기예요!' : all < LO ? '조금 느렸어요' : '조금 빨랐어요',
+    '평균 분당 ' + all + '번, 박자가 맞은 비율 ' + pct + '%\n순서 틀린 횟수 ' + wrong + '번\n\n실제로는 약 5cm 깊이로(성인), 119대원이 올 때까지 계속 눌러요.', '다시 하기', start), 400);
+}
+function pressStage() {
+  $('order').hidden = true; $('press').hidden = false; man(false); on = true; clock = 0; beat = 0;
+  say('테두리가 깜빡이는 박자에 맞춰 30번 눌러 주세요.');
+  run((dt) => { if (!on) return false; clock += dt; if (clock >= beat) { beat += BEAT; tick(); } $('push').classList.toggle('beat', beat - clock > BEAT * 0.65); });
+}
+function start() {
+  try { ac = ac || new AudioContext(); ac.resume(); } catch (e) {}
+  taps = []; wrong = 0; $('cnt').textContent = 0; $('bpm').textContent = '-'; $('needle').style.left = 0;
+  $('press').hidden = true; $('order').hidden = false;
+  say('사람이 쓰러져 있어요. 먼저 할 일부터 차례대로 눌러 주세요.');
+  let n = 0;
+  $('order').replaceChildren(...shuffle(STEPS).map((s) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = s;
+    b.onclick = () => {
+      if (s !== STEPS[n]) { wrong++; return say('그것보다 먼저 할 일이 있어요.'); }
+      b.disabled = true; b.textContent = ++n + '. ' + s; say('맞아요.');
+      if (n === STEPS.length) setTimeout(pressStage, 700);
+    };
+    return b;
+  }));
+}
+$('push').addEventListener('pointerdown', (e) => { e.preventDefault(); push(); });
+addEventListener('keydown', (e) => { if (on && !e.repeat && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); push(); } });
+cover('사람이 쓰러졌어요', '해야 할 일을 순서대로 고른 다음, 박자에 맞춰 가슴을 30번 눌러요.', '시작하기', start);
+</script>
+</body></html>

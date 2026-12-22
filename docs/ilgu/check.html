@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>일구의 소방시설 점검</title>
+<link rel="stylesheet" href="play.css">
+<style>#stage canvas{image-rendering:pixelated}.row{display:flex;align-items:center;gap:12px;border-bottom:0}.row img{flex:none}</style>
+</head>
+<body>
+<div class="site"><div class="wrap">
+<a class="logo" href="index.html"><img class="px" src="img/idle.png" width="44" height="44" alt="">일구의 화재예방</a>
+<nav aria-label="주 메뉴"><a href="index.html#edu">소방교육</a><a href="schedule.html">교육 일정</a><a href="../index.html?citizen">우리 건물</a><a href="index.html#promo">홍보자료</a><a href="games.html" aria-current="page">게임</a><a href="index.html#officer">소방관용</a></nav>
+</div></div>
+<main>
+<div class="top"><a href="games.html">← 게임 목록</a><h1>일구의 소방시설 점검</h1></div>
+<div class="hud"><span>문제 <b id="no">1</b> / 10</span><span>맞힌 개수 <b id="ok">0</b></span><span>남은 시간 <b id="time">8</b></span></div>
+<div id="stage"><canvas id="cv" width="96" height="72" aria-describedby="q"></canvas><div id="cover"><h2 id="c-title"></h2><p id="c-text"></p><button class="go" id="start" type="button"></button></div></div>
+<p id="q" style="padding-top:10px;font-weight:700;font-size:19px"></p>
+<div class="btns"><button type="button" id="yes">괜찮아요</button><button type="button" id="no-btn">고쳐야 해요</button></div>
+<div class="row"><img id="dog" class="px" src="img/idle.png" width="96" height="96" alt=""><p id="msg" aria-live="polite" style="flex:1"></p></div>
+</main>
+<footer class="end"><div class="wrap"><strong>불이 나면 대피 먼저, 신고는 119</strong><br>개인이 만든 사이트이며 소방기관 공식 사이트가 아닙니다.</div></footer>
+<script src="play.js"></script>
+<script>
+const cv = $('cv'), R = brush(cv.getContext('2d'));
+const boxAt = (x, y, w, h) => { R(x, y, w, h, INK); R(x + 1, y + 1, w - 2, h - 2, '#c99a5b'); R(x + Math.floor(w / 2) - 2, y + 1, 4, h - 2, '#e8cf9d'); };
+const room = () => { R(0, 0, 96, 60, '#f6f0e2'); R(0, 60, 96, 12, '#c9c3b8'); R(0, 59, 96, 1, INK); };
+const ceil = () => { R(0, 0, 96, 72, '#f6f0e2'); R(0, 0, 96, 8, '#b9c0c4'); R(0, 8, 96, 1, INK); };
+// 시설마다 정상(ok)과 고쳐야 할 상태(bad) 그림과 설명. 옛 화재안전조사 게임 내용을 쉽게 바꾼 초안.
+const ITEMS = [
+  { name: '소화기 압력계', ok: '바늘이 초록색이면 정상이에요.', bad: '바늘이 노란색이면 압력이 부족해요. 불을 끄지 못할 수 있어요.', draw(b) {
+    R(0, 0, 96, 72, '#f6f0e2'); R(20, 8, 56, 56, INK); R(23, 11, 50, 50, '#fff'); R(27, 26, 12, 8, '#ffd84a'); R(30, 20, 9, 6, '#ffd84a'); R(39, 16, 18, 9, '#3fae5a'); R(57, 20, 9, 6, '#d8321f'); R(57, 26, 12, 8, '#d8321f');
+    for (let i = 0; i < 20; i++) b ? R(47 - Math.round(i * 0.75), 44 - i, 3, 2, INK) : R(47, 44 - i, 3, 2, INK); R(45, 42, 7, 7, INK); } },
+  { name: '옥내소화전 앞', ok: '앞이 비어 있어 바로 쓸 수 있어요.', bad: '앞에 짐이 있으면 문을 열 수 없어요.', draw(b) {
+    room(); R(28, 14, 40, 45, INK); R(30, 16, 36, 41, '#d8321f'); R(34, 32, 28, 20, '#e6614f'); R(60, 40, 3, 6, '#fff'); R(44, 19, 8, 8, INK); R(45, 20, 6, 6, '#ff8a7a');
+    if (b) { boxAt(22, 44, 26, 22); boxAt(46, 38, 26, 28); boxAt(28, 28, 20, 16); } } },
+  { name: '비상구 유도등', ok: '불이 켜져 있어 어두워도 문을 찾을 수 있어요.', bad: '유도등이 꺼져 있으면 어두울 때 나갈 길을 찾기 어려워요.', draw(b) {
+    room(); R(30, 26, 36, 34, INK); R(32, 28, 32, 32, '#9aa5ab'); R(58, 44, 3, 4, INK); R(24, 8, 48, 15, INK); R(26, 10, 44, 11, b ? '#4a5a50' : '#27a552'); const w = b ? '#75857b' : '#fff';
+    R(35, 11, 3, 3, w); R(34, 14, 5, 3, w); R(32, 17, 3, 3, w); R(38, 17, 3, 3, w); R(48, 14, 14, 3, w); R(48, 12, 3, 7, w); R(46, 14, 2, 3, w); } },
+  { name: '화재감지기', ok: '천장에 잘 달려 있어요.', bad: '감지기가 떼어져 선만 남아 있어요. 불이 나도 울리지 않아요.', draw(b) {
+    ceil(); R(30, 9, 36, 4, INK); R(31, 9, 34, 3, '#e2e2e2');
+    if (b) { R(42, 13, 2, 16, '#d8321f'); R(52, 13, 2, 12, '#2d6fd1'); R(54, 23, 4, 2, '#2d6fd1'); R(38, 27, 4, 2, '#d8321f'); }
+    else { R(34, 13, 28, 9, INK); R(35, 13, 26, 8, '#fff'); R(39, 22, 18, 6, INK); R(40, 21, 16, 6, '#fff'); R(46, 23, 4, 2, '#d8321f'); } } },
+  { name: '스프링클러 아래', ok: '아래가 비어 있어 물이 고루 퍼져요.', bad: '물건이 천장까지 쌓이면 물이 퍼지지 못해요.', draw(b) {
+    ceil(); R(0, 62, 96, 10, '#c9c3b8'); R(45, 9, 6, 5, '#8f8f8f'); R(43, 14, 2, 6, '#8f8f8f'); R(51, 14, 2, 6, '#8f8f8f'); R(47, 14, 2, 6, '#d8321f'); R(41, 20, 14, 2, '#6b6b6b');
+    if (b) { boxAt(16, 44, 30, 22); boxAt(48, 44, 32, 22); boxAt(20, 24, 24, 20); boxAt(50, 24, 28, 20); boxAt(16, 11, 22, 13); boxAt(58, 11, 22, 13); } else boxAt(36, 52, 24, 14); } },
+  { name: '완강기 창문', ok: '창문이 막혀 있지 않아 내려갈 수 있어요.', bad: '창살이 있으면 완강기로 나갈 수 없어요.', draw(b) {
+    room(); R(34, 8, 48, 42, INK); R(36, 10, 44, 38, '#bfe3f5'); if (!b) R(57, 10, 2, 38, INK); else for (let x = 40; x < 80; x += 6) R(x, 10, 2, 38, INK);
+    R(16, 14, 4, 45, '#d8321f'); R(16, 14, 24, 3, '#d8321f'); R(8, 44, 20, 15, INK); R(9, 45, 18, 13, '#fff'); R(12, 49, 12, 3, '#d8321f'); } },
+  { name: '계단 방화문', ok: '닫혀 있어 연기가 계단으로 들어오지 못해요.', bad: '문을 받쳐 열어 두면 연기가 계단으로 퍼져요.', draw(b) {
+    room(); R(28, 8, 40, 52, INK);
+    if (b) { R(30, 10, 36, 50, '#5a6266'); for (let i = 0; i < 5; i++) R(34 + i * 6, 54 - i * 7, 32 - i * 6, 6, '#8b9499'); R(66, 6, 14, 60, INK); R(67, 8, 12, 56, '#8fa3ad'); R(69, 36, 3, 5, '#ffd84a'); R(61, 61, 10, 6, INK); R(62, 62, 8, 4, '#c99a5b'); }
+    else { R(30, 10, 36, 50, '#8fa3ad'); R(59, 34, 3, 6, '#ffd84a'); R(40, 16, 16, 7, '#fff'); R(42, 18, 12, 1, INK); R(42, 20, 8, 1, INK); } } }
+];
+const COUNT = 10, LIMIT = 8;
+let deck = [], n = 0, right = 0, time = LIMIT, on = false, miss = [], round = 0;
+function show() {
+  const q = deck[n]; q.item.draw(q.bad); $('q').textContent = q.item.name; $('no').textContent = n + 1; $('ok').textContent = right; time = LIMIT; on = true; $('dog').src = 'img/idle.png';
+}
+function answer(bad) {
+  if (!on) return;
+  on = false;
+  const q = deck[n], good = bad === q.bad;
+  if (good) right++; else if (!miss.includes(q.item.name)) miss.push(q.item.name);
+  $('ok').textContent = right;
+  $('dog').src = 'img/' + (good ? 'salute' : 'blink') + '.png';
+  say((bad === null ? '시간이 지났어요. ' : good ? '맞아요. ' : '아니에요. ') + (q.bad ? q.item.bad : q.item.ok));
+  const r = round;
+  setTimeout(() => { if (r !== round) return; if (++n < COUNT) show(); else finish(); }, 2200);
+}
+function finish() {
+  round++;
+  cover(right === COUNT ? '완벽한 점검이에요!' : COUNT + '개 중 ' + right + '개를 맞혔어요', miss.length ? '다시 볼 것: ' + miss.join(', ') : '모든 시설을 바르게 판단했어요.', '다시 하기', start);
+}
+function start() {
+  deck = shuffle(ITEMS.flatMap((item) => [{ item, bad: true }, { item, bad: false }])).slice(0, COUNT);
+  n = 0; right = 0; miss = []; const r = ++round; say('그림을 보고 판단해 주세요.'); show();
+  run((dt) => { if (r !== round) return false; if (!on) return; time -= dt; $('time').textContent = Math.max(0, Math.ceil(time)); if (time <= 0) answer(null); });
+}
+$('yes').onclick = () => answer(false);
+$('no-btn').onclick = () => answer(true);
+ITEMS[0].draw(false);
+cover('일구의 소방시설 점검', '그림을 보고 괜찮은지, 고쳐야 하는지 골라요.\n한 문제에 8초, 모두 10문제예요.', '시작하기', start);
+</script>
+</body></html>

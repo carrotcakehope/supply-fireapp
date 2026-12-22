@@ -19,6 +19,7 @@ ul{list-style:none;margin:0;padding:0}
 .hero .scene{position:absolute;z-index:1;right:max(0px,calc(50% - 560px));bottom:0;height:94%;width:auto}
 .hero .wrap{position:relative;z-index:2;padding-top:clamp(32px,6vw,84px)}
 .hero h1{font-size:clamp(32px,4.4vw,54px);line-height:1.25}
+.hero .credit{position:absolute;z-index:3;right:12px;bottom:8px;padding:2px 6px;background:rgba(20,34,70,.6);color:#fff;font-size:13px}
 .hero p{font-size:clamp(16px,1.5vw,19px);margin-top:12px}
 .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 56px;padding-top:36px;align-items:start}
 .who{border-top:2px solid var(--ink);margin-top:14px}
@@ -102,15 +103,15 @@ html:has(#post[open]){overflow:hidden;scrollbar-gutter:stable}
 <body>
 <div class="site"><div class="wrap">
 <a class="logo" href="index.html"><img class="px" src="img/idle.png" width="44" height="44" alt="">일구의 화재예방</a>
-<nav aria-label="주 메뉴"><a href="#edu">소방교육</a><a href="schedule.html">교육 일정</a><a href="../index.html?citizen">우리 건물</a><a href="#promo">홍보자료</a><a href="game.html">게임</a><a href="#officer">소방관용</a></nav>
+<nav aria-label="주 메뉴"><a href="#edu">소방교육</a><a href="schedule.html">교육 일정</a><a href="../index.html?citizen">우리 건물</a><a href="#promo">홍보자료</a><a href="games.html">게임</a><a href="#officer">소방관용</a></nav>
 </div></div>
 
 <div class="hero">
 <img class="photo" src="img/daegu-1920.webp" srcset="img/daegu-1100.webp 1100w, img/daegu-1920.webp 1920w" sizes="(max-width: 760px) 300px, 111vw" fetchpriority="high" alt="높은 곳에서 내려다본 대구 시내">
 <img class="scene" src="img/scene.svg?v=2" width="620" height="520" alt="119 점무늬 언덕 위에서 경례하는 일구">
 <div class="wrap"><h1>불나기 전에<br>먼저 챙겨요</h1><p>소방교육, 우리 건물 점검, 홍보자료</p></div>
+<a class="credit" href="https://unsplash.com/photos/2OVrcbIyNT0" target="_blank" rel="noopener">사진 HFNY4, Unsplash</a>
 </div>
-<div class="wip"><div class="wrap">만드는 중인 사이트입니다. <b>교육 일정은 실제가 아닌 예시</b>예요.</div></div>
 <main class="wrap">
 <div class="top">
 <div>
@@ -123,7 +124,7 @@ html:has(#post[open]){overflow:hidden;scrollbar-gutter:stable}
 </div>
 </div>
 <div>
-<div class="stand"><h2 aria-live="polite"><span id="mon"></span> 교육 일정 <small>(예시)</small></h2><div class="turn"><button type="button" id="prev" aria-label="이전 달">‹</button><button type="button" id="next" aria-label="다음 달">›</button></div><img class="px" src="img/salute.png" width="128" height="128" alt="경례하는 일구"></div>
+<div class="stand"><h2 aria-live="polite"><span id="mon"></span> 교육 일정</h2><div class="turn"><button type="button" id="prev" aria-label="이전 달">‹</button><button type="button" id="next" aria-label="다음 달">›</button></div><img class="px" src="img/salute.png" width="128" height="128" alt="경례하는 일구"></div>
 <div class="month" id="days"></div>
 <div class="under"><div class="key"><span class="free">여유</span><span class="busy">복잡</span><span class="full">마감</span></div><a class="more" href="schedule.html">2027년 전체 일정 보기</a></div>
 </div>
@@ -141,9 +142,9 @@ html:has(#post[open]){overflow:hidden;scrollbar-gutter:stable}
 <li><a href="../index.html?citizen=alarm">화재경보기가 잘못 울려요</a></li>
 <li><a href="../index.html?citizen=report">자체점검 실시결과 보고서 쓰는 법</a></li>
 <li><a href="../index.html?citizen=due">언제까지 내야 하나요?</a></li>
-<li><span class="sub">우리 가게도 다중이용업소예요? (준비 중)</span></li>
-<li><span class="sub">안전관리보조자는 몇 명이에요? (준비 중)</span></li>
-<li><span class="sub">이 설비는 뭐예요? (준비 중)</span></li>
+<li><span class="sub">우리 가게도 다중이용업소예요?</span></li>
+<li><span class="sub">안전관리보조자는 몇 명이에요?</span></li>
+<li><span class="sub">이 설비는 뭐예요?</span></li>
 </ul>
 </section>
 
@@ -154,8 +155,8 @@ html:has(#post[open]){overflow:hidden;scrollbar-gutter:stable}
 
 <div class="game">
 <img class="px" src="img/hose.png" width="128" height="128" alt="호스를 든 일구">
-<div><h2>일구 출동</h2><p>건물에 난 불을 60초 동안 끄는 게임입니다. 기름 불과 전기 불에 물을 뿌리면 어떻게 되는지도 알 수 있어요.</p></div>
-<a class="btn" href="game.html">게임 하기</a>
+<div><h2>일구의 소방 게임</h2><p>불 끄기, 위험 찾기, 연기 대피, 심폐소생술, 시설 점검까지 다섯 가지를 할 수 있어요.</p></div>
+<a class="btn" href="games.html">게임 고르기</a>
 </div>
 
 <section id="officer">
@@ -178,7 +179,7 @@ html:has(#post[open]){overflow:hidden;scrollbar-gutter:stable}
 <div><h2 id="postTitle"></h2><small id="postDate"></small><p id="postText"></p><a class="more" id="postLink" target="_blank" rel="noopener"></a></div>
 </div>
 </dialog>
-<footer class="end"><div class="wrap"><strong>불이 나면 대피 먼저, 신고는 119</strong><br>개인이 만드는 중인 사이트이며 소방기관 공식 사이트가 아닙니다. 교육 내용은 예시입니다.<br>첫 화면 사진: <a href="https://unsplash.com/photos/2OVrcbIyNT0" target="_blank" rel="noopener">HFNY4, Unsplash</a></div></footer>
+<footer class="end"><div class="wrap"><strong>불이 나면 대피 먼저, 신고는 119</strong><br>개인이 만든 사이트이며 소방기관 공식 사이트가 아닙니다.</div></footer>
 <script src="edu-data.js"></script>
 <script>
 {

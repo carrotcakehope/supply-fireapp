@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>연기 속 대피</title>
+<link rel="stylesheet" href="시안.css">
+<style>#air{display:inline-block;width:110px;height:12px;border:2px solid var(--ink)}#air i{display:block;height:100%;background:#2d6fd1}#ask{position:absolute;inset:auto 0 0;background:#fff;border-top:4px solid var(--ink);padding:14px}#stage canvas{cursor:pointer}</style>
+</head>
+<body><main>
+<div class="top"><a href="index.html">← 목록</a><h1>연기 속 대피</h1></div>
+<div class="hud"><span>숨 <span id="air"><i></i></span></span><span>경보 <b id="alarm">안 울림</b></span></div>
+<div id="stage"><canvas id="cv" width="528" height="624" aria-label="건물 평면도"></canvas>
+<div id="ask" hidden><p id="ask-t"></p><div class="btns"><button type="button" id="ask-a"></button><button type="button" id="ask-b"></button></div></div><div id="cover"><h2 id="c-title"></h2><p id="c-text"></p><button class="go" id="start" type="button"></button></div></div>
+<div class="btns"><button type="button" id="up" aria-pressed="true">서서 가기</button><button type="button" id="low" aria-pressed="false">몸 낮추기</button></div>
+<p id="msg" aria-live="polite"></p>
+</main>
+<script src="시안.js"></script>
+<script>
+// # 벽, . 바닥, S 계단 문, L 엘리베이터, B 비상벨, P 출발, F 불
+const MAP = ['###########', '#S...#...S#', '####.#.####', '#.........#', '#.###B###.#', '#.#..L..#.#', '#.#.###.#.#', '#...#.#...#', '###.#.#.###', '#.........#', '#.###.###.#', '#F...P....#', '###########'];
+const T = 48, W = 11, H = 13;
+const WALK = 0.3, CRAWL = 0.45, SPREAD = 0.65, DRAIN = 26, DRAIN_LOW = 8, HOT_AFTER = 3;
+const cv = $('cv'), c = cv.getContext('2d'), R = brush(c);
+const at = (x, y) => MAP[y][x], id = (x, y) => y * W + x;
+const near = (x, y) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].filter(([a, b]) => at(a, b) !== '#');
+const dog = new Image(); dog.src = '../그림/기본.png';
+let p, path, mt, air, low, bell, smoke, t, hot, checked, on = false, asking = false;
+
+// 불난 곳에서 각 칸까지의 거리. 이 거리만큼 시간이 지나면 연기가 찬다.
+function dist(sx, sy) {
+  const d = Array(W * H).fill(Infinity), q = [[sx, sy]];
+  d[id(sx, sy)] = 0;
+  while (q.length) { const [x, y] = q.shift(); for (const [a, b] of near(x, y)) if (d[id(a, b)] === Infinity) { d[id(a, b)] = d[id(x, y)] + 1; q.push([a, b]); } }
+  return d;
+}
+function route(tx, ty) {
+  const prev = {}, q = [[p.x, p.y]], seen = new Set([id(p.x, p.y)]);
+  while (q.length) {
+    const [x, y] = q.shift();
+    if (x === tx && y === ty) { const r = []; let k = id(x, y); while (k !== id(p.x, p.y)) { r.unshift([k % W, Math.floor(k / W)]); k = prev[k]; } return r; }
+    if ('SLB'.includes(at(x, y)) && !(x === p.x && y === p.y)) continue;
+    for (const [a, b] of near(x, y)) if (!seen.has(id(a, b))) { seen.add(id(a, b)); prev[id(a, b)] = id(x, y); q.push([a, b]); }
+  }
+  return [];
+}
+const smoky = (x, y) => Math.max(0, Math.min(1, t / SPREAD - smoke.a[id(x, y)] + 1, 1), Math.min(1, (t - HOT_AFTER) / SPREAD - smoke.b[id(x, y)] + 1));
+function draw() {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const m = at(x, y), X = x * T, Y = y * T;
+    R(X, Y, T, T, m === '#' ? '#4b5358' : '#f3ead9');
+    if (m === '#') { if (y < H - 1 && at(x, y + 1) !== '#') R(X, Y + T - 10, T, 10, '#2e3437'); continue; }
+    R(X, Y, T, 1, '#dfd2ba'); R(X, Y, 1, T, '#dfd2ba');
+    if (m === 'S') { R(X + 4, Y + 2, 40, 44, INK); R(X + 7, Y + 5, 34, 41, '#1f8a43'); R(X + 13, Y + 10, 22, 4, '#fff'); R(X + 13, Y + 18, 16, 4, '#fff'); R(X + 13, Y + 26, 10, 4, '#fff'); R(X + 33, Y + 28, 4, 4, '#ffd84a'); }
+    if (m === 'L') { R(X + 3, Y + 3, 42, 42, INK); R(X + 6, Y + 6, 17, 36, '#b9c0c4'); R(X + 25, Y + 6, 17, 36, '#b9c0c4'); }
+    if (m === 'B') { R(X + 8, Y + 8, 32, 32, INK); R(X + 11, Y + 11, 26, 26, '#d8321f'); R(X + 18, Y + 18, 12, 12, bell ? '#ffd84a' : '#fff'); }
+    if (m === 'F') { const f = Math.floor(t * 6) % 2 * 4; R(X + 8, Y + 14 - f, 32, 32 + f, '#d8321f'); R(X + 14, Y + 22 - f, 20, 24 + f, '#f58a1f'); R(X + 19, Y + 32, 10, 14, '#ffd84a'); }
+  }
+  c.font = '700 14px Pretendard, sans-serif'; c.textAlign = 'center'; c.fillStyle = INK;
+  const h = low ? 46 : 72;
+  c.imageSmoothingEnabled = false;
+  if (dog.complete && dog.naturalWidth) c.drawImage(dog, p.dx * T + 24 - 36, p.dy * T + 44 - h, 72, h);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) !== '#') { const s = smoky(x, y); if (s > 0) R(x * T, y * T, T, T, 'rgba(70,70,70,' + s * 0.62 + ')'); }
+  const lab = (x, y, s) => { const w = s.length * 14 + 8; R(x - w / 2, y - 13, w, 18, '#fff'); c.fillStyle = INK; c.fillText(s, x, y); };
+  lab(72, 40, '계단'); lab(456, 40, '계단'); lab(264, 298, '엘리베이터'); lab(264, 190, '비상벨');
+  $('air').firstChild.style.width = Math.max(0, air) + '%';
+  $('alarm').textContent = bell ? '울림' : '안 울림';
+}
+function posture(v) { low = v; $('up').setAttribute('aria-pressed', !v); $('low').setAttribute('aria-pressed', v); if (p && !on) draw(); }
+function ask(text, a, fa, b, fb) {
+  asking = true; path = [];
+  $('ask-t').textContent = text; $('ask-a').textContent = a; $('ask-b').textContent = b; $('ask').hidden = false;
+  const close = (f) => () => { asking = false; $('ask').hidden = true; f(); };
+  $('ask-a').onclick = close(fa); $('ask-b').onclick = close(fb);
+}
+function end(win, title, text) { on = false; draw(); cover(title, text, '다시 하기', start); }
+function open(x, y) {
+  if (id(x, y) === hot) { air -= 45; say('문 너머에 불이 있었어요! 문은 꼭 손등으로 먼저 확인해요.'); checked[id(x, y)] = true; }
+  else end(true, '무사히 대피했어요!', '남은 숨 ' + Math.round(air) + '%\n' + (bell ? '비상벨을 눌러 다른 사람들도 대피했어요.' : '다음에는 비상벨도 눌러 다른 사람에게 알려 보세요.') + '\n밖으로 나온 다음 119에 신고해요.');
+}
+function event(m, x, y) {
+  if (m === 'B') { say(bell ? '비상벨은 이미 울리고 있어요.' : '비상벨을 눌러 모두에게 알렸어요!'); bell = true; }
+  if (m === 'L') say('불이 났을 때 엘리베이터는 멈추거나 연기가 들어올 수 있어요. 계단으로 가요.');
+  if (m === 'S') {
+    if (checked[id(x, y)] && id(x, y) === hot) return say('이 문은 뜨거워요. 다른 계단으로 가요.');
+    ask('계단 문 앞이에요. 어떻게 할까요?', '손등으로 확인', () => {
+      checked[id(x, y)] = true;
+      if (id(x, y) === hot) say('문이 뜨거워요! 열지 말고 다른 계단으로 가요.'); else { say('문이 차가워요.'); open(x, y); }
+    }, '바로 열기', () => open(x, y));
+  }
+}
+function go(x, y) { if (on && !asking) path = route(x, y); }
+function step(dt) {
+  if (!on) return false;
+  if (!asking) {
+    t += dt;
+    if (mt > 0) {
+      mt -= dt; const k = Math.min(1, 1 - mt / p.dur); p.dx = p.fx + (p.x - p.fx) * k; p.dy = p.fy + (p.y - p.fy) * k;
+    } else if (path.length) {
+      const [x, y] = path.shift(), m = at(x, y);
+      if ('SLB'.includes(m)) { path = []; event(m, x, y); }
+      else if (m !== 'F') { p.fx = p.x; p.fy = p.y; p.x = x; p.y = y; mt = p.dur = low ? CRAWL : WALK; }
+    }
+    if (on && smoky(p.x, p.y) > 0.5) { air -= dt * (low ? DRAIN_LOW : DRAIN); if (!low) say('연기 속이에요! 몸을 낮추면 숨을 아낄 수 있어요.'); }
+  }
+  if (!on) return false;
+  draw();
+  if (air <= 0) { end(false, '연기를 너무 많이 마셨어요', '연기 속에서는 몸을 낮추고, 문은 손등으로 먼저 확인해요.'); return false; }
+}
+function reset() {
+  p = { x: 5, y: 11, dx: 5, dy: 11 }; path = []; mt = 0; air = 100; bell = false; t = 0; checked = {};
+  hot = Math.random() < 0.5 ? id(1, 1) : id(9, 1);
+  smoke = { a: dist(1, 11), b: dist(hot % W, 1) };
+  posture(false);
+}
+function start() { reset(); on = true; say('가고 싶은 곳을 누르면 일구가 걸어가요.'); run(step); }
+cv.addEventListener('click', (e) => { const b = cv.getBoundingClientRect(); const x = Math.floor((e.clientX - b.left) / b.width * W), y = Math.floor((e.clientY - b.top) / b.height * H); if (at(x, y) !== '#') go(x, y); });
+$('up').onclick = () => posture(false);
+$('low').onclick = () => posture(true);
+addEventListener('keydown', (e) => {
+  const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+  if (d) { e.preventDefault(); if (on && !path.length && at(p.x + d[0], p.y + d[1]) !== '#') go(p.x + d[0], p.y + d[1]); }
+  if (e.key === 'Shift') posture(!low);
+});
+reset(); dog.onload = draw; draw();
+cover('건물에 불이 났어요', '연기가 퍼지기 전에 계단으로 대피하세요.\n가고 싶은 곳을 누르면 일구가 걸어가요.', '시작하기', start);
+</script>
+</body></html>

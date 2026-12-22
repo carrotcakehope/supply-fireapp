@@ -22,8 +22,6 @@ html{scroll-padding-top:58px}
 .free{background:#e3f3e7;color:#0f4a26}
 .busy{background:#ffe59a;color:#3d2e00}
 .full{background:#ededed;color:#595959}
-.wip{font-size:14px;color:var(--sub)}
-.wip .wrap{padding-block:10px 0}
 @media(max-width:720px){
 html{scroll-padding-top:90px}
 .site .wrap{padding-block:2px 0}
