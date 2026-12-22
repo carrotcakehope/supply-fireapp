@@ -17453,6 +17453,7 @@ history.replaceState({ screen: 'home' }, '');
       _homeExitArmedAt = now;
       if (window.__bl) window.__bl('  HOME→arm(토스트)');
       showToast("한 번 더 누르면 종료됩니다.");
+      pauseBackWatcher(HOME_EXIT_MS);   // 2초간 감시를 꺼서 두 번째 뒤로가기가 진짜 종료로 이어지게 함
       if (_appHistoryFuelDepth > 0) {
         _homeExitCompacting = true;
         var compactSteps = _appHistoryFuelDepth;
@@ -17549,6 +17550,37 @@ history.replaceState({ screen: 'home' }, '');
     }
     handleBack();
   });
+
+  // ── 연료가 0이어도 뒤로가기를 받는 장치 (CloseWatcher) ──────────────
+  // 앱을 켠 직후나 얕게 둘러보고 홈에 온 경우엔 연료(히스토리)가 0칸이라, 뒤로가기를 누르면
+  // popstate 없이 브라우저가 앱을 바로 닫는다. CloseWatcher는 히스토리와 무관하게, 화면을
+  // 한 번도 터치하지 않아도 1개까지는 뒤로가기를 대신 받는다.
+  // 한 번 받으면 사라지므로 매번 새로 만든다. 여러 개 만들면 한 번에 같이 닫히니 항상 1개만 유지.
+  // 미지원 브라우저는 위 popstate 방식만으로 예전처럼 동작한다. (PC의 ESC는 위 keydown이 처리)
+  var _backWatcher = null;
+  var _backWatcherTimer = null;
+
+  function armBackWatcher() {
+    if (_backWatcher || !window.CloseWatcher || !/Android/.test(navigator.userAgent)) return;
+    try { _backWatcher = new CloseWatcher(); } catch { return; }
+    _backWatcher.onclose = function () {
+      _backWatcher = null;
+      _backWatcherTimer = setTimeout(armBackWatcher, 0);
+      handleBack();   // 홈 종료 예고면 안에서 pauseBackWatcher가 위 재생성을 2초 뒤로 미룬다
+    };
+  }
+
+  function pauseBackWatcher(ms) {
+    if (_backWatcher) {
+      _backWatcher.onclose = null;
+      _backWatcher.destroy();
+      _backWatcher = null;
+    }
+    clearTimeout(_backWatcherTimer);
+    _backWatcherTimer = setTimeout(armBackWatcher, ms);
+  }
+
+  armBackWatcher();
 })();
 
 // ── 바로가기 추가 ─────────────────────────────────────

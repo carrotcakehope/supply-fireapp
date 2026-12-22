@@ -13,8 +13,15 @@ echo.
 :: 다른 컴퓨터에서 올린 최신 작업이 GitHub에 있는데 이 컴퓨터가 안 받은 상태면 중단.
 :: (안 받고 배포하면 이 컴퓨터의 옛 파일이 최신 작업을 덮어쓴다. 2026-12-08 날씨 기능이 이렇게 사라졌었음)
 :: GitHub Action이 자동으로 고치는 docs/holidays.json 은 예외.
-echo [0/4] Checking GitHub for newer work...
+echo [1/5] Checking GitHub for newer work...
 git fetch origin > nul 2>&1
+if errorlevel 1 (
+    echo.
+    echo [STOP] GitHub에 연결하지 못했습니다. 인터넷 연결이나 GitHub 로그인을 확인해 주세요.
+    echo        아직 아무것도 바꾸지 않았습니다.
+    pause
+    exit /b 1
+)
 set REMOTE_NEW=0
 for /f %%C in ('git diff --name-only HEAD...origin/main -- . ":(exclude)docs/holidays.json" 2^>nul ^| find /c /v ""') do set REMOTE_NEW=%%C
 if not "%REMOTE_NEW%"=="0" (
@@ -29,7 +36,7 @@ echo       OK
 echo.
 
 :: Syntax check before deploying (broken JS makes the whole site dead)
-echo [0/4] Checking JS syntax...
+echo [1/5] Checking JS syntax...
 where node > nul 2>&1
 if %errorlevel% neq 0 (
     echo  [WARN] node not found - syntax check skipped
@@ -50,7 +57,7 @@ if %errorlevel% neq 0 (
 echo.
 
 :: Grade the year explorer against tests\정답지.md (wrong answers must never reach the phone app)
-echo [0/4] Grading year explorer...
+echo [1/5] Grading year explorer...
 where node > nul 2>&1
 if %errorlevel% neq 0 goto grade_skip
 node tests\grade.js
@@ -78,63 +85,45 @@ echo  [WARN] node not found - grading skipped
 echo.
 
 :: Stamp deploy date into app.js (version stays manual)
-echo [1/4] Updating deploy date...
+echo [2/5] Updating deploy date...
 powershell -NoProfile -Command "$q=[char]34; $d=Get-Date -Format 'yyyy-MM-dd'; $f=Join-Path (Get-Location).Path 'app.js'; $enc=New-Object System.Text.UTF8Encoding($false); $c=[System.IO.File]::ReadAllText($f,[System.Text.Encoding]::UTF8); $c=$c -replace ('date:\s*'+$q+'\d{4}-\d{2}-\d{2}'+$q), ('date: '+$q+$d+$q); [System.IO.File]::WriteAllText($f,$c,$enc); Write-Host (' app.js date -> ' + $d)"
 echo       Done
 
 :: 폰 앱 네비게이션 바 색 = manifest theme_color (설치 시 고정, 실행 중엔 못 바꿈).
 :: 그래서 배포 때마다 그 계절 테마 배경색으로 맞춘다. 색은 styles.css 계절 테마(blossom/summer-night/autumn/winter) 배경과 같아야 함.
-echo [1/4] Setting seasonal app bar color...
+echo [2/5] Setting seasonal app bar color...
 powershell -NoProfile -Command "$m=(Get-Date).Month; if($m -ge 3 -and $m -le 5){$c='#fbe8ef'}elseif($m -ge 6 -and $m -le 8){$c='#070d1a'}elseif($m -ge 9 -and $m -le 11){$c='#faf4e8'}else{$c='#eef3f8'}; $q=[char]34; $enc=New-Object System.Text.UTF8Encoding($false); $f=Join-Path (Get-Location).Path 'manifest.json'; $t=[System.IO.File]::ReadAllText($f,[System.Text.Encoding]::UTF8); $t=$t -replace ($q+'theme_color'+$q+':\s*'+$q+'#[0-9a-fA-F]{6}'+$q), ($q+'theme_color'+$q+': '+$q+$c+$q); [System.IO.File]::WriteAllText($f,$t,$enc); $f=Join-Path (Get-Location).Path 'index.html'; $t=[System.IO.File]::ReadAllText($f,[System.Text.Encoding]::UTF8); $t=$t -replace ('name='+$q+'theme-color'+$q+' content='+$q+'#[0-9a-fA-F]{6}'+$q), ('name='+$q+'theme-color'+$q+' content='+$q+$c+$q); [System.IO.File]::WriteAllText($f,$t,$enc); Write-Host (' theme color -> ' + $c)"
 echo       Done
 
-:: Copy source files to docs/ and www/
-echo [2/4] Copying files to docs/ and www/...
-if not exist docs mkdir docs
-if not exist www  mkdir www
-
-copy /Y index.html   docs\index.html   > nul  &  copy /Y index.html   www\index.html   > nul
-copy /Y styles.css   docs\styles.css   > nul  &  copy /Y styles.css   www\styles.css   > nul
-copy /Y app.js       docs\app.js       > nul  &  copy /Y app.js       www\app.js       > nul
-copy /Y manifest.json docs\manifest.json > nul &  copy /Y manifest.json www\manifest.json > nul
-copy /Y sw.js        docs\sw.js        > nul  &  copy /Y sw.js        www\sw.js        > nul
-copy /Y citizen.js   docs\citizen.js   > nul  &  copy /Y citizen.js   www\citizen.js   > nul
-copy /Y manifest-citizen.json docs\manifest-citizen.json > nul & copy /Y manifest-citizen.json www\manifest-citizen.json > nul
-if exist ilgu xcopy /Y /E /I ilgu docs\ilgu > nul
-if exist ilgu xcopy /Y /E /I ilgu www\ilgu  > nul
-if exist icon-192.png      copy /Y icon-192.png       docs\icon-192.png       > nul  &  copy /Y icon-192.png       www\icon-192.png       > nul
-if exist icon-512.png      copy /Y icon-512.png       docs\icon-512.png       > nul  &  copy /Y icon-512.png       www\icon-512.png       > nul
-if exist facilities.js     copy /Y facilities.js       docs\facilities.js      > nul  &  copy /Y facilities.js       www\facilities.js      > nul
-if exist facilities-data.js copy /Y facilities-data.js docs\facilities-data.js > nul  &  copy /Y facilities-data.js www\facilities-data.js > nul
-if exist facilities-data-v2.js copy /Y facilities-data-v2.js docs\facilities-data-v2.js > nul  &  copy /Y facilities-data-v2.js www\facilities-data-v2.js > nul
-if exist layout-learn.js   copy /Y layout-learn.js   docs\layout-learn.js   > nul  &  copy /Y layout-learn.js   www\layout-learn.js   > nul
-if exist pdf.min.js        copy /Y pdf.min.js          docs\pdf.min.js         > nul  &  copy /Y pdf.min.js          www\pdf.min.js         > nul
-if exist pdf.worker.min.js copy /Y pdf.worker.min.js  docs\pdf.worker.min.js  > nul  &  copy /Y pdf.worker.min.js  www\pdf.worker.min.js  > nul
-if exist report-guide.pdf  copy /Y report-guide.pdf   docs\report-guide.pdf   > nul  &  copy /Y report-guide.pdf   www\report-guide.pdf   > nul
-if exist image xcopy /Y /E /I image docs\image > nul
-if exist image xcopy /Y /E /I image www\image  > nul
-if exist assets xcopy /Y /E /I assets docs\assets > nul
-if exist assets xcopy /Y /E /I assets www\assets  > nul
-if exist video xcopy /Y /E /I video docs\video > nul
-if exist video xcopy /Y /E /I video www\video  > nul
-if exist loading xcopy /Y /E /I loading docs\loading > nul
-if exist loading xcopy /Y /E /I loading www\loading  > nul
-if exist documents xcopy /Y /E /I documents docs\documents > nul
-if exist documents xcopy /Y /E /I documents www\documents  > nul
-if not exist .nojekyll     type nul > .nojekyll
-if not exist docs\.nojekyll type nul > docs\.nojekyll
-if not exist www\.nojekyll  type nul > www\.nojekyll
+:: 캐시 버전 올리기 (복사 전에 한 번만 → docs, www 에도 같은 번호가 들어간다. 맨 끝 반영 확인도 이 번호로 한다)
+echo [2/5] Updating cache version...
+powershell -NoProfile -Command "$f=Join-Path (Get-Location).Path 'sw.js'; $enc=New-Object System.Text.UTF8Encoding($false); $c=[System.IO.File]::ReadAllText($f,[System.Text.Encoding]::UTF8); if($c -match 'fireapp-v(\d+)'){$n=[int]$matches[1]+1; $r='fireapp-v'+$n; $c=$c -replace 'fireapp-v\d+', $r; [System.IO.File]::WriteAllText($f,$c,$enc); Write-Host (' sw.js -> ' + $r)}"
 echo       Done
 
-:: Bump service worker cache version
-echo [3/4] Updating cache version...
-powershell -NoProfile -Command "$f=Join-Path (Get-Location).Path 'sw.js'; $enc=New-Object System.Text.UTF8Encoding($false); $c=[System.IO.File]::ReadAllText($f,[System.Text.Encoding]::UTF8); if($c -match 'fireapp-v(\d+)'){$n=[int]$matches[1]+1; $r='fireapp-v'+$n; $c=$c -replace 'fireapp-v\d+', $r; [System.IO.File]::WriteAllText($f,$c,$enc); Write-Host (' sw.js -> ' + $r)}"
-powershell -NoProfile -Command "$f=Join-Path (Get-Location).Path 'docs\sw.js'; $enc=New-Object System.Text.UTF8Encoding($false); $c=[System.IO.File]::ReadAllText($f,[System.Text.Encoding]::UTF8); if($c -match 'fireapp-v(\d+)'){$n=[int]$matches[1]+1; $r='fireapp-v'+$n; $c=$c -replace 'fireapp-v\d+', $r; [System.IO.File]::WriteAllText($f,$c,$enc); Write-Host (' docs\sw.js -> ' + $r)}"
-powershell -NoProfile -Command "$f=Join-Path (Get-Location).Path 'www\sw.js'; if(Test-Path $f){$enc=New-Object System.Text.UTF8Encoding($false); $c=[System.IO.File]::ReadAllText($f,[System.Text.Encoding]::UTF8); if($c -match 'fireapp-v(\d+)'){$n=[int]$matches[1]+1; $r='fireapp-v'+$n; $c=$c -replace 'fireapp-v\d+', $r; [System.IO.File]::WriteAllText($f,$c,$enc); Write-Host (' www\sw.js -> ' + $r)}}"
+:: docs(사이트)와 www(앱 빌드용)에 복사. 새 파일이나 폴더가 생기면 아래 목록에 이름만 추가하면 된다.
+echo [3/5] Copying files to docs/ and www/...
+for %%D in (docs www) do (
+    if not exist %%D mkdir %%D
+    for %%F in (index.html styles.css app.js citizen.js sw.js manifest.json manifest-citizen.json facilities.js facilities-data.js facilities-data-v2.js layout-learn.js icon-192.png icon-512.png pdf.min.js pdf.worker.min.js report-guide.pdf) do (
+        if exist %%F copy /Y %%F %%D\%%F > nul || goto copy_failed
+    )
+    for %%G in (ilgu image assets video loading documents) do (
+        if exist %%G xcopy /Y /E /I /Q %%G %%D\%%G > nul || goto copy_failed
+    )
+    if not exist %%D\.nojekyll type nul > %%D\.nojekyll
+)
+if not exist .nojekyll type nul > .nojekyll
+goto copy_done
+:copy_failed
+echo.
+echo [ERROR] 파일 복사에 실패했습니다. 열려 있는 파일이 있으면 닫고 다시 실행해 주세요. 아직 올리지 않았습니다.
+pause
+exit /b 1
+:copy_done
 echo       Done
 
 :: Git commit and push
-echo [4/4] Pushing to GitHub...
+echo [4/5] Pushing to GitHub...
 
 :: Git 사용자 정보 자동 설정
 git config user.name "carrotcakehope" > nul 2>&1
@@ -181,7 +170,12 @@ if exist worker\src (
     )
 )
 
-git commit -m "update: web deploy" --allow-empty
+git commit -q -m "update: web deploy" --allow-empty
+if errorlevel 1 (
+    echo [ERROR] commit failed - nothing was pushed
+    pause
+    exit /b 1
+)
 git push origin main
 if %errorlevel% neq 0 (
     echo [ERROR] supply-fireapp push failed
@@ -195,9 +189,18 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
+:: 올린 버전이 실제 사이트에 나올 때까지 확인 (방문 통계에는 안 잡힘)
+echo.
+echo [5/5] Waiting for the site to update...
+where node > nul 2>&1
+if errorlevel 1 (
+    echo  [WARN] node not found - 반영 확인은 건너뜁니다. 보통 1-2분, 늦으면 6분쯤 걸립니다.
+) else (
+    node tools\check-live.js
+)
+
 echo.
 echo ================================
-echo  Done! Reflected in 1-2 min
 echo  https://fire-assistant.github.io/app
 echo ================================
 echo.
