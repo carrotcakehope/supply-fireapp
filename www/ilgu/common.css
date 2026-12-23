@@ -21,7 +21,7 @@ html{scroll-padding-top:58px}
 .end strong{color:var(--ink);font-size:16px}
 .free{background:#e3f3e7;color:#0f4a26}
 .busy{background:#ffe59a;color:#3d2e00}
-.full{background:#ededed;color:#595959}
+.full{background:#fde2e2;color:#8a1414}
 @media(max-width:720px){
 html{scroll-padding-top:90px}
 .site .wrap{padding-block:2px 0}
