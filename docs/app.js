@@ -49,11 +49,12 @@ const PATCH_NOTES = {
   date: "2026-12-23",
   // type: notice(맨 위 문장) / event(감사 이벤트 카드, 마감 후 자동으로 빠짐) / new(아이콘 카드) / improve(바뀐 점) / fix(고친 점)
   // new 항목은 desc(한 줄 설명), icon(index.html의 <symbol> id) 또는 img(그림 파일), accent(red/green/blue/amber),
-  // open(누르면 실행할 메인 메뉴 버튼 id)을 선택으로 적는다.
+  // open(누르면 실행할 메인 메뉴 버튼 id), label("새 기능" 대신 쓸 말),
+  // snowOnly(눈 놀이가 나오는 12~2월 PC에서만 보이는 카드)를 선택으로 적는다.
   // 없는 type은 자동으로 빠진다.
   items: [
     { type: "event",   title: "12월 30일까지 연장합니다", text: "써주시는 분들에 비해 신청이 적어 기간을 늘렸습니다. <strong>오래 쓰신 분도, 오늘 처음 쓰신 분도 누구나 신청하실 수 있습니다.</strong> 여러분 덕분에 소방청 하반기 특별성과에 선정되어, 감사한 마음을 새해 선물로 돌려드리고 싶습니다. 추첨을 통해 12월 31일~1월 1일에 커피 기프티콘을 보내드립니다. 이름, 전화번호, 한 줄 소감만 적으시면 됩니다." },
-    { type: "new",     text: "가만히 두면 눈이 어디까지 쌓일까요?", desc: "PC 홈 화면에서 일구가 자리를 비우면 눈이 내려요. 마우스로 슬쩍 밀어 보세요", icon: "i-snowman", accent: "red" },
+    { type: "new",     text: "가만히 두면 눈이 어디까지 쌓일까요?", desc: "겨울 동안 PC 홈 화면에는 일구와 눈밭 중 하나가 무작위로 나와요. 눈이 보이면 마우스로 슬쩍 밀어 보세요", icon: "i-snowman", accent: "red", label: "겨울 이벤트", snowOnly: true },
     { type: "new",     text: "일구가 홈 화면에 놀러 왔어요", desc: "검색창 위 일구를 누르면 다른 모습을 보여줘요", img: "./assets/pets/mailpup/summon-face.png" },
     { type: "new",     text: "건축물대장 조회", desc: "메인화면 7번째 메뉴", icon: "i-plan", accent: "blue", open: "open-building-register" },
     { type: "improve", text: "의견보내기 기능 개선" },
@@ -19982,7 +19983,11 @@ applyDevMode();
     });
   }
 
+  // 눈 놀이가 나올 수 있는 환경인지 (assets/pets/home-snow.js의 조건과 같게 유지할 것)
+  var snowPlayable = [11, 0, 1].includes(new Date().getMonth()) && matchMedia('(hover: hover) and (pointer: fine)').matches;
+
   ofType('new').forEach(function (item) {
+    if (item.snowOnly && !snowPlayable) return;
     var icon = item.img
       ? '<div class="pn-feature-icon"><img class="ic" src="' + item.img + '" alt=""></div>'
       : item.icon
@@ -19991,7 +19996,7 @@ applyDevMode();
     var tag = item.open ? 'button' : 'div';
     bodyHtml += '<' + tag + ' class="pn-feature' + (item.open ? ' is-link' : '') + '"' +
       (item.open ? ' type="button" data-open="' + item.open + '"' : '') + '>' + icon +
-      '<div class="pn-feature-main"><div class="pn-feature-kicker">새 기능</div>' +
+      '<div class="pn-feature-main"><div class="pn-feature-kicker">' + (item.label || '새 기능') + '</div>' +
       '<div class="pn-feature-title">' + item.text + '</div>' +
       (item.desc ? '<div class="pn-feature-desc">' + item.desc + '</div>' : '') +
       '</div>' + (item.open ? '<span class="pn-feature-go" aria-hidden="true">›</span>' : '') +
