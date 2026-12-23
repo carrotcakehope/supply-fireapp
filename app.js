@@ -46,7 +46,7 @@ function trackMenuClick(menuName) {
 // ── 패치노트 설정 (여기만 수정하면 됩니다) ──────────────────────────────
 const PATCH_NOTES = {
   version: "v1.1.3",
-  date: "2026-12-23",
+  date: "2026-12-24",
   // type: notice(맨 위 문장) / event(감사 이벤트 카드, 마감 후 자동으로 빠짐) / new(아이콘 카드) / improve(바뀐 점) / fix(고친 점)
   // new 항목은 desc(한 줄 설명), icon(index.html의 <symbol> id) 또는 img(그림 파일), accent(red/green/blue/amber),
   // open(누르면 실행할 메인 메뉴 버튼 id), label("새 기능" 대신 쓸 말),
@@ -5965,7 +5965,7 @@ const yearState = {
     yEraChoice: "after2004",
     yOccupancyType: "neighborhood",
     yAutoCalcAreas: "yes",
-    yPermitdate: "2026-12-23",
+    yPermitdate: "2026-12-24",
     yTotalArea: "1500",
     yAboveGroundFloors: "4",
     yBasementFloors: "0",
