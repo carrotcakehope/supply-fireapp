@@ -1,5 +1,5 @@
 // 도착지 셋: 빌라(원래 길), 시장 상가, 언덕 위 고시원. 원래 도시 도면(city.js)은 그대로 두고 길을 두 갈래 더 뚫는다
-// 2D 운전은 원래 도시만 쓴다. 여기서 만든 도시는 3D 운전이 쓴다
+// 2D 운전과 3D 운전이 같은 도시, 같은 길을 쓴다
 (function (D) {
   'use strict';
   const K = D.K, A = D.ALLEY, X = K.cross, W = K.walk, base = D.makeCity;
@@ -19,13 +19,13 @@
   D.STALLS = STALL;
 
   const VILLA = { id: 'villa', addr: '중앙로 12', name: '한빛빌딩', kind: '빌라 골목', short: '좁은 골목을 두 번 꺾는다', top: 5, floors: [5, 4, 3, 2, 1, 0], near: '중앙로' };
-  const MARKET = { id: 'market', addr: '시장길 8', name: '송현상가', kind: '시장 상가', short: '새벽 장을 준비하는 좌판과 사람 사이를 지난다', top: 3, floors: [3, 2, 1], near: '시장길', wrong: ['시장길 18 송현상가', '시장길 8 송현장여관'] };
+  const MARKET = { id: 'market', addr: '시장길 8', name: '노을재상가', kind: '시장 상가', short: '새벽 장을 준비하는 좌판과 사람 사이를 지난다', top: 3, floors: [3, 2, 1], near: '시장길', wrong: ['시장길 18 노을재상가', '시장길 8 노을장여관'] };
   const GOSI = { id: 'gosi', addr: '언덕길 31', name: '푸른고시원', kind: '언덕 위 고시원', short: '차가 세워진 언덕길을 오른다. 멈추면 뒤로 밀린다', top: 4, floors: [4, 3, 2, 1], near: '언덕길', wrong: ['언덕길 13 푸른고시원', '언덕길 31 푸른여관'] };
   D.PLACES = { villa: VILLA, market: MARKET, gosi: GOSI }; D.PLACE_IDS = ['villa', 'market', 'gosi']; D.place = (id) => D.PLACES[id] || VILLA;
 
   const cache = {};
   D.makeTown = function (id) {
-    D.placed = true; const P = D.place(id), C = cache.C ? Object.assign({}, cache.C) : (cache.C = town(), Object.assign({}, cache.C)); C.place = P; D.GOAL = P.id === 'villa' ? 120 : 130; D.LATE = D.GOAL + 40;
+    D.placed = true; const P = D.place(id), C = cache.C ? Object.assign({}, cache.C) : (cache.C = town(), Object.assign({}, cache.C)); C.place = P; D.GOAL = 120; D.LATE = 180; D.TURNOUT = 30;
     if (P.id === 'villa') { D.PARK = PARK0; return C; } // 길과 안내는 원래 것 그대로
     const at = (x, y) => C.route.near(x, y).s; C.people = [];
     if (P.id === 'market') {

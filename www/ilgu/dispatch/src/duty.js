@@ -1,0 +1,74 @@
+// 소방서 안 두 가지 (2D판만). 복사해 오는 station.js, art.js는 그대로 두고 여기서 덧댄다
+// 1) 지령: 벨, "화재출동, 화재출동", 지령서와 주소, 신고 전화 순서로 나온다. 2) 활동복: 방화복을 입기 전 차림
+(function (D) {
+  'use strict';
+  // 벨은 2.6초짜리(hear.js)라 1초 먼저 울리기 시작한다. 시계는 전처럼 0초부터 간다
+  // 벨이 멎으면 상황실이 "화재출동, 화재출동"부터 부른다. 그 말이 끝날 때(3.3초쯤) 지령서가 뽑히고, 이어서 주소가 나온다. 신고 전화와 팀장 말은 지령이 끝난 다음이다
+  // 원래 규칙(station.js)은 신고 전화가 먼저이고 지령이 10.6초라, 그쪽 말은 걸러 내고 여기 시간표로 다시 낸다
+  const CALL = D.CALLS = [[1.6, '상황실', '화재출동, 화재출동. 중앙로 12, 한빛빌딩 3층. 송현펌프, 구급차 출동.', 'radio'], [8.2, '팀장', '화재다! 뛰어!', 'mate'], [9.8, '신고자', '불났어요! 3층에서 연기가 막 나와요. 안에 사람이 있어요!', 'caller'], [15.5, '상황실', '다시 알립니다. 중앙로 12, 한빛빌딩 3층 화재. 구조대상자 있음.', 'radio']];
+  const mine = (e) => e.n === 'print' || e.n === 'alarm' || e.n === 'say' && (e.text === '출동 예고. 신고자 통화를 연결합니다.' || CALL.some((c) => c[2] === e.text));
+  const OUT = D.SHEET = { bell: -1, print: 3.3, ready: 4, x: 4.32, y: 39.62 }, OLD = 11.8, step0 = D.stepStation, it = D.STATION.items.sheet;
+  // 할 일. 출동 스위치는 팀장이 누르기도 해서 목록에 넣지 않는다
+  D.stationTodo = (S) => { const h = S.has; return [['해야 할 일', false, '', true], ['지령서 챙기기', !!h.sheet, '챙기면 빨라짐'], ['방화복 하의, 방화신발 신기', !!h.pants], ['방화복 상의 입기', !!h.coat], ['헬멧 쓰기', !!h.helmet], ['운전석에 탑승하기', S.state !== 'walk']]; }; D.STATION.items.pants.name = '방화복 하의, 방화신발 신기'; D.STATION.items.door.name = '운전석에 탑승하기';
+  D.sheetReady = (S) => S.t > OUT.ready;
+  D.stepStation = function (S, inp, dt) {
+    const before = S.t; step0(S, inp, dt); S.ev = S.ev.filter((e) => !mine(e)); if (before < OUT.bell && S.t >= OUT.bell) S.ev.push({ n: 'alarm' }); CALL.forEach(([t, who, text, voice]) => { if (before < t && S.t >= t) S.ev.push({ n: 'say', who, text, voice }); }); if (before < OUT.print && S.t >= OUT.print) S.ev.push({ n: 'print' });
+    if (S.state !== 'walk' || S.has.sheet || S.target || !D.sheetReady(S) || S.t > OLD) { S.early = 0; return; }
+    const p = S.me, dx = it.x - p.x, dy = it.y - p.y, d = Math.hypot(dx, dy); if (d > 1.35 || (d > 0.3 && (dx * Math.cos(p.a) + dy * Math.sin(p.a)) / d < 0.62)) { S.early = 0; return; }
+    S.target = 'sheet'; if (!inp.use || !S.free) { S.early = 0; return; }
+    if (!S.early) S.ev.push({ n: 'take', id: 'sheet' }); S.early = (S.early || 0) + dt; S.hold = S.early; if (S.early < it.hold) return;
+    S.has.sheet = true; S.early = S.hold = 0; S.target = null; S.free = false; S.ev.push({ n: 'got', id: 'sheet' });
+  };
+
+  const A = globalThis.G && globalThis.G.art; if (!A || typeof document === 'undefined') return;
+  // 활동복: 주황 윗옷에 검은 옷깃, 옆판, 소매 끝단, 왼팔 견장. 검은 바지와 구두, 금색 독수리가 붙은 검은 모자
+  // 몸, 팔, 다리, 모자를 따로 그려서 뛸 때 팔다리가 엇갈려 움직인다. 1은 1cm이고 위쪽(-y)이 앞이다
+  const INK = '#20130c', PI = Math.PI, lerp = D.lerp;
+  const grad = (g, x0, y0, x1, y1, l) => { const q = g.createLinearGradient(x0, y0, x1, y1); l.forEach(([k, c]) => q.addColorStop(k, c)); return q; };
+  const path = (g, d, fill, line, w) => { const p = new Path2D(d); if (fill) { g.fillStyle = fill; g.fill(p); } if (line) { g.strokeStyle = line; g.lineWidth = w || 1.3; g.stroke(p); } };
+  const oval = (g, x, y, rx, ry, a, fill, line, w) => { g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line; g.lineWidth = w || 1.3; g.stroke(); } };
+  const tube = (g, pts, w, col, ink) => { const go = (lw, c) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(...pts[0]); pts.length > 3 ? g.bezierCurveTo(...pts[1], ...pts[2], ...pts[3]) : pts.length > 2 ? g.quadraticCurveTo(...pts[1], ...pts[2]) : g.lineTo(...pts[1]); g.stroke(); }; g.lineCap = 'round'; g.lineJoin = 'round'; go(w + 2.6, ink || INK); go(w, col); };
+  // f: 앞으로 나간 정도(-1~1). 뒤로 뻗은 다리는 몸 뒤로 길게 보이고, 앞으로 나간 다리는 몸에 가린다
+  function leg(g, d, f, bunker) {
+    const x = d * 8.6, y = 21 - f * 17, foot = y + 6; if (f < 0.55) oval(g, x + d * 0.8, foot + 3.5, 5, 8.2, d * 0.1, bunker ? '#2a2724' : '#15161a', '#08080a', 1.2); if (f < 0.55) oval(g, x + d * 0.2, foot + 5.5, 2, 3.4, d * 0.1, 'rgba(255,255,255,.13)');
+    tube(g, [[x * 0.9, 6], [x, y]], bunker ? 14 : 11.5, bunker ? '#8d7a50' : grad(g, x - 6, 0, x + 6, 0, [[0, '#15161b'], [0.45, '#33353e'], [1, '#131418']]), bunker ? '#2e2614' : '#08080a'); if (bunker) { g.lineCap = 'butt'; g.strokeStyle = '#dcd84e'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 7.4, y + 1); g.lineTo(x + 7.4, y + 1); g.stroke(); g.strokeStyle = '#e3e5e0'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 7.4, y + 1); g.lineTo(x + 7.4, y + 1); g.stroke(); }
+  }
+  // f: 1이면 앞으로, -1이면 뒤로 흔든 팔. reach: 두 손을 앞으로 내민 정도
+  function arm(g, d, f, reach) {
+    const mix = (a, b, c) => { const v = f > 0 ? [lerp(a[0], b[0], f), lerp(a[1], b[1], f)] : [lerp(a[0], c[0], -f), lerp(a[1], c[1], -f)]; return v; }, E0 = mix([29.5, 7], [28, -7], [30.5, 17]), H0 = mix([26, -10], [16.5, -25], [30, 3]), E = [d * lerp(E0[0], 27, reach), lerp(E0[1], -9, reach)], H = [d * lerp(H0[0], 11, reach), lerp(H0[1], -30, reach)], sh = [d * 20.5, 0];
+    const u = Math.atan2(H[1] - E[1], H[0] - E[0]), c = Math.cos(u), s = Math.sin(u);
+    // 손: 손등과 엄지
+    oval(g, H[0] + c * 3, H[1] + s * 3, 4.9, 3.9, u, '#e0ac88', INK, 1.2); oval(g, H[0] + c * 2.4 - d * -s * 3.4 * -1, H[1] + s * 2.4 - d * c * 3.4, 2.6, 1.6, u - d * 0.6, '#e0ac88', INK, 1); oval(g, H[0] + c * 3.6, H[1] + s * 3.6, 2.6, 1.7, u, '#eec1a0');
+    tube(g, [E, H], 8.6, '#1a1b20'); // 검은 끝단이 소매 밑으로 나온다
+    const W = [lerp(E[0], H[0], 0.72), lerp(E[1], H[1], 0.72)], col = grad(g, d * 17, 0, d * 34, 6, [[0, '#ef7a22'], [0.5, '#f58b34'], [1, '#c4530f']]); tube(g, [sh, [lerp(sh[0], E[0], 0.75) + d * 2, lerp(sh[1], E[1], 0.4)], [E[0] + d * 0.6, E[1]], W], 11.4, col);
+    g.lineCap = 'round'; g.strokeStyle = 'rgba(120,42,4,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(E[0] - d * 4.6, E[1] - 1.5); g.quadraticCurveTo(E[0] - d * 0.5, E[1] + 0.4, E[0] + d * 3.4, E[1] - 1.8); g.moveTo(E[0] - d * 4, E[1] + 2.6); g.lineTo(E[0] + d * 1.6, E[1] + 2.2); g.stroke();
+    if (d < 0) { const X = lerp(sh[0], E[0], 0.62) + d * 1.6, Y = lerp(sh[1], E[1], 0.5) + 0.6; g.save(); g.translate(X, Y); g.fillStyle = '#d9dde0'; g.strokeStyle = '#1c2333'; g.lineWidth = 0.7; g.beginPath(); for (let i = 0; i < 16; i++) { const r = i % 2 ? 3.1 : 4.1, q = i * PI / 8; g.lineTo(Math.cos(q) * r, Math.sin(q) * r); } g.closePath(); g.fill(); g.stroke(); oval(g, 0, 0, 2.2, 2.2, 0, '#27365c'); oval(g, 0, 0, 0.9, 0.9, 0, '#d8402a'); g.restore(); }
+  }
+  function body(g, bunker) {
+    path(g, 'M-9-9C-16-9-23-7-25-1C-26 6-20 13-18.5 23C-18 27-14 28.5 0 28.5S18 27 18.5 23C20 13 26 6 25-1C23-7 16-9 9-9Z', grad(g, 0, -10, 0, 29, [[0, '#f79642'], [0.35, '#ee7a22'], [0.8, '#d4600f'], [1, '#a9470a']]), INK, 1.6);
+    [-1, 1].forEach((d) => { g.save(); g.scale(d, 1);
+      path(g, 'M24.6 3C19 6 14.5 12 15 19C15.2 23 15.6 26 16 27.4C17.6 26.6 18.3 25.4 18.5 23C20 14 25 9 24.6 3Z', grad(g, 14, 0, 25, 0, [[0, '#2c2e36'], [0.5, '#1b1c21'], [1, '#0f1013']]), '#0b0b0e', 0.8); // 옆판
+      path(g, 'M10-9C13-5 18-2 24.6 3', null, 'rgba(20,16,14,.85)', 1.3); // 어깨에서 겨드랑이로 내려가는 검은 줄
+      g.restore(); });
+    path(g, 'M-17-3C-12-1-8 .4-3 .8M17 1C13 2.6 10 3.2 7 3M-15 17C-11 20.6-7 22-2 22.2M15 21C11 23.4 8 24.2 5 24', null, 'rgba(126,44,4,.42)', 1.2); path(g, 'M-16-1.6C-12 .4-8 1.8-4 2.2M-14.4 18.8C-11 22-8 23.4-4 23.8', null, 'rgba(255,200,140,.38)', 1);
+    oval(g, -5, 9, 9, 8, 0, 'rgba(255,190,120,.13)'); path(g, 'M-15 26.4C-6 28 6 28 15 26.4', null, 'rgba(60,20,2,.55)', 0.9);
+    if (bunker) { [-1, 1].forEach((d) => tube(g, [[d * 9.5, -7], [d * 7, 10], [d * 10.5, 26]], 3.6, '#7d2219', '#2a0b08')); path(g, 'M-19.5 21C-10 25 10 25 19.5 21L19 29C10 32 -10 32 -19 29Z', '#8d7a50', '#2e2614', 1.4); }
+  }
+  A.dutyHead = function (g, cap) { // 목, 옷깃, 귀, 뒷머리. cap이면 모자
+    oval(g, 0, -5.4, 11.4, 8.6, 0, '#15161a', '#08080a', 1.2); oval(g, 0, -6.6, 8.8, 6.6, 0, '#c98f6c'); path(g, 'M-9.6-1.8C-5 1.6 5 1.6 9.6-1.8', null, 'rgba(255,255,255,.18)', 0.9);
+    [-1, 1].forEach((d) => oval(g, d * 11.2, -12, 2.2, 3.5, d * 0.25, '#e0ac88', INK, 1)); if (!cap) oval(g, 0, -20.5, 7.4, 5.6, 0, '#e4b18d', INK, 1.2);
+    oval(g, 0, -11.6, 11, 11.8, 0, grad(g, -8, -22, 6, 0, [[0, '#3b322d'], [0.5, '#1f1a18'], [1, '#100d0c']]), '#090706', 1.2); g.strokeStyle = 'rgba(255,235,215,.13)'; g.lineWidth = 0.8; for (let i = -4; i <= 4; i++) { g.beginPath(); g.moveTo(i * 0.7, -13); g.quadraticCurveTo(i * 1.9, -7, i * 2, -1.8); g.stroke(); }
+    if (!cap) { g.strokeStyle = 'rgba(255,235,215,.16)'; for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(i * 0.8, -13.5); g.quadraticCurveTo(i * 2, -18, i * 2.6, -21); g.stroke(); } return; }
+    path(g, 'M-10.4-20C-11-28.5-6.5-33.6 0-33.6S11-28.5 10.4-20C6-24 -6-24 -10.4-20Z', grad(g, 0, -34, 0, -20, [[0, '#43454e'], [0.45, '#25262c'], [1, '#0c0d10']]), '#060608', 1.4); path(g, 'M-8.6-23.6C-8.4-28.6-5-31.6 0-31.6S8.4-28.6 8.6-23.6', null, 'rgba(255,255,255,.17)', 0.7); // 챙과 박음질
+    const q = g.createRadialGradient(-3.5, -18, 1, 0, -13.5, 13); q.addColorStop(0, '#50525c'); q.addColorStop(0.5, '#2a2b31'); q.addColorStop(1, '#101114'); path(g, 'M-11.6-13C-12-20.6-7-25.6 0-25.6S12-20.6 11.6-13C11.4-7.4 7-3.6 0-3.6S-11.4-7.4-11.6-13Z', q, '#060608', 1.4);
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 0.8; [[0, -25], [9.8, -19.4], [10.4, -9], [0, -4], [-10.4, -9], [-9.8, -19.4]].forEach(([x, y]) => { g.beginPath(); g.moveTo(0, -14); g.quadraticCurveTo(x * 0.6, -14 + (y + 14) * 0.45, x, y); g.stroke(); }); oval(g, 0, -14, 1.3, 1.3, 0, '#4b4d56', '#08080a', 0.6);
+    path(g, 'M0-24.6C1-23.8 1.5-23.2 1.6-22.4C3.4-23.6 5.6-23.8 7.4-23C6-22 4.6-20.6 2.2-20.4L1.2-18.4H-1.2L-2.2-20.4C-4.6-20.6-6-22-7.4-23C-5.6-23.8-3.4-23.6-1.6-22.4C-1.5-23.2-1-23.8 0-24.6Z', grad(g, 0, -25, 0, -18, [[0, '#ffe08a'], [0.55, '#e2ab33'], [1, '#a5761a']]), '#5b3f0a', 0.6); // 금색 표지
+  };
+  const KG = 0.0118; // 1cm를 화면 자로. 방화복 입은 대원과 덩치가 맞게 조금 키웠다
+  // k: 0 활동복, 1 방화복 바지까지 입음. reach: 물건에 손을 뻗은 정도(0~1)
+  A.duty = function (g, o, moving, k, reach) {
+    const ph = (o.step || 0) * PI, s = moving ? Math.sin(ph) : 0, w = Math.abs(s), R = reach || 0; g.save(); g.translate(o.x, o.y); g.scale(KG, KG); oval(g, 6, 9, 29, 25, 0, 'rgba(0,0,0,.34)'); g.rotate(o.a + PI / 2); g.translate(0, -4); if (moving) g.translate(0, -w * 1.4);
+    [-1, 1].forEach((d) => leg(g, d, moving ? s * d : d * 0.12 - 0.1, k === 1)); g.rotate(s * 0.09); [-1, 1].forEach((d) => arm(g, d, moving ? -s * d : 0, R)); body(g, k === 1); g.rotate(-s * 0.09); A.dutyHead(g, true); g.restore();
+  };
+  A.bareHead = function (g, o) { g.save(); g.translate(o.x, o.y); g.rotate(o.a + PI / 2); g.scale(KG, KG); g.translate(0, 9); A.dutyHead(g, false); g.restore(); };
+})(globalThis.D = globalThis.D || {});

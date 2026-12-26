@@ -4,17 +4,18 @@
 (function (D) {
   'use strict';
   const E = D.ENTER = {
-    f: 1, stand: 2.7, low: 1.1, puff: 1.5, r: 0.24, eye: [1.6, 0.78], hose: 150, more: 50, link: 10, // 지금 있는 층, 걷는 빠르기와 기는 빠르기(칸/초), 기는 동안 공기가 닳는 배수, 몸 반지름(칸), 눈높이(m), 호스 길이(칸), 다 됐을 때 한 번에 잇는 길이(칸)와 잇는 데 걸리는 초
-    air: 300, last: 300, alarm: 60, spare: 4, // 공기: 면체를 쓰고부터 5분(last초)이면 바닥난다. 4분이 지나 60바가 남으면 탈출 경보. 바꿀 공기통 수
-    soak: 0.6, leak: 0.12, push: 4, // 닫힌 나무 문 틈으로 새는 정도, 불난 방 압력으로 밀려 나오는 연기(초마다)
+    f: 1, stand: 2.7, low: 1.1, puff: 1.25, r: 0.24, eye: [1.6, 0.78], hose: 160, more: 50, link: 10, // 지금 있는 층, 걷는 빠르기와 기는 빠르기(칸/초), 기는 동안 공기가 닳는 배수, 몸 반지름(칸), 눈높이(m), 호스 길이(칸), 다 됐을 때 한 번에 잇는 길이(칸)와 잇는 데 걸리는 초
+    air: 300, last: 380, alarm: 95, spare: 4, // 공기: 면체를 쓰고부터 6분 20초(last초)면 바닥난다. 2분어치(95바)가 남으면 탈출 경보. 바꿀 공기통 수
+    slack: 20, snag: 3.5, flame: 0.25, prop: 0.4, sense: [40, 9, 3], // 여유 수관 길이(칸), 여유 수관 없이 계단참을 벗어날 수 있는 거리(칸), 이보다 센 불길은 뚫고 지나갈 수 없다, 3층부터 방화문에 물건이 걸쳐 있을 확률, 불난 층에서 이만큼 헤매면 느낌 말이 나온다(초)와 다음 말까지(초), 몇 초 전 자리와 견줄지
+    soak: 0.6, leak: 0.25, push: 4, // 닫힌 나무 문 틈으로 새는 정도, 불난 방 압력으로 밀려 나오는 연기(초마다)
     jet: { R: 10, wide: 0.1, power: 0.24 }, fog: { R: 5, wide: 0.5, power: 0.09 }, // 직사는 멀리 한곳에, 분무는 가까이 넓게
-    base: 165, late: 0.62, // 차고를 나선 뒤 걸린 시간이 불이 자란 시간으로 바뀌는 비율
-    stairs: 0.5, carry: 0.5, drag: 0.2, lead: 0.8, leg: 0.6, gate: 23.2, helper: 0.5, touch: 1.2, // 계단에서, 둘이 들 때, 혼자 끌 때, 걷는 사람을 데리고 갈 때, 부축할 때 빠르기. 면체 없이는 이 줄(y)보다 안으로 못 들어간다. 벽을 짚고 문틀을 알아채는 거리(칸)
+    early: 165, full: 330, rage: 3, wide: 55, seat: 6, calm: 0.12, // seat와 calm: 2분 안에 오면 불은 이만큼(칸)에서 멈춰 있고, 들어간 뒤에도 이 배수로만 번진다. 2분 안에 오면 연기가 찬 시간(초), 3분을 넘겨 오면 자란 시간. 그 사이는 고르게 늘고, 3분을 넘기면 문이 열린 채 번져 있다
+    stairs: 0.5, carry: 0.5, drag: 0.2, lead: 0.8, leg: 0.6, gate: 28.4, wetUp: 0.85, clean: 0.12, helper: 0.5, touch: 1.2, // 계단에서, 둘이 들 때, 혼자 끌 때, 걷는 사람을 데리고 갈 때, 부축할 때 빠르기. 면체 없이는 이 줄(y)보다 안으로 못 들어간다. 물이 찬 호스를 끌고 계단을 오를 때 곱하는 값, 연기 없는 곳으로 치는 짙기. 벽을 짚고 문틀을 알아채는 거리(칸)
     alone: 0.85, helper2: 0.7, life: 180, vent: 0.3, choke: 4, feed: 0.35, spread: 4.5, warn: 34, lost: 220, // helper는 2팀 관창의 솜씨, alone은 1번 관창이 불을 치지 않을 때 거기에 곱하는 값, helper2는 다른 대원이 남을 옮기는 빠르기에 곱하는 값, 연기 속에 쓰러진 사람이 버티는 초, 열린 창가에서 초마다 빠지는 연기, 갇힌 사람의 숨(100)이 초마다 줄어드는 한도. 안 끈 불은 탈 것이 남아(feed) 도착한 뒤에도 빨리 번진다(spread배). 불이 이만큼(칸) 늘면 팀장이 부르고, lost칸을 넘으면 층을 포기하고 철수한다
-    swap: [19.6, 25.2], medic: [26.2, 25.2], chiefAt: [20.9, 26.2], // 1층 입구: 공기통, 구급대, 지휘대
+    swap: [20, 30], medic: [27.2, 30.6], chiefAt: [18.6, 31.7], board: [17.2, 31.5], door: [23, 28.4], // 정문 밖 앞마당: 공기통, 구급대, 지휘소, 건물 도면이 붙은 상황판, 문 앞
   };
   D.CELL = 0.85; D.CEIL = 2.6;
-  const G = globalThis.G, W = G.W, H = G.H, T = G.T, at = G.at, N = W * H, K = G.core, dist = G.dist, NAME = G.FLOOR_NAME;
+  const G = globalThis.G, W = G.W, H = G.H, BH = G.BH, T = G.T, at = G.at, N = W * H, K = G.core, out = G.inYard, dist = G.dist, NAME = G.FLOOR_NAME;
   const SPREAD = G.C.spread;
   const say = (Z, who, text, voice) => { Z.ev.push({ n: 'say', who, text, voice: voice || 'mate' }); };
   const cell = (o) => at(Math.floor(o.x), Math.floor(o.y)), key = (f, id) => f * 100 + id, fits = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
@@ -24,69 +25,79 @@
 
   D.newEntry = function (seed, opt) {
     G.C.leakWood = E.leak; G.C.lifeTime = E.life; const o = opt || {}, house = D.HOUSES && D.HOUSES[o.place], quick = SPREAD * (house ? house.fast : 1); G.C.spread = SPREAD; const R = G.rng(seed + 77), S = house ? D.newHouse(seed % 100000 + 1, o.place) : G.newGame({ seed: seed % 100000 + 1, role: 'evac' }), ff = o.floor === undefined || o.floor === null ? D.fireFloor(seed, o.place) : o.floor, F = S.B.floors[ff];
-    S.viol = []; S.lock = null; S.alarm.bell = S.alarm.cast = true; S.scene = ['calm']; S.doorShut = false; S.floors.forEach((L) => L.block.fill(0)); S.B.floors.forEach((q) => q.doors.forEach((d) => { d.open = d.propped = false; }));
+    S.viol = []; S.lock = null; S.alarm.bell = S.alarm.cast = true; S.scene = ['calm']; S.doorShut = false; S.floors.forEach((L) => L.block.fill(0)); S.B.floors.forEach((q) => q.doors.forEach((d) => { d.open = d.propped = false; })); wedge(S, seed, o.prop);
     const room = o.room || R.pick(F.plan.fires); S.origin = [ff, room]; const r = F.rooms.find((q) => q.name === room), door = G.doorAt(S, ff, ...r.doors[0]);
     const tips = victims(S, ff, room, R);
     // 문이 열린 채 달아난 방과, 누가 나오며 문을 닫아 둔 방. 닫힌 문은 뜨겁고, 열면 불길이 밀려 나온다
-    const closed = o.closed !== undefined ? o.closed : R() < 0.6, until = D.clamp(E.base + (o.late === undefined ? 100 : o.late) * E.late, 170, 330);
-    G.sleep(S); S.ev.length = S.msg.length = 0; S.p.f = 1; S.p.x = 22.5; S.p.y = 26; S.p.smoke = 0;
+    const late = o.late === undefined ? 100 : o.late, chance = R(), closed = o.closed !== undefined ? o.closed : late < 180 && chance < 0.6, grown = D.clamp((late - 120) / 60, 0, 1), until = D.lerp(E.early, E.full, grown);
+    G.sleep(S); S.ev.length = S.msg.length = 0; S.p.f = 1; S.p.x = 22.5; S.p.y = 26; S.floors[1].fuel.fill(0, BH * W); // 앞마당에는 탈 것이 없다
+    S.p.smoke = 0;
     const hall = () => { const L = S.floors[ff]; let a = 0, n = 0; for (let k = 0; k < N; k++) if (F.room[k] === 0 && F.t[k] === T.FLOOR) { a += L.smoke[k]; n++; } return a / n; }; let shut = false;
     // 불난 층에서 불과 떨어진 방에 갇힌 한 명은 문을 닫고 버티고 있다. 소리 나는 방이 판마다 하나쯤 있게 한다
     const calm = S.npcs.find((n) => n.f === ff && n.trapped && Math.hypot(Math.max(r.x - n.x, n.x - r.x - r.w, 0), Math.max(r.y - n.y, n.y - r.y - r.h, 0)) >= 4), nook = calm && F.rooms[F.room[cell(calm)]], hush = () => { if (!nook) return; (nook.doors || []).forEach(([x, y]) => { const d = G.doorAt(S, ff, x, y); if (d && !d.gone) d.open = d.force = false; }); for (let y = nook.y; y < nook.y + nook.h; y++) for (let x = nook.x; x < nook.x + nook.w; x++) { const k = at(x, y); S.floors[ff].smoke[k] = Math.min(S.floors[ff].smoke[k], 0.25); } if (calm.state === 'sleep') calm.air = Math.max(calm.air, 60); };
-    while (S.nt < until) { world(S); K.npcStep(S, 0.1); K.swing(S, 0.1); hush(); if (closed && !shut && !door.gone && (hall() > 0.75 || S.nt > until - 35)) { shut = true; door.open = door.force = false; } if (shut) { door.burn = 0; if (door.gone) break; press(S, ff, r, door, 0.1); } }
-    S.power = false; S.ev.length = S.msg.length = 0; faint(S, ff, r, R); hushed(S, ff, r); S.npcs.forEach((n) => { if (n.state === 'down') n.life = D.clamp(1.45 - S.floors[n.f].smoke[cell(n)] * 0.3, 0.7, 1.45) + R() * 0.2 - 0.1; });
+    // 늦게 올수록 번지는 속도를 올리고, 타던 자리가 다 타서 꺼지지 않게 한다. 정해 둔 크기까지 번지면 거기서 멈추고 시작한다
+    const rage = () => { const L = S.floors[ff]; let n = 0; for (let k = 0; k < N; k++) if (L.fire[k] > 0.05) n++; const top = D.lerp(E.seat, (house && house.wide) || E.wide, grown); G.C.spread = n >= top ? 0 : SPREAD * (1 + E.rage * grown); const keep = E.feed * Math.max(0.4, grown); for (let k = 0; k < N; k++) if (L.fire[k] > 0.05 && L.fuel[k] < keep) L.fuel[k] = keep; return S.nt > E.early && n >= top; };
+    while (S.nt < until) { if (rage()) break; world(S); K.npcStep(S, 0.1); K.swing(S, 0.1); hush(); if (closed && !shut && !door.gone && (hall() > 0.75 || S.nt > until - 35)) { shut = true; door.open = door.force = false; } if (shut) { door.burn = 0; if (door.gone) break; press(S, ff, r, door, 0.1); } }
+    G.C.spread = SPREAD; S.power = false; S.ev.length = S.msg.length = 0; faint(S, ff, r, R); hushed(S, ff, r); S.npcs.forEach((n) => { if (n.state === 'down') n.life = D.clamp(1.45 - S.floors[n.f].smoke[cell(n)] * 0.3, 0.7, 1.45) + R() * 0.2 - 0.1; });
     const per = S.floors.map(() => ({ temp: new Float32Array(N), tnext: new Float32Array(N), lift: new Float32Array(N), lnext: new Float32Array(N), char: new Uint8Array(N), known: new Float32Array(N), open: new Uint8Array(N), seen: new Uint8Array(N) }));
-    const Z = { seed, S, ff, name: NAME[ff], room: r, door, closedAt: shut, per, state: 'enter', t: 0, ev: [], hold: 0, target: null, lock: false, wet: false, fill: 0, spray: 0, water: 0, burst: 0, steam: [], felt: {}, searched: {}, saved: 0, mine: 0, lost: 0, jetT: 0, acc: 0, slow: 0, start: 0, found: 0, out: 0, done: 0, rekindle: 0, late: until, R, alarm: true, said: {}, hands: 'hose', nozzle: null, hoseMax: E.hose, link: 0, swept: {}, spare: E.spare, swaps: 0, tips, calls: [], top: 0, nt0: S.nt, spread0: quick, limit: (house && house.lost) || E.lost, place: house ? o.place : 'villa', levels: S.B.floors.map((q, i) => i).filter((i) => !S.B.floors[i].none) };
+    const Z = { seed, S, ff, name: NAME[ff], room: r, door, closedAt: shut, per, state: 'enter', t: 0, ev: [], hold: 0, target: null, lock: false, wet: false, fill: 0, spray: 0, water: 0, burst: 0, steam: [], felt: {}, searched: {}, saved: 0, mine: 0, lost: 0, jetT: 0, acc: 0, slow: 0, start: 0, found: 0, out: 0, done: 0, rekindle: 0, late: until, R, alarm: true, said: {}, hands: 'hose', nozzle: null, hoseMax: E.hose, link: 0, swept: {}, spare: E.spare, swaps: 0, tips, calls: [], top: 0, nt0: S.nt, spread0: quick, push: D.lerp(E.calm, E.spread, grown), limit: (house && house.lost) || E.lost, place: house ? o.place : 'villa', levels: S.B.floors.map((q, i) => i).filter((i) => !S.B.floors[i].none) };
     // 화면과 도면은 늘 내가 있는 층을 본다
     const here = (n, get) => Object.defineProperty(Z, n, { get }); here('F', () => S.B.floors[Z.me.f]); here('L', () => S.floors[Z.me.f]); ['temp', 'lift', 'char', 'known', 'open'].forEach((n) => here(n, () => per[Z.me.f][n]));
     Z.fireF = F; Z.fireL = S.floors[ff]; Z.start = Z.fireL.fire.reduce((n, h) => n + (h > 0.05 ? 1 : 0), 0);
-    Z.me = { f: 1, x: 23, y: 24.2, a: -Math.PI / 2, pitch: 0, low: 0, crouch: false, v: 0, vx: 0, vy: 0, step: 0, air: E.air, heat: 0, hot: 0, smoke: 0, mask: false, stair: null, led: null, load: null }; E.f = 1;
-    Z.trail = []; for (let y = 27.4; y > 24.2; y -= 0.2) Z.trail.push([1, 23, y]); Z.walk = Z.trail.map((q) => q.slice());
-    // 관창수인 내가 1번으로 맨 앞이다. 진압 2와 3은 내 뒤에서 호스를 잡는다. led는 보조마스크를 씌워 데려가는 사람, load는 옮기는 사람(aide는 같이 드는 대원), aid는 내가 거드는 대원
-    const man = (job, x, y) => ({ job, f: 1, x, y, a: -Math.PI / 2, step: 0, low: 0, moving: false, speed: 2.6, led: null, load: null, solo: false }); Z.mate = man('진압 2', 23.1, 25.4); Z.mate2 = man('진압 3', 23, 26.4); Z.chief = man('팀장', ...E.chiefAt); Z.pals = [Z.mate, Z.mate2]; // 팀장은 1층 입구에 남아 무전으로 지휘한다
+    Z.me = { f: 1, x: 23, y: 31, a: -Math.PI / 2, pitch: 0, low: 0, crouch: false, v: 0, vx: 0, vy: 0, step: 0, air: E.air, heat: 0, hot: 0, smoke: 0, mask: false, stair: null, led: null, load: null }; E.f = 1;
+    Z.trail = []; for (let y = 34.8; y > 31; y -= 0.2) Z.trail.push([1, 23, y]); Z.walk = Z.trail.map((q) => q.slice());
+    // 관창수인 내가 1번으로 맨 앞이다. 진압 2, 3, 4는 내 뒤에서 호스를 잡는다. 팀장 빼고 네 명이 들어간다. led는 보조마스크를 씌워 데려가는 사람, load는 옮기는 사람(aide는 같이 드는 대원), aid는 내가 거드는 대원
+    const man = (job, x, y) => ({ job, f: 1, x, y, a: -Math.PI / 2, step: 0, low: 0, moving: false, speed: 2.6, led: null, load: null, solo: false }); Z.mate = man('진압 2', 23.1, 32.2); Z.mate2 = man('진압 3', 23, 33.1); Z.mate3 = man('진압 4', 23.1, 33.8); Z.chief = man('팀장', ...E.chiefAt); Z.pals = [Z.mate, Z.mate2, Z.mate3]; // 팀장은 앞마당 지휘소에서 무전으로 지휘한다
     // 우리가 1팀. 나머지 다섯 팀은 네 명씩 차례로 도착한다. 두 명이 한 조로 움직인다(lead가 앞사람)
-    // 수색 순서: 화점층이 1순위, 바로 위층이 2순위. 그다음은 더 위층, 끝으로 아래층
-    Z.order = [ff, ...[1, 2, 3, 4, 5].map((i) => ff + i), ...[1, 2, 3, 4, 5].map((i) => ff - i)].filter((f) => Z.levels.includes(f));
-    Z.squads = [['구조대', 120], ['2팀', 155], ['3팀', 190], ['4팀', 225], ['5팀', 260]].map(([job, at0]) => {
-      const men = [0, 1, 2, 3].map((i) => Object.assign(man(job, 22.5 + i % 2, 26.4), { i, off: true, wait: i * 0.7, path: [], lv: 0, plan: Z.order, join: i % 2 === 1 })); men[1].lead = men[0]; men[3].lead = men[2]; return { job, at: at0, here: false, men }; });
-    Z.team = Z.squads.flatMap((q) => q.men); Z.hose2 = { o: Z.squads[1].men[0], on: true, spray: 0, trail: [[1, 22.5, 27.4]], nozzle: null }; S.crewT = 0; S.crewSaved = 0; Z.murk = 0; Z.clearF = {}; Z.saidF = {}; Z.groped = {}; Z.wins = S.B.floors.map((q) => windows(q));
+    // 수색 순서: 화점층, 바로 위층, 꼭대기 층, 그 사이 층. 아래층은 찾지 않는다
+    const over = Z.levels.filter((f) => f > ff).sort((a, b) => a - b); Z.order = [ff, ...new Set([...over.slice(0, 1), ...over.slice(-1), ...over])];
+    // 구조대와 2팀은 화점층부터. 늦게 오는 3, 4, 5팀은 불난 층을 건너뛰고 위층을 한 층씩 나눠 맡는다(위 차례대로). 맡은 층이 끝나면 남은 위층, 끝으로 화점층. 맨 위층에 불이 나면 모두 화점층
+    const up = Z.order.slice(1), share = (i) => { if (i < 2 || !up.length) return Z.order; const k = (i - 2) % up.length; return [...up.slice(k), ...up.slice(0, k), ff]; };
+    Z.squads = [['구조대', 120], ['2팀', 155], ['3팀', 190], ['4팀', 225], ['5팀', 260]].map(([job, at0], n) => {
+      const men = [0, 1, 2, 3].map((i) => Object.assign(man(job, 24.5 + i % 2, 33.4), { i, off: true, wait: i * 0.7, path: [], lv: 0, plan: share(n), late: n > 1, join: i % 2 === 1 })); men[1].lead = men[0]; men[3].lead = men[2]; return { job, at: at0, here: false, men }; });
+    Z.team = Z.squads.flatMap((q) => q.men); Z.hose2 = { o: Z.squads[1].men[0], on: true, spray: 0, trail: [[1, 24.5, 34.8]], nozzle: null }; S.crewT = 0; S.crewSaved = 0; Z.murk = 0; Z.clearF = {}; Z.saidF = {}; Z.groped = {}; Z.care = []; Z.looked = {}; Z.wins = S.B.floors.map((q) => windows(q));
     for (let k = 0; k < N; k++) if (Z.fireL.hot[k] > 0.02) per[ff].char[k] = 1; for (let i = 0; i < 120; i++) heatStep(Z, ff); gaps(Z, 1); Z.left = left(Z).length; return Z;
   };
+  // 예전 건물이라 1, 2층은 층마다 방화구획이 안 되어 계단에 방화문이 없다(bare). 3층부터는 방화문이 있지만 물건을 걸쳐 놓아 안 닫히는 문이 섞여 있다(prop).
+  // 불난 층 문이 열려 있으면 연기가 계단으로 나가고, 위층도 문이 열린 곳으로 연기가 들어온다. 지하는 늘 닫혀 있다
+  const PROP = D.PROP = { brick: '벽돌로', jug: '생수통으로', ext: '소화기로', pot: '화분으로', wedge: '나무 쐐기로' };
+  function wedge(S, seed, rate) { const R = G.rng(seed + 4409), many = rate === undefined ? E.prop : rate; S.B.floors.forEach((F, f) => F.doors.forEach((d) => { if (d.kind !== 'fire' || !f) return; const hit = R() < many, kind = R.pick(Object.keys(PROP)); if (f < 3) d.open = d.propped = d.gone = d.bare = true; else if (hit) { d.open = d.propped = true; d.prop = kind; } })); }
   // 연기는 경종 규칙대로 흐르지만, 소방대가 왔다고 저절로 사라지지는 않는다. 창문을 열어야 빠진다
-  function world(S) { const o = S.out, c = S.crew; S.out = 0; S.crew = null; K.world(S, 0.1); S.out = o; S.crew = c; S.floors.forEach((L) => { const a = L.smoke; for (let k = 0; k < N; k++) if (a[k] > 0.1) a[k] *= 1.0005; }); }
+  function world(S) { const o = S.out, c = S.crew; S.out = 0; S.crew = null; K.world(S, 0.1); S.out = o; S.crew = c; S.floors.forEach((L) => { const a = L.smoke; for (let k = 0; k < N; k++) if (a[k] > 0.1) a[k] *= 1.0005; }); const a = S.floors[1].smoke; for (let k = BH * W; k < N; k++) a[k] *= 0.8; } // 문밖으로 나온 연기는 금방 흩어진다
   // 물을 맞지 않은 불은 사그라들지 않고 옆으로 번진다. 천장 밑 열기로 가구와 바닥재가 차례로 붙는다. 물로 거의 잡은 불은 남은 것만 타고 만다
-  function feed(Z) { const L = Z.fireL, base = Z.spread0; if (Z.out || (Z.fires < 7 && Z.fought > 4)) { G.C.spread = base; if (!Z.out) for (let k = 0; k < N; k++) if (L.fire[k] > 0) L.fuel[k] = Math.max(0, L.fuel[k] - 0.002); return; } for (let k = 0; k < N; k++) if (L.fire[k] > 0.1 && L.wet[k] < 0.2 && L.fuel[k] < E.feed) L.fuel[k] = E.feed; G.C.spread = base * E.spread; }
+  function feed(Z) { const L = Z.fireL, base = Z.spread0; if (Z.out || (Z.fires < 7 && Z.fought > 4)) { G.C.spread = base; if (!Z.out) for (let k = 0; k < N; k++) if (L.fire[k] > 0) L.fuel[k] = Math.max(0, L.fuel[k] - 0.002); return; } for (let k = 0; k < N; k++) if (L.fire[k] > 0.1 && L.wet[k] < 0.2 && L.fuel[k] < E.feed) L.fuel[k] = E.feed; G.C.spread = base * Z.push; }
   // 바깥벽 창문. 지하에는 창문이 없어 계단 문 앞에 송풍기를 놓는다
   function windows(F) {
     const l = [], open = (x, y) => F.t[at(x, y)] === T.FLOOR && !F.solid[at(x, y)], add = (x, y, nx, ny) => { const ax = x + nx, ay = y + ny, r = F.rooms[F.room[at(ax, ay)]]; if (!r || r.type === 'stair' || F.t[at(x, y)] !== T.WALL || !open(ax, ay) || [...F.exits.map(([a, b]) => ({ x: a, y: b })), ...F.hydrants, ...F.ext, ...F.descent].some((d) => dist(d.x, d.y, x, y) < 2) || l.some((w) => dist(w.x, w.y, x, y) < 4.5)) return; l.push({ x, y, nx, ny, ax, ay, room: r.id, open: false }); };
     if (!F.f) { F.doors.forEach((d) => { if (d.kind !== 'fire') return; const q = G.DIR.map(([i, j]) => [d.x + i, d.y + j, i, j]).find(([a, b]) => open(a, b) && F.room[at(a, b)] === 0); if (q) l.push({ x: d.x, y: d.y, nx: q[2], ny: q[3], ax: q[0], ay: q[1], room: 0, fan: true, open: false }); }); return l; }
-    for (let y = 1; y < H - 1; y++) { add(0, y, 1, 0); add(W - 1, y, -1, 0); } for (let x = 1; x < W - 1; x++) { add(x, 0, 0, 1); add(x, H - 1, 0, -1); } return l;
+    for (let y = 1; y < BH - 1; y++) { add(0, y, 1, 0); add(W - 1, y, -1, 0); } for (let x = 1; x < W - 1; x++) { add(x, 0, 0, 1); add(x, BH - 1, 0, -1); } return l;
   }
+  // 창문을 여는 일은 무전으로 알리지 않는다(무전이 너무 많아져서).
   // 창문을 열면 그 방 문도 받쳐 둔다. 복도 연기가 그쪽으로 천천히 빠진다
-  function openWindow(Z, f, w, who) {
+  function openWindow(Z, f, w) {
     w.open = true; Z.vents = (Z.vents || 0) + 1; const F = Z.S.B.floors[f]; (F.rooms[w.room].doors || []).forEach(([x, y]) => { const d = G.doorAt(Z.S, f, x, y); if (d) prop(d); }); if (f === Z.me.f) Z.ev.push({ n: 'door' });
-    if (who || !Z.said.vent) { if (!who) return; if (who === '나') report(Z, `${NAME[f]} ${w.fan ? '송풍기 켰다' : '창문 열었다'}. 연기 뺀다.`); else if (!Z.said.vent) say(Z, who, `${NAME[f]} ${w.fan ? '송풍기 켰다' : '창문 열었다'}. 연기 빠지는 데 좀 걸린다.`, 'radio'); Z.said.vent = 1; }
   }
   function vent(Z, dt) { Z.wins.forEach((l, f) => { const L = Z.S.floors[f], F = Z.S.B.floors[f]; l.forEach((w) => { if (!w.open) return; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const x = w.ax + i, y = w.ay + j, d = Math.hypot(i, j); if (!fits(x, y) || d > 3 || F.room[at(x, y)] !== w.room) continue; L.smoke[at(x, y)] *= 1 - E.vent * (1 - d / 4) * dt; } }); }); }
-  // 소리 없이 기절한 사람. 도착했을 때 이미 쓰러져 있다. 불난 층에 둘, 다른 층에 하나나 둘. 살려 달라는 말도, 들어온 정보도 없다
+  // 소리 없이 기절한 사람. 도착했을 때 이미 쓰러져 있다. 불난 층에 둘, 위층에 하나나 둘(위층이 없으면 불난 층). 연기가 안 가는 아래층에는 두지 않는다. 살려 달라는 말도, 들어온 정보도 없다
   function faint(S, ff, room, R) {
     const kept = new Set(S.npcs.filter((n) => n.trapped && n.state === 'sleep').map((n) => n.f * 100 + S.B.floors[n.f].room[cell(n)])), used = [], put = (n, f, hall) => { const F = S.B.floors[f], L = S.floors[f], c = []; for (let k = 0; k < N; k++) { const x = k % W, y = k / W | 0, r = F.rooms[F.room[k]]; if (F.t[k] !== T.FLOOR || F.solid[k] || !r || r.type === 'stair' || L.fire[k] > 0 || (f === ff && F.room[k] === room.id) || kept.has(f * 100 + F.room[k]) || (hall ? r.type !== 'hall' : r.type === 'hall')) continue; if (f === ff && dist(x, y, room.x + room.w / 2, room.y + room.h / 2) < 6) continue; if (f === 1 && y > 18 && r.type === 'hall') continue; if (used.some((q) => q[0] === f && dist(q[1], q[2], x, y) < 5)) continue; c.push([x, y]); }
       if (!c.length) return; const [x, y] = R.pick(c); used.push([f, x, y]); Object.assign(n, { f, x: x + 0.5, y: y + 0.5, a: R() * 6.28, state: 'down', fell: true, faint: true, key: true, lost: false, life: 1, dead: false, gone: false, carried: false, guide: null, air: 0, panic: 0, halt: 0, help: null, stair: null, trapped: false, awake: false, astray: null, doubt: null, flee: null, follow: false, room: F.rooms[F.room[at(x, y)]].name, downAt: { f, x: x + 0.5, y: y + 0.5 } }); };
-    const l = R.shuffle(S.npcs.filter((n) => !n.key && !n.carried)), other = R.shuffle([0, 1, 2, 3, 4, 5].filter((f) => !S.B.floors[f].none && f !== ff && Math.abs(f - ff) < 3)); if (l[0]) put(l[0], ff, R() < 0.5); if (l[1]) put(l[1], ff, false); if (l[2]) put(l[2], other[0], false); if (l[3] && R() < 0.5) put(l[3], other[1], R() < 0.4); S.npcs.forEach((n) => { if (n.state === 'down') { n.life = 1; n.dead = false; } }); // hushed가 연기에 맞춰 다시 정한다
+    S.npcs.forEach((n) => { if (n.f < ff && n.state === 'sleep' && !n.key) { n.state = 'out'; n.gone = true; } if (n.f < ff && !n.key) { n.panic = 0; n.lost = false; } }); // 아래층은 연기가 없으니 헤매지 않고 걸어 나간다. 아래층에서 자던 사람은 소방대가 오기 전에 걸어 나갔다
+    const l = R.shuffle(S.npcs.filter((n) => !n.key && !n.carried && !(n.gone && n.f < ff))), up = R.shuffle([ff + 1, ff + 2].filter((f) => S.B.floors[f] && !S.B.floors[f].none)); if (l[0]) put(l[0], ff, R() < 0.5); if (l[1]) put(l[1], ff, false); if (l[2]) put(l[2], up.length ? up[0] : ff, false); if (l[3] && R() < 0.5) put(l[3], up.length ? up[up.length - 1] : ff, R() < 0.4); S.npcs.forEach((n) => { if (n.state === 'down') { n.life = 1; n.dead = false; } }); // hushed가 연기에 맞춰 다시 정한다
   }
-  // 불난 방에서 가깝거나 연기가 들어온 방인데 문이 열려 있으면, 도착했을 때 벌써 기절해 있다. 소리치는 사람은 닫힌 문이 연기를 막아 준 방에만 남는다
+  // 불난 방에서 가깝거나 연기가 들어온 방인데 문이 열려 있으면, 도착했을 때 벌써 기절해 있다. 소리치는 사람은 닫힌 문이 연기를 늦춰 준 방에만 남는다. 조용히 쓰러진 사람의 방은 문이 닫혀 있기도 하다. 틈으로 든 연기에 당한 것이다
   const ajar = (S, f, r) => (r.doors || []).map(([x, y]) => G.doorAt(S, f, x, y)).filter((d) => d && (d.open || d.gone));
   function hushed(S, ff, room) {
     const F = S.B.floors[ff], L = S.floors[ff]; S.npcs.forEach((n) => {
       if (n.f !== ff || !n.key || n.stair) return; const r = F.rooms[F.room[cell(n)]]; if (!r || r.type === 'hall' || r.type === 'stair') return;
-      if (n.state === 'down') { (r.doors || []).forEach(([x, y]) => { const d = G.doorAt(S, ff, x, y); if (d) prop(d); }); let s = 0; ajar(S, ff, r).forEach((d) => G.DIR.forEach(([i, j]) => { const k = at(d.x + i, d.y + j); if (F.t[k] === T.FLOOR && F.room[k] !== r.id) s = Math.max(s, L.smoke[k]); })); for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) { const k = at(x, y); if (F.t[k] === T.FLOOR) L.smoke[k] = Math.max(L.smoke[k], s * 0.7); } return; }
+      if (n.state === 'down') { if (n.id % 3 === 0) (r.doors || []).forEach(([x, y]) => { const d = G.doorAt(S, ff, x, y); if (d) prop(d); }); const open = ajar(S, ff, r).length > 0; let s = 0; (r.doors || []).map(([x, y]) => G.doorAt(S, ff, x, y)).filter((d) => d && (!open || d.open || d.gone)).forEach((d) => G.DIR.forEach(([i, j]) => { const k = at(d.x + i, d.y + j); if (F.t[k] === T.FLOOR && F.room[k] !== r.id) s = Math.max(s, L.smoke[k]); })); for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) { const k = at(x, y); if (F.t[k] === T.FLOOR) L.smoke[k] = Math.max(L.smoke[k], s * (open ? 0.7 : 0.45)); } return; }
       const gap = Math.hypot(Math.max(room.x - n.x, n.x - room.x - room.w, 0), Math.max(room.y - n.y, n.y - room.y - room.h, 0));
       if (n.trapped && ajar(S, ff, r).length && (gap < 8 || L.smoke[cell(n)] > 0.1)) Object.assign(n, { state: 'down', fell: true, faint: true, life: 1, dead: false, air: 0, panic: 0, halt: 0, help: null, trapped: false, awake: false, downAt: { f: n.f, x: n.x, y: n.y } });
     });
   }
   // 못 나올 사람을 미리 정한다. 갇혀서 소리치는 사람, 다쳐서 못 걷는 사람. 소리 없이 기절한 사람은 faint가 더한다
   function victims(S, ff, room, R) {
-    const far = (n) => n.room !== room, on = R.shuffle(S.npcs.filter((n) => n.f === ff && far(n))), over = R.shuffle(S.npcs.filter((n) => n.f > Math.max(1, ff))), low = R.shuffle(S.npcs.filter((n) => n.f !== ff && n.f > 1 && n.f < ff)), a = on.slice(0, 2), list = a.concat(over.concat(low).slice(0, 4 - a.length)); if (list.length < 4) list.push(...on.slice(2, 6 - list.length));
+    const far = (n) => n.room !== room, on = R.shuffle(S.npcs.filter((n) => n.f === ff && far(n))), over = R.shuffle(S.npcs.filter((n) => n.f > Math.max(1, ff))), a = on.slice(0, 2), list = a.concat(over.slice(0, 4 - a.length)); /* 위층 사람이 모자라면 불난 층에서 채운다 */ if (list.length < 4) list.push(...on.slice(2, 6 - list.length));
     list.forEach((n, i) => { n.lost = false; n.key = true; n.state = 'sleep'; n.trapped = n.deep = n.awake = n.hid = true; n.help = i === 1 ? 'leg' : 'smoke'; if (i === 1) n.speed = 1.1; });
     return R.shuffle(list).slice(0, 2).map((n, i) => ({ n, f: n.f, room: n.room, t: i ? 34 : 4 }));
   }
@@ -116,19 +127,38 @@
   // ---- 지나갈 수 있는지. 계단 칸은 나와 나를 바짝 따르는 사람만 밟는다. 올라가는 쪽과 내려가는 쪽 사이는 난간이 막는다(foot)
   const flight = (Z, f, x, y) => { const t = fits(x, y) ? Z.S.B.floors[f].t[at(x, y)] : 0; return t === T.UP || t === T.DOWN ? t : 0; };
   const steps = D.onSteps = (Z, o) => (o.stair ? 0 : flight(Z, o.f, Math.floor(o.x), Math.floor(o.y))), well = (x, y) => G.STAIRS.find((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
-  const wall = (Z, f, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return !fits(X, Y) || Z.S.B.floors[f].t[at(X, Y)] === T.EXIT || G.solidAt(Z.S, f, X, Y); }, blocked = (Z, f, x, y) => wall(Z, f, x, y) || !!flight(Z, f, Math.floor(x), Math.floor(y));
+  const wall = (Z, f, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return !fits(X, Y) || (X === 0 && Z.S.B.floors[f].t[at(X, Y)] === T.EXIT) || G.solidAt(Z.S, f, X, Y); }, blocked = (Z, f, x, y) => wall(Z, f, x, y) || !!flight(Z, f, Math.floor(x), Math.floor(y));
   const free = (Z, f, x, y, r) => !(blocked(Z, f, x - r, y - r) || blocked(Z, f, x + r, y - r) || blocked(Z, f, x - r, y + r) || blocked(Z, f, x + r, y + r));
   const foot = D.floorFree = (Z, f, x, y, r) => { let m = 0; for (const [a, b] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { if (wall(Z, f, x + a, y + b)) return false; const t = flight(Z, f, Math.floor(x + a), Math.floor(y + b)); if (t && m && t !== m) return false; m = t || m; } return true; };
   // 불까지 보이는지: 가구는 가리지 않고 벽과 닫힌 문만 가린다
   const clear = (Z, f, x, y, X, Y) => { const d = dist(x, y, X, Y); return d < 1 || G.ray(Z.S, f, x, y, Math.atan2(Y - y, X - x), d, 0).d >= d - 0.7; };
+  // 불난 층에 들어서기 전의 자리: 계단참. 1층에 불이 났으면 정문 밖. pulled는 여유 수관 없이 거기서 끌고 들어간 호스 길이(칸)
+  const landing = (Z, f, x, y) => !!well(x, y) || (f === 1 && y >= BH), pulled = (Z) => { const l = Z.trail; let i = l.length - 1; while (i >= 0 && l[i][0] === Z.ff && !landing(Z, Z.ff, l[i][1], l[i][2])) i--; return (l.length - 1 - i) * 0.2; };
+  // ---- 여유 수관을 확보하고 물을 받는 자리: 연기가 없는 곳. 화점층 방화문이 닫혀 있고 계단이 깨끗하면 화점층 계단참, 아니면 연기 없는 아래층 계단참, 1층 계단 앞, 끝으로 정문 밖
+  // 계단참의 연기 짙기. 방화문이 열려 있으면 그쪽 복도 연기가 곧 밀려온다
+  const haze = (Z, f, st) => { const L = Z.S.floors[f].smoke; let s = 0, n = 0; for (let x = st.x; x < st.x + st.w; x++) { s += L[at(x, Math.floor(st.land))]; n++; } return s / n; };
+  const shutUp = (Z, f, st) => Z.S.B.floors[f].doors.some((d) => d.kind === 'fire' && d.stair === st.id && !d.open && !d.gone);
+  const nearStair = (o) => { if (o.stair) return null; const s = well(o.x, o.y); if (s || o.f !== 1) return s || null; return G.STAIRS.find((q) => dist(o.x, o.y, q.door[0] + 0.5, q.door[1] + 0.5) < 3.2) || null; };
+  // 아직 계단을 고르기 전이면 두 계단 가운데 준비할 자리가 있는 쪽으로 본다
+  const stage = D.stage = (Z, st0) => {
+    const st = st0 || nearStair(Z.me) || G.STAIRS.find((q) => q.id === Z.stairId); if (!st) { const l = G.STAIRS.map((q) => stage(Z, q)); return l.find((q) => !q.yard) || l[0]; } const ff = Z.ff, clean = (f) => haze(Z, f, st) < E.clean, lv = []; if (ff === 1) return { f: 1, yard: true, why: 'first' }; if (ff < 1) return clean(1) ? { f: 1, st, why: 'under' } : { f: 1, yard: true, why: 'smoke' };
+    // 3층부터는 방화문이 받쳐져 있는지 올라가서 보기 전에는 모른다(looked). 그전에는 화점층 계단참으로 올라간다. 바로 아래층까지 연기가 내려왔으면 밑에서도 보이니 올라가지 않는다
+    if (ff > 2 && !shutUp(Z, ff, st) && !Z.looked[st.id] && clean(ff - 1)) return { f: ff, st, why: 'look' };
+    if (shutUp(Z, ff, st) && clean(ff)) return { f: ff, st, why: '' }; for (let f = ff - 1; f >= 1; f--) lv.push(f); const f = lv.find(clean), why = clean(ff) ? 'open' : 'smoke'; return f === undefined ? { f: 1, yard: true, why: 'smoke' } : { f, st, why };
+  };
+  // 지금 선 곳이 그 자리인지. 방향은 상관없다
+  const atStage = (Z, q) => { const p = Z.me; return q.yard ? out(p) && dist(p.x, p.y, ...E.door) < 5 : p.f === q.f && nearStair(p) === q.st && !steps(Z, p); };
+  const stageName = D.stageName = (q) => (q.yard ? '정문 밖' : q.f === 1 ? '1층 계단 앞' : `${NAME[q.f]} 계단참`);
+  // 불길에 파고든 정도. 센 불 가운데에서 0.8칸 안이면 0보다 크다
+  const flame = (Z, f, x, y) => { const l = Z.S.floors[f].fire, X = Math.floor(x), Y = Math.floor(y); let s = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (fits(X + i, Y + j) && l[at(X + i, Y + j)] > E.flame) s += Math.max(0, 0.8 - dist(x, y, X + i + 0.5, Y + j + 0.5)); return s; };
   const L0 = (Z) => (Z.trail.length - 1) * 0.2;
 
   // ---- 못 나온 사람
   const left = (Z) => Z.S.npcs.filter((n) => !n.safe && (n.state !== 'out' || n.carried));
   const needs = (n) => !n.guide && !n.gone && !n.carried && !n.stair && n.state !== 'out' && (n.state === 'down' || n.state === 'sleep' || n.panic > 0 || !!n.flee || !!n.doubt || n.help === 'leg');
-  function deliver(Z, n, by) { if (n.aide) { n.aide.aid = null; n.aide = null; } Z.last = n; n.safe = n.gone = true; n.carried = n.mine = false; n.guide = null; n.state = 'out'; if (n.dead) Z.lost++; else { Z.saved++; if (by === 'me') Z.mine++; } }
+  function deliver(Z, n, by) { if (n.aide) { n.aide.aid = null; n.aide = null; } Z.last = n; Z.care.push({ n, x: n.x, y: n.y, lie: !!n.carried || !!n.dead || n.state === 'down', t: Z.t }); n.safe = n.gone = true; n.carried = n.mine = false; n.guide = null; n.state = 'out'; if (n.dead) Z.lost++; else { Z.saved++; if (by === 'me') Z.mine++; } }
 
-  // ---- 우리 조(나, 진압 2, 진압 3). 걷는 사람은 대원 한 명이 한 명씩, 기절한 사람은 둘이 든다. 불을 다 끄면 진압 2와 3은 따로 다닌다(solo)
+  // ---- 우리 조(나, 진압 2, 3, 4). 걷는 사람은 대원 한 명이 한 명씩, 기절한 사람은 둘이 든다. 진압 2는 끝까지 내 곁에 있고, 불을 다 끄면 진압 3과 4는 따로 다닌다(solo)
   const slot = (o) => o.led || o.load || o.aid, crew3 = (Z) => [Z.me, ...Z.pals].filter((o) => !o.solo), held = D.heldBy = (Z) => crew3(Z).map((o) => o.led || o.load).filter(Boolean);
   const nearMe = (Z, o) => !slot(o) && (o === Z.me || (o.f === Z.me.f && !Z.me.stair && dist(o.x, o.y, Z.me.x, Z.me.y) < 7)), freeHand = (Z) => crew3(Z).find((o) => nearMe(Z, o));
   // 기절한 사람 하나를 둘이 든다. 앞사람(o)이 길을 잡고, 거드는 대원(m)은 뒤를 든다
@@ -139,49 +169,81 @@
   const canTrade = D.canTrade = (Z) => { const p = Z.me, h = Z.hose2, o = h.o; return Z.hands === 'free' && !Z.done && !p.stair && !slot(p) && !held(Z).length && h.on && h.used && !h.nozzle && !o.off && !o.stair && o.f === p.f && dist(o.x, o.y, p.x, p.y) < 1.7 && clear(Z, p.f, p.x, p.y, o.x, o.y); };
 
   // ---- 지금 앞에 있는 할 일
-  const atGate = (p) => p.f === 1 && !p.stair && p.y > 24.8 && p.x > 21.2 && p.x < 26.4;
+  const atGate = (p) => out(p) && dist(p.x, p.y, ...E.door) < 3.6;
   function target(Z) {
+    if (Z.br) return { id: 'brace', d: Z.br.d, none: true, name: Z.br.st === 'blow' ? '화염이 지나갈 때까지 낮게 버티기' : `${Z.br.m.job}${Z.br.m === Z.mate2 ? '이' : '가'} 문을 연다. 옆에 낮게 붙어 있기`, hold: 1e9 };
     const p = Z.me, S = Z.S; if (Z.state !== 'enter' || steps(Z, p)) return null; const fireFloor = p.f === Z.ff;
-    if (!p.mask) return { id: 'mask', name: '면체 쓰고 진입하기', hold: 1.3 };
-    if (fireFloor && Z.hands === 'hose' && !Z.wet && !Z.fill) return { id: 'charge', name: '물 보내 달라고 무전하기', hold: 0.6 };
+    if (!Z.planShut && !p.mask && !Z.inside && out(p) && !held(Z).length && dist(p.x, p.y, ...E.board) < 2.4 && Math.abs(D.angle(Math.atan2(E.board[1] - p.y, E.board[0] - p.x) - p.a)) < 1) return { id: 'plan', name: Z.planSeen ? '건물 도면 접기' : '건물 도면 보기', hold: Z.planSeen ? 0.8 : 0.2 };
+    if (!p.mask) return dist(p.x, p.y, ...E.door) > 2 ? null : { id: 'mask', name: '면체 쓰고 진입하기', hold: 1.3 };
     let best = null, bd = 9; const see = (x, y, max) => { const d = dist(p.x, p.y, x, y); return d < max && Math.abs(D.angle(Math.atan2(y - p.y, x - p.x) - p.a)) < (d < 0.8 ? 1.3 : 0.7) ? d : 9; };
-    Z.F.doors.forEach((d) => { if (d.open || d.gone) return; const q = see(d.x + 0.5, d.y + 0.5, 1.75); if (q < bd) { bd = q; best = fireFloor && !Z.out && Z.felt[d.x + ',' + d.y] === undefined ? { id: 'feel', d, name: '문 온도 확인하기', hold: 0.55 } : { id: 'open', d, name: '문 열기', hold: fireFloor ? 0.45 : 0.25 }; } });
-    const by = freeHand(Z), send = Z.hands === 'hose' ? Z.pals.filter((o) => !o.solo && nearMe(Z, o)) : []; S.npcs.forEach((n) => {
-      if (n.f !== p.f || !needs(n)) return; const q = see(n.x, n.y, 1.9); if (q >= bd || !clear(Z, p.f, p.x, p.y, n.x, n.y)) return; bd = q; const down = n.state === 'down';
-      // 관창을 쥐고 있으면 나는 그대로 있고, 뒤의 진압 2와 3이 데리고 나간다
+    const need = Z.hands === 'hose' && !Z.wet; if (need && Z.coil && !Z.fill && (fireFloor || (p.f === Z.coil.f && dist(p.x, p.y, Z.coil.x, Z.coil.y) < 6))) return { id: 'charge', name: '물 보내 달라고 무전하기', hold: 0.6 };
+    // 여유 수관부터 확보한다. 문에 바짝 붙으면 그냥 열 수도 있지만 몇 걸음 못 가 호스가 걸린다
+    const q0 = need && !Z.coil && stage(Z), look = q0 && q0.why === 'look'; if (q0 && !look && atStage(Z, q0) && !Z.F.doors.some((d) => !d.open && !d.gone && see(d.x + 0.5, d.y + 0.5, 1) < 9)) return { id: 'coil', name: '여유 수관 확보하기', hold: 1.8 };
+    if (q0 && !look && fireFloor && well(p.x, p.y)) best = { id: 'smoky', none: true, name: `여기는 연기가 찬다. ${stageName(q0)}에서 준비하기`, hold: 1e9 };
+    Z.F.doors.forEach((d) => { if (d.open || d.gone) return; const q = see(d.x + 0.5, d.y + 0.5, 1.75); if (q < bd) { bd = q; best = fireFloor && need && Z.fill ? { id: 'wait', d, none: true, name: '물 오는 중. 물이 오면 문부터 확인한다', hold: 1e9 } : fireFloor && !Z.out && Z.felt[d.x + ',' + d.y] === undefined ? { id: 'feel', d, name: '문 온도 확인하기', hold: 0.55 } : hotDoor(Z, d) && opener(Z) ? { id: 'order', d, name: `${opener(Z).job}에게 문 열라고 하기`, hold: 0.45 } : { id: 'open', d, name: '문 열기', hold: fireFloor ? 0.45 : 0.25 }; } });
+    const by = freeHand(Z), send = Z.done ? [] : [Z.mate2, Z.mate3].filter((o) => !o.solo && nearMe(Z, o)); S.npcs.forEach((n) => {
+      if (n.f !== p.f || !needs(n)) return; const q = see(n.x, n.y, 1.6); if (q >= bd || !clear(Z, p.f, p.x, p.y, n.x, n.y)) return; bd = q; const down = n.state === 'down';
+      // 불을 다 끄기 전에는 내가 가까이 가서 맡겨야 뒤의 진압 3과 4가 데리고 나간다. 진압 2는 내 곁에 남는다
       if (send.length) { best = { id: 'send', n, men: send, name: `${send.map((o) => o.job).join(', ')}에게 맡겨 ${down ? '들고' : n.help === 'leg' ? '부축해서' : '데리고'} 나가게 하기`, hold: 0.8 }; return; }
       if (!by || (down && by !== p)) { best = { id: 'full', n, none: true, name: `${p.load ? '이미 한 명 옮기는 중이다' : '이미 한 명 맡았다'}. Q로 다른 대원 부르기`, hold: 1e9 }; return; }
-      const h = (Z.hands === 'hose' ? '관창 내려놓고 ' : '') + (by === p ? '' : by.job + (by === Z.mate ? '가 ' : '이 ')), two = down && crew3(Z).some((o) => o !== p && nearMe(Z, o)); best = down ? { id: 'lift', n, by, name: h + (two ? '기절한 사람 둘이 들고 나가기' : '기절한 사람 혼자 끌고 가기 (느리다)'), hold: 1.2 } : { id: 'hood', n, by, name: h + (n.help === 'leg' ? '면체 씌워 부축해서 나가기' : '면체 씌워 데리고 나가기'), hold: 1.2 };
+      const h = (Z.hands === 'hose' ? '관창 내려놓고 ' : '') + (by === p ? '' : by.job + (by === Z.mate2 ? '이 ' : '가 ')), two = down && crew3(Z).some((o) => o !== p && nearMe(Z, o)); best = down ? { id: 'lift', n, by, name: h + (two ? '기절한 사람 둘이 들고 나가기' : '기절한 사람 혼자 끌고 가기 (느리다)'), hold: 1.2 } : { id: 'hood', n, by, name: h + (n.help === 'leg' ? '면체 씌워 부축해서 나가기' : '면체 씌워 데리고 나가기'), hold: 1.2 };
     });
     // 다른 대원이 혼자 끌고 있으면 같이 든다
-    if (!slot(p)) seekers(Z).forEach((o) => { const n = o.load; if (!n || n.aide || o.f !== p.f || o.stair) return; const q = Math.min(see(n.x, n.y, 2), see(o.x, o.y, 2)); if (q < bd) { bd = q; best = { id: 'join', o, n, name: (Z.hands === 'hose' ? '관창 내려놓고 ' : '') + '같이 들기', hold: 0.5 }; } });
-    // 정문 앞에서도 바로 간다. 문 밖으로 걸어 나가려 하면 저절로 갈기 시작한다(stepEntry). 남은 통이 없으면 다음 팀에 넘기고 나간다
-    const gate = atGate(p); if (!best && p.f === 1 && p.air < E.air * 0.85 && (gate || dist(p.x, p.y, ...E.swap) < 2.1)) { if (Z.spare > 0) best = { id: 'swap', name: `새 공기통으로 바꾸기 (${Z.spare}개 남음)`, hold: 2.4 }; else if (gate) best = { id: 'quit', name: '밖으로 나가 다른 팀에 넘기기', hold: 1.6 }; }
+    if (!slot(p)) seekers(Z).forEach((o) => { const n = o.load; if (!n || n.aide || n.given > Z.t - 8 || o.f !== p.f || o.stair) return; const q = Math.min(see(n.x, n.y, 2), see(o.x, o.y, 2)); if (q < bd) { bd = q; best = { id: 'join', o, n, name: (Z.hands === 'hose' ? '관창 내려놓고 ' : '') + '같이 들기', hold: 0.5 }; } });
+    // 정문을 나서면 바로 갈 수 있다. 남은 통이 없으면 다음 팀에 넘긴다
+    const gate = atGate(p); if (!best && p.f === 1 && p.air < E.air * 0.85 && (gate || dist(p.x, p.y, ...E.swap) < 2.1)) { if (Z.spare > 0) best = { id: 'swap', name: `새 공기통으로 바꾸기 (${Z.spare}개 남음)`, hold: 2.4 }; else if (gate) best = { id: 'quit', name: '여기까지 하고 다른 팀에 넘기기', hold: 1.6 }; }
     if (!best && Z.out) Z.wins[p.f].forEach((w) => { if (!w.open && dist(p.x, p.y, w.ax + 0.5, w.ay + 0.5) < 1.3 && (Z.L.smoke[at(w.ax, w.ay)] > 0.04 || p.smoke > 0.04) && Math.abs(D.angle(Math.atan2(w.y + 0.5 - p.y, w.x + 0.5 - p.x) - p.a)) < 1) best = { id: 'window', w, name: w.fan ? '송풍기 켜기' : '창문 열기', hold: 1 }; });
+    if (!best) { const n = mine(Z), m = n && takers(Z)[0]; if (m) best = { id: 'give', n, m, name: `${m.job}에게 넘기고 나는 더 찾기`, hold: 0.5 }; }
     if (!best && canTake(Z)) best = { id: 'take', name: '관창 다시 잡기', hold: 0.4 };
     if (!best && canTrade(Z)) best = { id: 'trade', name: '2팀 관창 넘겨받기', hold: 0.5 };
     return best;
+  }
+  // ---- 뜨거운 문 열기: 관창수는 관창을 잡고 있고 2번원이 연다. 둘이 문 양옆 벽에 낮게 붙고(set), 2번원이 열면(open) 화염이 한 번 밀려 나왔다가(blow) 잦아든 뒤에 움직인다
+  // 2번원이 사람을 데리고 나갔으면 곁에 있는 3, 4번원이 연다. 아무도 없으면 예전처럼 내가 직접 연다
+  const hotDoor = (Z, d) => Z.me.f === Z.ff && d.kind !== 'fire' && Z.felt[d.x + ',' + d.y] !== undefined && doorHeat(Z, d) > 0.25, opener = (Z) => (Z.me.load || Z.me.led ? null : Z.pals.find((o) => !o.solo && nearMe(Z, o)));
+  function order(Z, d) {
+    const p = Z.me, f = p.f, F = Z.F, vert = F.t[at(d.x - 1, d.y)] === T.WALL, cx = d.x + 0.5, cy = d.y + 0.5, side = Math.sign(vert ? p.y - cy : p.x - cx) || 1, spot = (u, v) => (vert ? [cx + v, cy + u * side] : [cx + u * side, cy + v]);
+    // 문에서 벽을 따라 옆으로 v, 벽에서 u만큼 떨어진 자리. 문 정면(v가 0.8 안쪽)은 화염이 지나는 길이다
+    const l = []; for (const s of [-1, 1]) { let n = 0; for (const v of [1.08, 0.95, 1.9, 2.75]) { if (n && v < 1) continue; const q = spot(1.02, v * s); if (foot(Z, f, ...q, E.r) && clear(Z, f, p.x, p.y, ...q)) { l.push({ x: q[0], y: q[1], s, n: n++ }); } } }
+    const m = opener(Z), near = (a) => dist(a.x, a.y, p.x, p.y); if (!m || !l.length) { act(Z, { id: 'open', d }); return; }
+    l.sort((a, b) => a.n - b.n || near(a) - near(b)); const other = l.findIndex((a) => a.s !== l[0].s), his = other < 0 && l.length > 1 ? l.shift() : null, mine = l.shift(), men = new Map([[p, mine]]); /* 구석 문이라 한쪽뿐이면 여는 대원이 문 가까이 붙는다 */ if (his || l.length) men.set(m, his || l.splice(Math.max(0, other - 1), 1)[0]); Z.pals.filter((o) => o !== m && !o.solo && nearMe(Z, o)).forEach((o) => { if (l.length) men.set(o, l.shift()); });
+    let fire = 0; for (let k = 0; k < N; k++) if (Z.fireL.fire[k] > 0.05 && dist(k % W + 0.5, (k / W | 0) + 0.5, cx, cy) < 7) fire += Z.fireL.fire[k]; // 안쪽 불이 클수록 오래, 세게 밀려 나온다
+    Z.br = { d, m, men, st: 'set', t: 0, out: spot(1, 0).map((v, i) => v - [cx, cy][i]), power: D.clamp(0.5 + fire / 60, 0.55, 1) }; p.vx = p.vy = 0; say(Z, '나', '문 옆으로 붙어! 문 열어!', 'me');
+  }
+  // 문 옆 제자리로 간다. 막히면 한 축씩 미끄러진다
+  function toSpot(Z, o, q, dt) { const d = dist(o.x, o.y, q.x, q.y), v = Math.min(d, dt * 2.1); o.moving = d > 0.05; if (!o.moving) return true; const X = o.x + (q.x - o.x) / d * v, Y = o.y + (q.y - o.y) / d * v; if (foot(Z, o.f, X, Y, 0.16)) { o.x = X; o.y = Y; } else if (foot(Z, o.f, X, o.y, 0.16)) o.x = X; else if (foot(Z, o.f, o.x, Y, 0.16)) o.y = Y; if (o !== Z.me) o.step += v; return false; }
+  function breach(Z, dt) {
+    const b = Z.br, p = Z.me, d = b.d, cx = d.x + 0.5, cy = d.y + 0.5; b.t += dt; if (Z.state !== 'enter') { Z.br = null; return; } if (b.st === 'set' && (d.open || d.gone)) { Z.br = null; return; }
+    let ready = p.low > 0.85; b.men.forEach((q, o) => { const there = toSpot(Z, o, q, dt); if (o === p || o === b.m) ready = ready && there; const hide = b.st === 'blow' ? 1 : 0; o.brace = D.toward(o.brace || 0, hide, dt * 5); o.kneel = D.toward(o.kneel || 0, there || o.kneel ? 1 : 0, dt * 4); /* 문 쪽을 보다가 화염이 나오면 고개를 벽 쪽으로 돌린다 */
+      const see = Math.atan2(cy + b.out[1] * 0.35 - o.y, cx + b.out[0] * 0.35 - o.x), wall = Math.sign(Math.sin(Math.atan2(-b.out[1], -b.out[0]) - see)) || 1, want = there || o === p ? see + wall * o.brace * (o === p ? 0.3 : 0.8) : Math.atan2(q.y - o.y, q.x - o.x); o.a = D.angle(o.a + D.angle(want - o.a) * Math.min(1, dt * 9)); if (o !== p) { o.low = D.lerp(o.low, 1, Math.min(1, dt * 4)); o.stair = null; } });
+    if (b.st === 'set') { if (ready && b.t > 0.9 || b.t > 6) { b.st = 'open'; b.t = 0; b.reach = 1; say(Z, b.m.job, '엽니다! 숙이세요!'); } return; }
+    if (b.st === 'open') { if (b.t > 0.75) { b.st = 'blow'; b.t = 0; b.reach = 0; const h = doorHeat(Z, d); prop(d); if (d === Z.door) Z.opened = Z.t; Z.ev.push({ n: 'door', hot: true }); Z.burstAt = d; Z.burst = b.power; for (let i = 0; i < 6; i++) heatStep(Z, p.f); p.heat = Math.min(0.75, p.heat + 0.03 + h * 0.03); } return; }
+    // 화염: 안쪽 불 크기에 따라 1초에서 2.2초쯤 뿜고 잦아든다
+    if (b.t < 0.3 + b.power * 1.9) Z.burst = b.power * (0.85 + 0.15 * Math.sin(b.t * 17)); else if (Z.burst < 0.12) { Z.br = null; Z.lock = true; say(Z, b.m.job, '화염 지나갔습니다! 지금입니다, 불 끄시죠!'); }
   }
   // 우리 조가 한 일을 다른 팀처럼 무전으로 알린다
   const report = (Z, text) => say(Z, '1팀', text, 'radio');
   function act(Z, q) {
     const p = Z.me, d = q.d;
-    if (q.id === 'mask') { p.mask = true; Z.ev.push({ n: 'mask' }); say(Z, '팀장', '면체 확인. 압력 300바. 진입!'); return; }
+    if (q.id === 'plan') { Z.ev.push({ n: 'plan' }); D.sawPlan(Z); return; }
+    if (q.id === 'mask') { p.mask = true; Z.ev.push({ n: 'mask' }); say(Z, '나', Z.ff === 1 && !Z.coil ? '면체 확인. 압력 300바. 1층 불이니 들어가기 전에 여기서 여유 수관 확보한다!' : '면체 확인. 압력 300바. 진입!', 'me'); return; }
+    if (q.id === 'coil') { const q0 = stage(Z), st = q0.st; Z.coil = { f: p.f, x: st ? st.x + 2 : 24.6, y: st ? (st.up[1] < st.land ? st.y + 5.35 : st.y + 0.65) : 29.4, at: L0(Z), n: E.slack + 7 * Math.abs(Z.ff - p.f), l: Z.trail, i: Z.trail.length - 1 }; /* l, i: 어느 호스의 어디에서 접혀 있는지 */ Z.hoseMax += Z.coil.n; Z.ev.push({ n: 'grab' }); say(Z, '진압 2', '주임님, 여유 수관 확보했습니다! 방수 개시 요청 하시면 됩니다!'); return; }
     if (q.id === 'charge') { Z.fill = 0.01; say(Z, '나', '송현펌프, 방수 개시!', 'me'); return; }
     if (q.id === 'feel') { const h = doorHeat(Z, d); Z.felt[d.x + ',' + d.y] = h; Z.ev.push({ n: 'feel', hot: h > 0.25 }); if (d.kind === 'fire') boss(Z, `문 표면 ${h > 0.25 ? '뜨겁다' : '미지근하다'}. 열어도 된다. 자세 낮추고, 문 옆으로 비켜서 열어.`); else boss(Z, h > 0.25 ? '문이 뜨겁다. 바로 안쪽이 불이야. 낮게 붙어서, 물 준비하고 열어!' : h > 0.08 ? '미지근해. 안쪽에 연기는 찼을 거야.' : '차갑다. 불난 방은 아니야. 사람 있는지 보자.'); return; }
+    if (q.id === 'order') { order(Z, d); return; }
     if (q.id === 'open') {
       prop(d); const h = p.f === Z.ff ? doorHeat(Z, d) : 0; Z.ev.push({ n: 'door', hot: h > 0.25 }); if (d === Z.door) Z.opened = Z.t;
       if (h > 0.25 && d.kind !== 'fire') { Z.burst = 1; Z.burstAt = d; for (let i = 0; i < 6; i++) heatStep(Z, p.f); if (p.crouch) { p.heat = Math.min(0.75, p.heat + 0.06); } else { p.heat = Math.min(0.82, p.heat + 0.42); buddy(Z, '숙이세요! 문 열 때 서 있으면 안 됩니다!'); Z.ev.push({ n: 'blast' }); Z.stood = true; } }
       return;
     }
-    if (q.id === 'swap') { Z.spare--; Z.swaps++; p.air = E.air; p.mask = false; Z.leave = 0; Z.said.air = Z.said.air2 = 0; Z.ev.push({ n: 'swap' }); say(Z, '팀장', '공기통 교체 끝. 면체 쓰고 다시 진입해!'); return; }
+    if (q.id === 'swap') { Z.spare--; Z.swaps++; p.air = E.air; p.mask = false; Z.leave = 0; Z.said.air = Z.said.air2 = Z.said.air3 = 0; Z.ev.push({ n: 'swap' }); say(Z, '팀장', '공기통 교체 끝. 면체 쓰고 다시 진입해!'); return; }
     if (q.id === 'take') { Z.hands = 'hose'; Z.nozzle = null; Z.ev.push({ n: 'grab' }); say(Z, '진압 2', Z.mate.solo ? '호스로 돌아갑니다!' : '호스 잡았습니다!', Z.mate.solo ? 'radio' : 'mate'); return; }
-    if (q.id === 'quit') { lose(Z, 'exit'); return; } if (q.id === 'window') { openWindow(Z, p.f, q.w, '나'); return; }
-    if (q.id === 'send') { sendOut(Z, q.n, q.men); return; } if (q.id === 'trade') { trade(Z); return; }
-    if (q.id === 'full') return; const n = q.n, o = q.by, mine = o === p;
-    if (q.id === 'lift') { drop(Z); const m = crew3(Z).find((k) => k !== p && nearMe(Z, k)); n.byMe = true; lift(Z, p, n, m); Z.ev.push({ n: 'grab' }); if (m) { report(Z, `${NAME[n.f]}, 기절한 사람 발견! 둘이 들고 나간다!`); say(Z, m.job, '제가 뒤를 들겠습니다! 앞장서 주십시오!'); } else report(Z, `${NAME[n.f]}, 기절한 사람 발견! 한 명 더 와 줘!`); return; }
-    if (q.id === 'join') { const a = q.o; drop(Z); n.byMe = true; a.load = null; a.path2 = null; lift(Z, p, n, a); Z.ev.push({ n: 'grab' }); say(Z, a.job, '살았다. 앞에서 끌어 줘!'); return; }
-    if (q.id === 'hood') { n.byMe = true; hood(Z, n); drop(Z); o.led = n; n.guide = o; Z.ev.push({ n: 'mask' }); report(Z, `${NAME[n.f]}, 구조대상자 발견. 데리고 나간다.`); if (mine) say(Z, '나', '이 마스크 쓰고 저랑 나갑니다!', 'me'); else say(Z, o.job, '이분은 제가 모시겠습니다!'); }
+    if (q.id === 'quit') { lose(Z, 'exit'); return; } if (q.id === 'window') { openWindow(Z, p.f, q.w); return; }
+    if (q.id === 'send') { if (Z.hands === 'free') setLine(Z); /* 관창을 쥐고 불을 끄는 중이면 줄은 계속 끌고 간다 */ sendOut(Z, q.n, q.men); return; } if (q.id === 'trade') { trade(Z); return; } if (q.id === 'give') { give(Z, takers(Z)); return; }
+    if (q.none) return; const n = q.n, o = q.by, mine = o === p;
+    if (q.id === 'lift') { drop(Z, true); setLine(Z); const m = crew3(Z).find((k) => k !== p && nearMe(Z, k)); n.byMe = true; lift(Z, p, n, m); Z.ev.push({ n: 'grab' }); if (m) { report(Z, `${NAME[n.f]}, 기절한 사람 발견! 둘이 들고 나간다!`); say(Z, m.job, '제가 뒤를 들겠습니다! 앞장서 주십시오!'); } else report(Z, `${NAME[n.f]}, 기절한 사람 발견! 한 명 더 와 줘!`); return; }
+    if (q.id === 'join') { const a = q.o; drop(Z, true); setLine(Z); n.byMe = true; a.load = null; a.path2 = null; lift(Z, p, n, a); Z.ev.push({ n: 'grab' }); say(Z, a.job, '살았다. 앞에서 끌어 줘!'); return; }
+    if (q.id === 'hood') { n.byMe = true; hood(Z, n); drop(Z, true); if (mine) setLine(Z); o.led = n; n.guide = o; Z.ev.push({ n: 'mask' }); report(Z, `${NAME[n.f]}, 구조대상자 발견. 데리고 나간다.`); if (mine) say(Z, '나', '이 마스크 쓰고 저랑 나갑니다!', 'me'); else say(Z, o.job, '이분은 제가 모시겠습니다!'); }
   }
   // 관창을 쥔 채 뒤의 두 대원에게 맡긴다. 기절한 사람은 둘이 들고, 걷는 사람은 한 명이 데리고 한 명이 뒤를 지킨다. 넘기고 나면 나에게 돌아온다(back)
   function sendOut(Z, n, men) {
@@ -189,36 +251,54 @@
     if (down) lift(Z, a, n, b); else { meet(Z, a, n); if (b) { b.escort = a; a.path = [[b.f, b.x, b.y], [a.f, a.x, a.y]]; } }
     report(Z, `${NAME[n.f]}, 구조대상자 발견! ${men.length > 1 ? '두 명이' : '한 명이'} 데리고 나간다!`); say(Z, a.job, men.length > 1 ? '저희 둘이 모시고 나갔다가 바로 돌아오겠습니다!' : '제가 모시고 나갔다가 바로 돌아오겠습니다!');
   }
+  // 데리고 가던 사람을 넘긴다. 받을 수 있는 대원: 같이 들고 있는 다른 팀 대원, 곁을 지나가는 빈손 대원, 내 뒤의 진압 3과 4. 진압 2는 내 곁에 남는다
+  const mine = (Z) => { const o = crew3(Z).find((q) => q.load || q.led); return o ? o.load || o.led : null; };
+  function takers(Z) {
+    const p = Z.me, aide = p.load && p.load.aide, near = (m, r) => onFloor(Z, m) && m.f === p.f && dist(m.x, m.y, p.x, p.y) < r && (dist(m.x, m.y, p.x, p.y) < 1.6 || clear(Z, p.f, p.x, p.y, m.x, m.y)), l = seekers(Z).filter((m) => m !== aide && (m.helpTo === p || rested(Z, m)) && !busy(m) && near(m, 3.2)).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y));
+    if (aide && seekers(Z).includes(aide)) l.unshift(aide); return l.concat([Z.mate2, Z.mate3].filter((m) => !m.solo && m !== aide && nearMe(Z, m)));
+  }
+  function give(Z, men) {
+    const n = mine(Z), [a, m] = men; if (!n || !a) return; const down = !!n.carried, b = down ? m : null; crew3(Z).forEach((o) => { if (o.load === n) o.load = null; if (o.led === n) o.led = null; }); if (n.aide) { n.aide.aid = null; n.aide = null; }
+    [a, b].filter(Boolean).forEach((o) => Object.assign(o, { D: null, goal: null, toN: null, helpTo: null, come: false, join: false, escort: null, wait: 0 }, Z.pals.includes(o) ? { solo: true } : {})); n.given = Z.t; n.byMe = false; Z.ev.push({ n: 'grab' });
+    if (down) { lift(Z, a, n, b); n.alone = 0; } else { meet(Z, a, n); n.hood = true; a.tow.fit = 0; }
+    say(Z, '나', '이분 데리고 나가 주세요! 저는 더 찾겠습니다!', 'me'); say(Z, a.job, b ? '저희 둘이 모시고 나가겠습니다!' : down ? '넘겨받았습니다! 끌고 나가겠습니다!' : '제가 모시고 나가겠습니다!');
+  }
   // 2팀 관창을 넘겨받는다. 바닥에 둔 1번 관창은 2팀 대원이 가서 잡는다
   function trade(Z) {
-    const h = Z.hose2, o = h.o, t = Z.trail; Z.trail = h.trail; h.trail = t; h.nozzle = Z.nozzle; h.spray = 0; Z.nozzle = null; Z.hands = 'hose'; Z.wet = true; Z.fill = 3; Z.link = 0; Z.hoseMax = Math.max(E.hose, L0(Z) + 20); Object.assign(o, { D: null, aim: null, far: 0 });
+    const h = Z.hose2, o = h.o, t = Z.trail; Z.trail = h.trail; h.trail = t; h.nozzle = Z.nozzle; h.spray = 0; Z.nozzle = null; Z.hands = 'hose'; Z.wet = true; Z.fill = 3; Z.coil = Z.coil || { f: -1 }; Z.link = 0; Z.hoseMax = Math.max(E.hose, L0(Z) + 20); Object.assign(o, { D: null, aim: null, far: 0 });
     Z.ev.push({ n: 'grab' }); say(Z, '나', '관창 이리 줘! 내가 잡는다!', 'me'); say(Z, o.job, '넘겼다! 나는 저쪽 관창을 잡겠다!');
   }
   // 걸을 수 있는 사람: 어느 층이든 내려가라고만 하지 않는다. 보조마스크를 씌워 대원 한 명이 1층까지 데려간다
   function hood(Z, n) { const S = Z.S; if (n.upAt === undefined) n.upAt = S.nt; Object.assign(n, { state: 'go', trapped: false, deep: false, lost: false, hid: false, panic: 0, halt: 0, doubt: null, astray: null, flee: null, byCrew: true, woken: true, mask: true, hood: true, stuck: true, foundT: S.nt }); if (n.help === 'leg') n.help = 'crew'; n.guide = Z.me; }
   function meet(Z, o, n) { hood(Z, n); n.hood = false; n.guide = o; o.tow = { who: [n], fit: 2.2, slow: n.help === 'crew', path: null, t: 0 }; o.go = null; o.moving = false; Z.S.crewT = 0; }
-  // 팀장은 1층 입구에 있다. 가까이 있으면 말로, 멀면 무전으로 말한다. buddy는 내 바로 뒤의 대원이 해 주는 말이다. 곁에 아무도 없으면 말이 없다
-  const boss = (Z, text) => say(Z, '팀장', text, Z.me.f === 1 && !Z.me.stair && dist(Z.me.x, Z.me.y, ...E.chiefAt) < 9 ? 'mate' : 'radio'), buddy = (Z, text) => { const m = Z.pals.find((o) => o.f === Z.me.f && dist(o.x, o.y, Z.me.x, Z.me.y) < 7); if (m) say(Z, m.job, text); };
+  // 팀장은 앞마당 지휘소에 있다. 가까이 있으면 말로, 멀면 무전으로 말한다. buddy는 내 바로 뒤의 대원이 해 주는 말이다. 곁에 아무도 없으면 말이 없다
+  const boss = (Z, text) => say(Z, '팀장', text, out(Z.me) && dist(Z.me.x, Z.me.y, ...E.chiefAt) < 12 ? 'mate' : 'radio'), buddy = (Z, text) => { const m = Z.pals.find((o) => o.f === Z.me.f && dist(o.x, o.y, Z.me.x, Z.me.y) < 7); if (m) say(Z, m.job, text); };
   const prop = (d) => { d.open = d.force = true; d.timer = 1e9; if (d.kind === 'fire') d.propped = true; };
-  // 관창을 선 자리에 내려놓는다. 물은 잠기고, 불은 그동안 다시 자란다. 진압 2도 호스를 놓고 나를 따라온다
-  function drop(Z) {
+  // 라이트라인: 진압 2가 정문에서부터 끌고 온다. 관창을 놓아도 계속 끌고 나를 따라오고, 처음 사람을 구조한 자리나, 아무도 못 찾은 채 공기 경보가 울린 자리에 내려놓는다. 그 뒤로는 나가는 길이 된다
+  function dragLine(Z) {
+    const m = Z.mate, l = Z.lite; if (!Z.said.line || (l && l.end)) return; if (!l) { Z.lite = { pts: [[1, D.clamp(m.x, 22.6, 25.4), E.gate]], end: null }; return; }
+    const e = l.pts[l.pts.length - 1]; if (m.solo || busy(m)) { l.end = e; return; } if (e[0] === m.f && dist(e[1], e[2], m.x, m.y) > 3) l.pts.push([-1, 0, 0]); lay(Z, l.pts, m, true);
+  }
+  function setLine(Z, air) { const l = Z.lite, m = Z.mate; if (!l || l.end || m.f !== Z.me.f || dist(m.x, m.y, Z.me.x, Z.me.y) > 8) return; l.end = l.pts[l.pts.length - 1]; Z.guide = Z.t + (air ? 4.5 : 2.8); Z.guideAir = !!air; }
+  // 관창을 선 자리에 내려놓는다. 물은 잠기고, 불은 그동안 다시 자란다. 진압 2도 호스를 놓고 나를 따라온다. quiet: 사람을 맡느라 놓을 때는 따로 말하지 않는다
+  function drop(Z, quiet) {
     const p = Z.me; if (Z.hands !== 'hose') return; let x = p.x + Math.cos(p.a) * 0.5, y = p.y + Math.sin(p.a) * 0.5; if (!free(Z, p.f, x, y, 0.15)) { x = p.x; y = p.y; } Z.hands = 'free'; Z.spray = 0; Z.nozzle = { f: p.f, x, y, a: p.a + 0.5 }; Z.ev.push({ n: 'grab' });
-    if (Z.done) return; Z.half = !!Z.out || Z.fought > 3; if (Z.half) return; if (Z.found && !Z.said.drop) { Z.said.drop = 1; boss(Z, '물이 끊기면 불이 다시 큰다. 빨리 찾고 관창으로 돌아가!'); } else say(Z, '진압 2', '관창이랑 라이트라인 놨습니다. 같이 찾겠습니다!');
+    if (Z.done) return; Z.half = !!Z.out || Z.fought > 3; if (Z.half) return; if (Z.found && !Z.said.drop) { Z.said.drop = 1; boss(Z, '물이 끊기면 불이 다시 큰다. 빨리 찾고 관창으로 돌아가!'); } else if (!quiet) say(Z, '진압 2', Z.lite && !Z.lite.end ? '관창 내려놨습니다. 라이트라인 끌고 따라가겠습니다!' : '관창 내려놨습니다. 같이 찾겠습니다!');
   }
 
   // ---- 한 순간. inp: go, side, turn, low, use, jet, fog, pass(관창 내려놓기, 다시 잡기), call(다른 대원 부르기)
   D.stepEntry = function (Z, inp, dt) {
     const { S } = Z, p = Z.me; if (Z.state === 'over') return; Z.t += dt; S.t += dt; const live = Z.state === 'enter';
     // 몸
-    p.crouch = !!inp.low && !p.load && !p.aid; p.low = D.toward(p.low, p.crouch ? 1 : 0, dt * 2.8); p.a = D.angle(p.a + (inp.turn || 0) * dt * 2.1);
+    if (Z.br) inp = Object.assign({}, inp, { go: 0, side: 0, turn: 0, jet: false, fog: false, use: false, pass: false, call: false, low: true }); p.crouch = !!inp.low && !p.load && !p.aid; p.low = D.toward(p.low, p.crouch ? 1 : 0, dt * 2.8); p.a = D.angle(p.a + (inp.turn || 0) * dt * 2.1);
     const hose = Z.hands === 'hose', spraying = live && hose && Z.wet && (inp.jet || inp.fog), ox = p.x, oy = p.y, stuck = hose && Z.link > 0; // 호스를 잇는 동안은 못 움직인다
     if (Z.link > 0 && (Z.link -= dt) <= 0) { Z.link = 0; Z.hoseMax += E.more; Z.ev.push({ n: 'charge' }); say(Z, ...linker(Z), '호스 연장 끝! 다시 전진!'); }
-    walk(Z, inp, dt, live && !stuck, spraying);
+    walk(Z, inp, dt, live && !stuck, spraying); if (Z.br) breach(Z, dt); else crew3(Z).forEach((o) => { if (o.kneel) o.kneel = D.toward(o.kneel, 0, dt * 2.5); if (o.brace) o.brace = D.toward(o.brace, 0, dt * 4); });
     p.v = dist(ox, oy, p.x, p.y) / dt; if (p.v > 9) p.v = 2; const was = Math.floor(p.step); p.step += p.v * dt / (p.low > 0.5 ? 0.62 : 0.85); if (Math.floor(p.step) !== was && p.v > 0.4) Z.ev.push({ n: 'step', low: p.low > 0.5 });
-    if (hose) lay(Z, Z.trail, p, true); lay(Z, Z.walk, p, false);
+    if (hose) lay(Z, Z.trail, p, true); lay(Z, Z.walk, p, false); dragLine(Z); if (Z.leave && p.mask && !Z.done && (p.f !== 1 || p.y < E.gate - 3)) setLine(Z, true); if (Z.guide && Z.t > Z.guide) { Z.guide = 0; if (Z.mate.f === p.f) say(Z, '진압 2', Z.guideAir ? '주임님, 용기가 다 됐습니다. 라이트라인을 따라 탈출하시죠!' : '주임님, 라이트라인을 따라서 탈출하시죠!'); }
     // 손
     const q = target(Z), same = q && Z.target && q.id === Z.target.id && q.d === Z.target.d && q.n === Z.target.n && q.w === Z.target.w; if (!inp.use) Z.lock = false; if (!same) Z.hold = 0; Z.target = q;
-    const push = q && (q.id === 'swap' || q.id === 'quit') && p.y > 26.2 && atGate(p) && p.wy > 0.5; if (q && (inp.use || push) && !Z.lock) { Z.hold += dt; if (Z.hold >= q.hold) { Z.hold = 0; Z.lock = true; act(Z, q); } } else Z.hold = Math.max(0, Z.hold - dt * 3);
+    if (q && inp.use && !Z.lock) { Z.hold += dt; if (Z.hold >= q.hold) { Z.hold = 0; Z.lock = true; act(Z, q); } } else Z.hold = Math.max(0, Z.hold - dt * 3);
     if (inp.pass && !Z.passKey && live) { if (steps(Z, p)) { if (p.load || hose) buddy(Z, p.load ? '계단에는 못 눕힙니다. 평평한 데까지 갑시다!' : '계단에서는 못 놓습니다. 평평한 데까지 갑시다!'); } else if (p.load) { setDown(Z, p); Z.lock = true; } else if (Z.hands === 'hose') drop(Z); else if (canTake(Z)) act(Z, { id: 'take' }); else if (canTrade(Z)) trade(Z); } Z.passKey = !!inp.pass; if (Z.done && live && !steps(Z, p)) drop(Z);
     if (inp.call && !Z.callKey && live) summon(Z); Z.callKey = !!inp.call;
     if (Z.fill && !Z.wet) { Z.fill += dt; if (Z.fill > 0.5 && !Z.said.fill) { Z.said.fill = 1; say(Z, '기관원', '송현펌프, 방수 개시 완료!', 'radio'); } if (Z.fill > 2.6) { Z.wet = true; Z.ev.push({ n: 'charge' }); say(Z, '진압 2', '물 왔습니다!'); } }
@@ -229,28 +309,31 @@
       layer(Z, Z.ff, 0.1); Z.seep = press(S, Z.ff, Z.room, Z.door, 0.1); cool(Z); if (Z.opened === undefined && !Z.door.open && Z.t < 150) Z.door.burn = Math.min(Z.door.burn, 20); }
     const wait = S.npcs.filter((n) => n.trapped && n.state === 'sleep' && S.floors[n.f].fire[cell(n)] <= 0.12).map((n) => [n, n.air]); K.swing(S, dt); K.npcStep(S, dt); wait.forEach(([n, a]) => { if (n.state === 'sleep') n.air = Math.max(n.air, a - E.choke * dt); }); S.ev.forEach((e) => { if (e[0] === 'crack' && e[1][0] === p.f) Z.ev.push({ n: 'crack' }); }); S.ev.length = S.msg.length = 0; Z.burst = Math.max(0, Z.burst - dt * 0.55);
     body(Z, dt, spraying); crew(Z, dt); if (Z.state === 'enter') { handOver(Z); rescue(Z, dt); Z.slow -= dt; if (Z.slow <= 0) { Z.slow = 0.4; watch(Z); } }
-    if (Z.state === 'win' || Z.state === 'fail') { Z.after = (Z.after || 0) + dt; if (Z.after > (Z.state === 'win' ? 4.2 : 3)) { Z.ev.push({ n: 'end' }); Z.state2 = Z.state; Z.state = 'over'; } }
+    if (Z.alarm && Z.quiet && Z.t > Z.quiet) Z.alarm = false;
+    if (Z.state === 'win' || Z.state === 'fail') { Z.after = Z.state === 'win' && Z.alarm ? 1.4 : (Z.after || 0) + dt; /* 경종이 멎는 것을 듣고 끝난다 */ if (Z.after > (Z.state === 'win' ? 4.2 : 3)) { Z.ev.push({ n: 'end' }); Z.state2 = Z.state; Z.state = 'over'; } }
   };
   // 우리 조가 업었거나 부축하면 다 같이 느려진다
   const lame = (o) => o.led && (o.led.help === 'leg' || o.led.help === 'crew'), pace = (Z) => { const l = crew3(Z), n = Z.me.load; return n ? (n.aide ? E.carry : E.drag) : l.some(lame) ? E.leg : l.some((o) => o.led) ? E.lead : Z.hands === 'hose' && l.length < 2 ? 0.75 : 1; }; // 잡아 주는 사람 없이 혼자 끌면 호스가 무겁다
   function walk(Z, inp, dt, live, spraying) {
     const p = Z.me, f = p.f, len = Z.hands === 'hose' ? L0(Z) : 0, g = live ? inp.go : 0, s = live ? inp.side : 0, m = Math.hypot(g, s) || 1;
-    const top = D.lerp(E.stand, E.low, p.low) * (Z.hold > 0 ? 0.15 : 1) * (Z.hands === 'hose' ? Z.wet && f === Z.ff ? 0.86 : 0.95 : 1.12) * (1 - 0.22 * Math.min(1, len / 110)) * pace(Z) * (steps(Z, p) ? D.lerp(E.stairs, 0.8, p.low) : 1) * (spraying ? 0.42 : 1) * (g < 0 ? 0.7 : 1) * (p.heat > 0.7 ? 0.85 : 1);
-    // 면체를 안 쓰고는 입구 안쪽으로 못 들어간다
-    if (!p.mask && f === 1 && g + s) { const vy = (Math.sin(p.a) * g + Math.cos(p.a) * s) / m; if (vy < -0.2 && p.y < E.gate + 0.4 && !(Z.maskMsg > Z.t)) { Z.maskMsg = Z.t + 6; say(Z, '팀장', '면체부터 써! 한 모금만 마셔도 쓰러진다!'); } }
+    const top = D.lerp(E.stand, E.low, p.low) * (Z.hold > 0 ? 0.15 : 1) * (Z.hands === 'hose' ? Z.wet ? 0.86 : 0.95 : 1.12) * (1 - 0.22 * Math.min(1, len / 110)) * pace(Z) * (steps(Z, p) ? D.lerp(E.stairs, 0.8, p.low) * (Z.wet && Z.hands === 'hose' ? E.wetUp : 1) : 1) * (spraying ? 0.42 : 1) * (g < 0 ? 0.7 : 1) * (p.heat > 0.7 ? 0.85 : 1);
+    // 면체를 안 쓰고는 정문 안으로 못 들어간다
+    if (!p.mask && f === 1 && g + s) { const vy = (Math.sin(p.a) * g + Math.cos(p.a) * s) / m; if (vy < -0.2 && p.y < E.gate + 0.4 && !(Z.maskMsg > Z.t)) { Z.maskMsg = Z.t + 6; say(Z, '팀장', '면체부터 써! 연기 한 모금만 마셔도 쓰러진다!'); } }
     const wx = (Math.cos(p.a) * g - Math.sin(p.a) * s) / m * top, wy = (Math.sin(p.a) * g + Math.cos(p.a) * s) / m * top, k0 = 1 - Math.exp(-dt * 8); p.wy = wy / (top || 1); p.vx += (wx - p.vx) * k0; p.vy += (wy - p.vy) * k0;
-    const n = 2; for (let i = 0; i < n; i++) { const X = p.x + p.vx * dt / n, Y = !p.mask && f === 1 && p.y >= E.gate - 2 ? Math.max(Math.min(E.gate, p.y), p.y + p.vy * dt / n) : p.y + p.vy * dt / n; if (len >= Z.hoseMax && !homeward(Z)) { const e = Z.trail[Z.trail.length - 2]; if (dist(X, Y, e[1], e[2]) >= dist(p.x, p.y, e[1], e[2])) { short(Z); break; } } if (foot(Z, f, X, p.y, E.r)) p.x = X; else if (!slip(Z, p, 0, dt)) p.vx = 0; if (foot(Z, f, p.x, Y, E.r)) p.y = Y; else if (!slip(Z, p, 1, dt)) p.vy = 0; }
+    const caught = Z.hands === 'hose' && !Z.coil && f === Z.ff && pulled(Z) > E.snag; const n = 2; for (let i = 0; i < n; i++) { const X = p.x + p.vx * dt / n, Y = !p.mask && f === 1 && p.y >= E.gate - 2 ? Math.max(Math.min(E.gate, p.y), p.y + p.vy * dt / n) : p.y + p.vy * dt / n; if (len >= Z.hoseMax && !homeward(Z)) { const e = Z.trail[Z.trail.length - 2]; if (dist(X, Y, e[1], e[2]) >= dist(p.x, p.y, e[1], e[2])) { short(Z); break; } } if (caught) { const e = Z.trail[Math.max(0, Z.trail.length - 12)]; if (dist(X, Y, e[1], e[2]) >= dist(p.x, p.y, e[1], e[2])) { p.vx = p.vy = 0; if (!(Z.snagMsg > Z.t)) { Z.snagMsg = Z.t + 8; buddy(Z, '호스가 걸렸습니다! 여유 수관이 없어서 더 못 갑니다. 돌아가서 확보하시죠!'); } break; } }
+      const b0 = flame(Z, f, p.x, p.y), burns = (x, y) => { const s = flame(Z, f, x, y); if (!s || s < b0 - 1e-9) return false; if (!(Z.barMsg > Z.t)) { Z.barMsg = Z.t + 10; buddy(Z, Z.hands === 'hose' ? '불길에 막혔습니다! 물로 끄면서 들어가야 합니다!' : '불길에 막혔습니다! 관창 없이는 못 지나갑니다!'); } return true; }; // 불길은 뚫고 지나가지 못한다. 물러나는 쪽으로만 움직인다
+      if (p.vx && burns(X, p.y)) p.vx = 0; else if (foot(Z, f, X, p.y, E.r)) p.x = X; else if (!slip(Z, p, 0, dt)) p.vx = 0; if (p.vy && burns(p.x, Y)) p.vy = 0; else if (foot(Z, f, p.x, Y, E.r)) p.y = Y; else if (!slip(Z, p, 1, dt)) p.vy = 0; }
     const t = steps(Z, p); if (t) { const st = well(p.x, p.y), Y = st.up[1]; if (Y < st.land ? p.y < Y + E.r + 0.1 : p.y > Y + 3 - E.r - 0.1) climb(Z, st, t === T.DOWN); }
   }
   // 호스가 같은 계단실을 지나 이웃 층에서 왔으면 그 층의 마지막 자리(없으면 -1). 그 층으로 돌아가는 길에는 호스가 모자라지 않는다
   const before = (Z, f, st) => { const L = Z.trail; let i = L.length - 1; while (i >= 0 && L[i][0] === f) i--; return i >= 0 && st && L.length - i < 90 && well(L[i][1], L[i][2]) === st ? i : -1; }, homeward = (Z) => { const p = Z.me, i = before(Z, p.f, well(p.x, p.y)), t = steps(Z, p); return i >= 0 && (!t || Z.trail[i][0] === p.f + (t === T.UP ? 1 : -1)); };
   const linker = (Z) => { const m = Z.pals.find((o) => !o.solo && nearMe(Z, o)); return m ? [m.job] : ['나']; };
   // 호스가 다 되면 그 자리에서 한 본을 더 잇는다
-  const short = (Z) => { if (Z.link > 0) return; Z.link = E.link; Z.me.vx = Z.me.vy = 0; Z.ev.push({ n: 'grab' }); say(Z, ...linker(Z), '호스가 다 됐다! 한 본 더 잇는다. 잠깐 대기!'); };
+  const short = (Z) => { if (Z.link > 0) return; Z.link = E.link; Z.me.vx = Z.me.vy = 0; Z.ev.push({ n: 'grab' }); say(Z, ...linker(Z), '호스가 다 됐다! 한 본 더 연결한다. 잠깐 대기!'); };
   // 계단 끝에 닿으면 다음 층의 같은 쪽 계단 앞에 선다. 방향이 그대로라 계속 앞으로 가면 또 한 층을 간다. 왔던 층으로 돌아가면 호스를 그만큼 거둔다
   function climb(Z, st, down) {
     const p = Z.me, to = p.f + (down ? -1 : 1), L = Z.trail, i = Z.hands === 'hose' ? before(Z, p.f, st) : -1; if (i >= 0 && L[i][0] === to) { let j = i; while (j > 0 && L[j][0] === to && flight(Z, to, Math.floor(L[j][1]), Math.floor(L[j][2]))) j--; L.length = j + 1; }
-    p.f = E.f = to; p.y = st.land; Z.ev.push({ n: 'floor', f: to }); if (!Z.top || Math.abs(to - 1) > Math.abs(Z.top - 1)) Z.top = to; gaps(Z, to);
+    p.f = E.f = to; p.y = st.land; Z.ev.push({ n: 'floor', f: to }); Z.stairId = st.id; if (!Z.top || Math.abs(to - 1) > Math.abs(Z.top - 1)) Z.top = to; gaps(Z, to);
   }
   // 문틀 모서리에 걸리면 문 가운데로 조금 밀어 준다
   function slip(Z, p, axis, dt) { const v = axis ? p.vy : p.vx, f = p.f, X = Math.floor(p.x + (axis ? 0 : Math.sign(v) * 0.55)), Y = Math.floor(p.y + (axis ? Math.sign(v) * 0.55 : 0)); if (Math.abs(v) < 0.2 || wall(Z, f, X + 0.5, Y + 0.5) || (steps(Z, p) && flight(Z, f, X, Y) && flight(Z, f, X, Y) !== steps(Z, p))) return false; const c = axis ? X + 0.5 - p.x : Y + 0.5 - p.y, s = Math.sign(c) * Math.min(Math.abs(c), Math.abs(v) * dt * 0.5); if (axis ? foot(Z, f, p.x + s, p.y, E.r) : foot(Z, f, p.x, p.y + s, E.r)) { if (axis) p.x += s; else p.y += s; return true; } return false; }
@@ -286,6 +369,7 @@
   const offSteps = (Z, o, v, dt) => { if (!steps(Z, o)) return false; const d = Math.sign(well(o.x, o.y).land - o.y); o.y += d * v * dt; o.a = D.angle(o.a + D.angle(d * Math.PI / 2 - o.a) * Math.min(1, dt * 8)); o.step += v * dt; o.moving = true; return true; }, follow = (Z, o, way, v, dt) => { if (!offSteps(Z, o, v * 0.5, dt)) K.follow(Z.S, o, way, v, dt); };
 
   // ---- 몸에 닿는 열과 공기
+  const secs = (s) => s * E.air / E.last; // 몇 초어치 공기인지(바)
   function body(Z, dt, spraying) {
     const p = Z.me, L = Z.L, k = cell(p); p.smoke = L.smoke[k]; let near = 0; const cx = Math.floor(p.x), cy = Math.floor(p.y);
     for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const X = cx + i, Y = cy + j; if (!fits(X, Y)) continue; const h = L.fire[at(X, Y)]; if (h < 0.1) continue; const d = Math.max(0.6, dist(p.x, p.y, X + 0.5, Y + 0.5)); if (d < 4 && clear(Z, p.f, p.x, p.y, X + 0.5, Y + 0.5)) near += h / (d * d) * 0.55; }
@@ -294,20 +378,21 @@
     const go = p.hot > 0.36 ? (p.hot - 0.36) * 0.28 : -0.09 * (1 - p.hot); if (Z.state !== 'enter') return; p.heat = D.clamp(p.heat + go * dt, 0, 1);
     if (p.heat > 0.55 && !(Z.heatMsg > Z.t)) { Z.heatMsg = Z.t + 9; buddy(Z, p.crouch ? Z.hands === 'hose' ? '너무 뜨겁습니다! 한 발 물러나서 연기층에 분무주수!' : '너무 뜨겁습니다! 물러나세요!' : '숙이세요! 연기가 너무 뜨겁습니다!'); }
     if (p.mask) { p.air = Math.max(0, p.air - dt * E.air / E.last * D.lerp(1, E.puff, p.low)); // 엎드려 기면 숨이 가빠 공기가 빨리 닳는다
-      if (p.air <= E.alarm && !Z.said.air) { Z.said.air = 1; Z.leave = Z.t; Z.ev.push({ n: 'low' }); boss(Z, Z.spare ? '공기 1분 남았다! 1층으로 탈출해서 공기통 교체!' : '공기 1분 남았다! 남은 공기통이 없다. 외부로 탈출!'); } if (p.air <= 25 && !Z.said.air2) { Z.said.air2 = 1; boss(Z, '25초! 다 내려놓고 나와!'); }
-      if (p.f === 1 && p.mask && Z.leave && !Z.spare && dist(p.x, p.y, 23, 25.5) < 3) { lose(Z, 'exit'); return; } // 갈아 낄 공기통도 없으면 다음 조에 넘긴다
-    } else if (p.smoke > 0.25) { p.heat = Math.min(1, p.heat + dt * 0.13); if (!(Z.maskMsg > Z.t)) { Z.maskMsg = Z.t + 6; say(Z, '팀장', '면체부터 써! 한 모금만 마셔도 쓰러진다!'); } }
+      if (p.air <= E.alarm && !Z.said.air) { Z.said.air = 1; Z.leave = Z.t; Z.ev.push({ n: 'low' }); boss(Z, Z.spare ? '공기 2분 남았다! 하던 일 정리하고 정문 밖으로 나와서 공기통 교체!' : '공기 2분 남았다! 남은 공기통이 없다. 외부로 탈출!'); } if (p.air <= secs(60) && !Z.said.air2) { Z.said.air2 = 1; boss(Z, '공기 1분 남았다! 지금 바로 나와!'); } if (p.air <= secs(25) && !Z.said.air3) { Z.said.air3 = 1; boss(Z, '25초! 다 내려놓고 나와!'); }
+      if (p.f === 1 && p.mask && Z.leave && !Z.spare && atGate(p)) { lose(Z, 'exit'); return; } // 갈아 낄 공기통도 없으면 다음 조에 넘긴다
+    } else if (p.smoke > 0.25) { p.heat = Math.min(1, p.heat + dt * 0.13); if (!(Z.maskMsg > Z.t)) { Z.maskMsg = Z.t + 6; say(Z, '팀장', '면체부터 써! 연기 한 모금만 마셔도 쓰러진다!'); } }
     if (p.heat >= 1) lose(Z, p.mask ? 'heat' : 'smoke'); else if (p.air <= 0) lose(Z, 'air');
   }
   function lose(Z, why) { Z.state = 'fail'; Z.why = why; Z.took = Z.t; boss(Z, why === 'spread' ? '다 두고 나와! 계단으로!' : why === 'heat' ? '안 되겠다, 철수! 끌고 나와!' : why === 'exit' ? '우리 조는 여기까지다. 다음 조, 이어서 들어가라!' : '관창수 쓰러졌다! 끌고 나와!'); if (why !== 'exit' && why !== 'spread') Z.ev.push({ n: 'lost' }); }
 
-  // ---- 내 뒤를 따르는 줄: 내가 맡은 사람, 팀장, 진압 2, 진압 3과 저마다 맡은 사람. 앞사람이 간 길을 밟는다. 관창을 쥐었을 때 진압 2와 3은 호스를 따라온다
+  // ---- 내 뒤를 따르는 줄: 내가 맡은 사람, 팀장, 진압 2, 진압 3과 저마다 맡은 사람. 앞사람이 간 길을 밟는다. 관창을 쥐었을 때 진압 2, 3, 4는 호스를 따라온다
   function crew(Z, dt) {
     const e = 1 - Math.exp(-dt * 7), p = Z.me, S = Z.S, hose = Z.hands === 'hose', eye = (o, a) => { o.a = D.angle(o.a + D.angle((o.moving ? a : o.f === p.f ? Math.atan2(p.y + Math.sin(p.a) * 2 - o.y, p.x + Math.cos(p.a) * 2 - o.x) : a) - o.a) * e); o.low = D.lerp(o.low, !o.load && ((p.crouch && dist(o.x, o.y, p.x, p.y) < 4) || S.floors[o.f].smoke[cell(o)] > 0.9) ? 1 : 0, e * 0.6); };
     let gap = 1; crew3(Z).forEach((o) => {
+      if (Z.br && o !== p && Z.br.men.has(o)) return; // 문 옆에 붙어 있다
       if (o.aid) return; // 사람을 같이 드는 중이면 bear가 자리를 정한다
       if (o === p && p.load) { bear(Z, p, Z.walk, dt); gap = 3.4; return; }
-      if (hose && (o === Z.mate || o === Z.mate2)) { eye(o, tail(o, Z.trail, o === Z.mate ? 1.35 : 2.6, dt, 3.6)); return; } if (o !== p) { gap = Math.max(hose ? 3.7 : 1.5, gap + 0.4); eye(o, tail(o, Z.walk, gap, dt, 3.9)); gap += 0.9; }
+      if (hose && o !== p) { eye(o, tail(o, Z.trail, 1.25 + Z.pals.indexOf(o) * 0.92, dt, 3.6)); return; } if (o !== p) { gap = Math.max(1.5, gap + 0.4); eye(o, tail(o, Z.walk, gap, dt, 3.9)); gap += 0.9; }
       const n = o.led; if (n) { const a = tail(n, Z.walk, gap, dt, 3.9); n.a = D.angle(n.a + D.angle(a - n.a) * e); n.stuck = !n.moving; gap += 0.85; }
     });
   }
@@ -316,13 +401,28 @@
     const n = o.load, m = n.aide, a = tail(n, L, m ? 1.28 : 1.12, dt, 3.6); n.stair = null; n.a = D.angle(n.a + D.angle(a - n.a) * (1 - Math.exp(-dt * 6))); if (!m || m === Z.me) return;
     const b = tail(m, L, 2.55, dt, 3.6); m.stair = null; m.a = D.angle(m.a + D.angle(b - m.a) * (1 - Math.exp(-dt * 7))); m.low = D.lerp(m.low, 0, Math.min(1, dt * 4));
   }
-  // 1층 출구 앞까지 데려오면 구급대가 받는다
+  // 정문 밖 임시응급의료소까지 데려오면 구급대가 받는다. 다른 대원이 데려온 사람도 여기로 온다
   function handOver(Z) {
-    const p = Z.me; if (p.f !== 1 || !held(Z).length || !Z.S.B.floors[1].exits.some(([x, y]) => dist(p.x, p.y, x + 0.5, y + 0.5) < 2.4)) return; const all = held(Z), dead = all.filter((n) => n.dead).length; all.forEach((n) => deliver(Z, n, 'me')); crew3(Z).forEach((o) => { o.led = o.load = null; }); Z.me.lane = null; Z.ev.push({ n: 'safe', k: all.length }); const l = Z.left = left(Z).length;
+    const p = Z.me; if (!out(p) || !held(Z).length || dist(p.x, p.y, ...E.medic) > 2.4) return; const all = held(Z), dead = all.filter((n) => n.dead).length; all.forEach((n) => deliver(Z, n, 'me')); crew3(Z).forEach((o) => { o.led = o.load = null; }); Z.me.lane = null; Z.ev.push({ n: 'safe', k: all.length }); const l = Z.left = left(Z).length;
     say(Z, '구급대', dead ? '받았습니다. 심폐소생술 시작합니다!' : '구조대상자 인계 받았습니다. 상태 파악 후 병원으로 옮깁니다!'); report(Z, l ? '구조대상자 구급대에 인계 완료! 재진입하겠음.' : '구조대상자 모두 인계 완료.'); if (l) say(Z, '지휘대', `아직 안 나온 사람 ${l}명.`, 'radio');
   }
   // ---- 다른 대원 부르기: 눈앞의 사람을 맡긴다. 가장 가까운 빈손 대원이 온다
-  function summon(Z) { const q = Z.target && Z.target.n; let n = q; if (!n) { let bd = 4; Z.S.npcs.forEach((m) => { const d = m.f === Z.me.f && needs(m) ? dist(m.x, m.y, Z.me.x, Z.me.y) : 9; if (d < bd && clear(Z, m.f, Z.me.x, Z.me.y, m.x, m.y)) { bd = d; n = m; } }); } if (!n || Z.calls.includes(n)) return; Z.calls.push(n); report(Z, `${NAME[n.f]}에 사람 있다. 한 명 이쪽으로!`); Z.answer = Z.t + 2.5; }
+  // 곁에 사람이 있으면 그 사람을 맡아 달라고, 혼자 끌고 있으면 같이 들어 달라고, 아니면 이쪽으로 와 달라고 부른다
+  function summon(Z) { const l = Z.me.load, q = Z.target && Z.target.id !== 'give' && Z.target.n; let n = q; if (l) { if (!l.aide && !(Z.shout > Z.t)) { Z.shout = Z.t + 8; l.alone = 9; report(Z, `${NAME[Z.me.f]}, 혼자 끌고 있다. 한 명 도와줘!`); if (!seekers(Z).some((m) => rested(Z, m))) reply(Z); } return; } if (!n) { let bd = 4; Z.S.npcs.forEach((m) => { const d = m.f === Z.me.f && needs(m) ? dist(m.x, m.y, Z.me.x, Z.me.y) : 9; if (d < bd && clear(Z, m.f, Z.me.x, Z.me.y, m.x, m.y)) { bd = d; n = m; } }); } if (!n) { if (!Z.help && !(Z.shout > Z.t)) { Z.shout = Z.t + 8; const r = Z.F.rooms[Z.F.room[cell(Z.me)]]; Z.help = { until: Z.t + 60, who: null, told: false, at: Z.t + 1.6 }; report(Z, `${NAME[Z.me.f]}${r ? ' ' + r.name : ''}, ${held(Z).length ? '한 명 넘겨받아 줘!' : '이쪽 좀 도와줘!'}`); } return; } if (Z.calls.includes(n)) return; Z.calls.push(n); report(Z, `${NAME[n.f]}에 사람 있다. 한 명 이쪽으로!`); Z.answer = Z.t + 2.5; }
+  const reply = (Z) => say(Z, '지휘대', Z.team.some((m) => !m.off) ? '지금은 다 손이 찼다. 끝나는 대로 보낸다.' : '다음 팀 도착하면 바로 보낸다.', RADIO);
+  // 부르면 올 수 있는 대원: 맡은 사람이 없고, 2팀 관창 조가 아니고, 불을 끄는 중인 우리 조도 아니다
+  const rested = (Z, m) => !busy(m) && !m.toN && !m.helpTo && !m.aid && !m.escort && !(m.wait > 0) && !(Z.hose2.on && (m === Z.hose2.o || m.lead === Z.hose2.o)) && !(Z.pals.includes(m) && !Z.done);
+  // 도와 달라고 부르면 가장 가까운 조가 하던 수색을 멈추고 내 쪽으로 온다. 손이 빈 대원이 없으면 1분까지 기다린다
+  function assist(Z) {
+    const h = Z.help; if (!h || Z.t < h.at) return; if (h.who && !h.who.come) h.who = null; if (h.who) return; if (Z.t > h.until) { Z.help = null; return; }
+    const m = seekers(Z).filter((q) => (!q.lead || q.solo) && rested(Z, q)).sort((a, b) => away(a, Z.me) - away(b, Z.me))[0]; if (!m) { if (!h.told) { h.told = true; reply(Z); } return; }
+    h.who = m; m.come = true; m.goal = m.D = null; m.far = 0; say(Z, m.job, '그쪽으로 간다.', RADIO);
+  }
+  function come(Z, m, dt) {
+    const p = Z.me, n = spotted(Z, m); if (!Z.help || n) { m.come = false; m.D = null; return; } // 오다가 사람을 찾으면 그 사람부터 맡고, 다른 조가 대신 온다
+    if (onFloor(Z, m) && !p.stair && m.f === p.f && dist(m.x, m.y, p.x, p.y) < 2.4 && clear(Z, m.f, m.x, m.y, p.x, p.y)) { m.come = false; Z.help = m.D = m.goal = null; if (m.plan) { m.plan = [p.f, ...m.plan.filter((f) => f !== p.f)]; m.lv = 0; } if (mine(Z) && !p.load) { give(Z, [m]); return; } say(Z, m.job, '왔다! 여기부터 같이 찾자.'); return; }
+    if (!m.stair && ((m.far = (m.far || 0) - dt) <= 0 || !m.D)) { m.far = 1; m.D = K.route(Z.S, goal(p), null, true); } follow(Z, m, m.D, m.speed * (Z.S.floors[m.f].smoke[cell(m)] > 0.5 ? 0.7 : 1), dt);
+  }
   // 그 방에 아직 데려가지 않은 사람이 있는지. 있으면 다 찾은 방으로 치지 않는다
   const someone = (Z, f, id) => Z.S.npcs.some((n) => n.f === f && needs(n) && Z.S.B.floors[f].room[cell(n)] === id);
 
@@ -331,7 +431,7 @@
   const busy = (o) => !!(o.tow || slot(o)), seekers = (Z) => [...Z.team.filter((o) => !o.off), ...Z.pals.filter((o) => o.solo)], RADIO = 'radio', loaders = (Z) => [Z.me, ...seekers(Z)].filter((o) => o.load && !o.load.aide);
   // 혼자 끌고 있는 대원에게 손을 보탠다. 지나가다 마주치면 바로 같이 들고, 아무도 안 오면 가장 가까운 빈손 대원 한 명이 간다
   function lend(Z, dt) {
-    const l = loaders(Z), ok = (m) => !busy(m) && !m.escort && !(Z.pals.includes(m) && Z.hands === 'hose' && !Z.done) && !(Z.hose2.on && m === Z.hose2.o) && !m.stair && !(m.wait > 0); seekers(Z).forEach((m) => { if (m.helpTo && !l.includes(m.helpTo)) { m.helpTo = null; m.D = null; } });
+    const l = loaders(Z), ok = (m) => !busy(m) && !m.escort && !(Z.pals.includes(m) && !Z.done) && !(Z.hose2.on && m === Z.hose2.o) && !m.stair && !(m.wait > 0); seekers(Z).forEach((m) => { if (m.helpTo && !l.includes(m.helpTo)) { m.helpTo = null; m.D = null; } });
     l.forEach((o) => {
       const n = o.load; n.alone = (n.alone || 0) + dt; if (o.stair) return; const meetR = Math.min(4.5, reach(Z, o) + 0.6), near = seekers(Z).filter((m) => m !== o && ok(m) && m.f === o.f && dist(m.x, m.y, o.x, o.y) < meetR && (dist(m.x, m.y, o.x, o.y) < 1.6 || clear(Z, o.f, m.x, m.y, o.x, o.y))).sort((a, b) => dist(a.x, a.y, o.x, o.y) - dist(b.x, b.y, o.x, o.y))[0];
       if (near && dist(near.x, near.y, n.x, n.y) < 1.9) { if (near.solo === false && Z.pals.includes(near)) return; join(Z, o, near); n.alone = 0; return; }
@@ -341,24 +441,25 @@
   function goHelp(Z, m, dt) { const o = m.helpTo; if (!m.stair && ((m.far = (m.far || 0) - dt) <= 0 || !m.D)) { m.far = 0.8; m.D = K.route(Z.S, goal(o), null, true); } follow(Z, m, m.D, m.speed * (Z.S.floors[m.f].smoke[cell(m)] > 0.5 ? 0.7 : 1), dt); }
   // 다른 대원이 기절한 사람을 옮긴다. 둘이면 걷는 빠르기의 절반쯤, 혼자면 질질 끌어 아주 느리다
   function haul(Z, o, dt) {
-    const n = o.load, L = o.lane; if (!offSteps(Z, o, 0.5, dt)) K.haul(Z.S, o, dt * (n.aide ? E.helper2 : 0.25)); const q = spot(o), e = L[L.length - 1]; if (e[0] !== q[0] || dist(e[1], e[2], q[1], q[2]) > 0.08) L.push(q); if (L.length > 160) L.splice(0, L.length - 160); if (o.load) { bear(Z, o, L, dt); return; } deliver(Z, n); o.D = o.goal = null;
+    const n = o.load, L = o.lane; Z.S.crewOut = toCare(Z); if (!offSteps(Z, o, 0.5, dt)) K.haul(Z.S, o, dt * (n.aide ? E.helper2 : 0.25)); const q = spot(o), e = L[L.length - 1]; if (e[0] !== q[0] || dist(e[1], e[2], q[1], q[2]) > 0.08) L.push(q); if (L.length > 160) L.splice(0, L.length - 160); if (o.load) { bear(Z, o, L, dt); return; } deliver(Z, n); o.D = o.goal = null;
   }
+  // 정문을 지나 구급대까지 가는 길. 1.5초마다 새로 찾는다
+  const toCare = (Z) => Z.wayOut || (Z.wayOut = K.route(Z.S, [[1, Math.floor(E.medic[0]) - 1, Math.floor(E.medic[1])], [1, Math.floor(E.medic[0]), Math.floor(E.medic[1])]], null, true));
   const onFloor = (Z, o) => !o.stair && [T.FLOOR, T.DOOR].includes(Z.S.B.floors[o.f].t[cell(o)]);
   function rescue(Z, dt) {
-    const S = Z.S, h = Z.hose2; S.crewT = 0; if ((Z.outT = (Z.outT || 0) - dt) <= 0) { Z.outT = 1.5; S.crewOut = null; }
+    const S = Z.S, h = Z.hose2; S.crewT = 0; if ((Z.outT = (Z.outT || 0) - dt) <= 0) { Z.outT = 1.5; Z.wayOut = null; }
     Z.squads.forEach((q) => { if (!q.here && Z.t > q.at) { q.here = true; S.crew = S.crew || q.men; say(Z, '지휘대', `${q.job} 도착. 네 명 들어간다.${q.job === '2팀' && !Z.out ? ' 호스 하나 더 붙인다.' : ''}`, RADIO); } if (q.here) q.men.forEach((m) => { if (m.off && (m.wait -= dt) <= 0) m.off = false; }); });
     if (Z.done) { if (h.on) { h.on = false; h.spray = 0; const o = h.o; if (!o.off && !h.nozzle) { h.nozzle = { f: o.f, x: o.x, y: o.y, a: o.a + 0.4 }; if (o.stair) { const q = spot(o); Object.assign(h.nozzle, { f: q[0], x: q[1], y: q[2] }); } } }  }
-    // 완전 진압했거나, 불난 층에서 관창을 내려놓으면 우리 조도 흩어져 찾는다. 다시 잡으면 맡은 사람을 내보내고 돌아온다
-    Z.freeT = Z.hands === 'free' && Z.me.f === Z.ff && !Z.me.stair && Z.inside ? (Z.freeT || 0) + dt : Z.hands === 'free' && Z.freeT ? Z.freeT : 0;
     // 불을 덜 끈 채 관창을 두고 떠나려 하면 팀장이 붙잡는다. 사람을 업거나 데리고 가는 길이면 말하지 않는다
-    if (Z.half && (Z.hands === 'hose' || Z.done || Z.freeT > 6)) Z.half = false;
-    if (Z.half && Z.nozzle && (Z.nozzle.f !== Z.me.f || dist(Z.nozzle.x, Z.nozzle.y, Z.me.x, Z.me.y) > 2.5)) { Z.half = false; if (!busy(Z.me) && Z.t > (Z.said.half || 0)) { Z.said.half = Z.t + 30; Z.freeT = Math.min(Z.freeT, -3); boss(Z, '제대로 불을 끄지 않으면 재발화한다! 제대로 불을 꺼!'); } }
-    if (Z.hands === 'free' && (Z.done || Z.freeT > 1 && !Z.half)) { const l = Z.pals.filter((m) => !m.solo && !slot(m) && onFloor(Z, m)); l.forEach((m, i) => Object.assign(m, { solo: true, wait: 0.4 + i * 0.7, D: null, goal: null, toN: null })); if (l.length && !Z.done && !Z.said.split) { Z.said.split = 1; boss(Z, '흩어져서 찾아! 불이 커지니까 오래는 못 있어!'); } }
-    const all = seekers(Z); Z.calls = Z.calls.filter(needs); all.forEach((m) => { m.moving = false; }); lend(Z, dt);
+    if (Z.half && (Z.hands === 'hose' || Z.done)) Z.half = false;
+    if (Z.half && Z.nozzle && (Z.nozzle.f !== Z.me.f || dist(Z.nozzle.x, Z.nozzle.y, Z.me.x, Z.me.y) > 2.5)) { Z.half = false; if (!busy(Z.me) && Z.t > (Z.said.half || 0)) { Z.said.half = Z.t + 30; boss(Z, '제대로 불을 끄지 않으면 재발화한다! 제대로 불을 꺼!'); } }
+    // 완전 진압하면 진압 3과 4도 흩어져 찾는다. 진압 2는 내 곁에 남아 같이 든다. 그전에는 아무도 저절로 사람을 데려가지 않는다
+    if (Z.hands === 'free' && Z.done) Z.pals.filter((m) => m !== Z.mate && !m.solo && !slot(m) && !m.stair).forEach((m, i) => Object.assign(m, { solo: true, wait: 0.4 + i * 0.7, D: null, goal: null, toN: null }));
+    const all = seekers(Z); Z.calls = Z.calls.filter(needs); all.forEach((m) => { m.moving = false; }); lend(Z, dt); assist(Z);
     if (Z.answer && Z.t > Z.answer) { Z.answer = 0; const n = Z.calls[Z.calls.length - 1], m = n && all.filter((q) => !busy(q) && !(h.on && q === h.o)).sort((a, b) => away(a, n) - away(b, n))[0]; if (m) say(Z, m.job, '그쪽으로 간다.', RADIO); else if (n) say(Z, '지휘대', all.length ? '지금은 다 손이 찼다. 끝나는 대로 보낸다.' : '다음 팀 도착하면 바로 보낸다.', RADIO); }
     all.forEach((m) => {
-      if ((m.wait = (m.wait || 0) - dt) > 0) return; if (m.aid) { if (m.aid.load && m.aid.load.aide === m) return; m.aid = null; } if (m.helpTo && !busy(m)) { goHelp(Z, m, dt); return; }
-      if (m.escort) { const o = m.escort; if (o.tow) { const a = tail(m, o.path, 2, dt, 4); m.stair = null; m.a = D.angle(m.a + D.angle(a - m.a) * Math.min(1, dt * 8)); return; } m.escort = null; m.D = null; } if (h.on && m === h.o) { second(Z, h, dt); return; } if (Z.hands === 'hose' && !Z.done && !busy(m) && Z.pals.includes(m)) { back(Z, m, dt); return; } const o = m.lead; if (!o || m.solo) { seek(Z, m, dt); return; }
+      if ((m.wait = (m.wait || 0) - dt) > 0) return; if (m.aid) { if (m.aid.load && m.aid.load.aide === m) return; m.aid = null; } if (m.helpTo && !busy(m)) { m.come = false; goHelp(Z, m, dt); return; } if (m.come && !busy(m)) { come(Z, m, dt); return; }
+      if (m.escort) { const o = m.escort; if (o.tow) { const a = tail(m, o.path, 2, dt, 4); m.stair = null; m.a = D.angle(m.a + D.angle(a - m.a) * Math.min(1, dt * 8)); return; } m.escort = null; m.D = null; } if (h.on && m === h.o) { second(Z, h, dt); return; } if (!Z.done && !busy(m) && Z.pals.includes(m)) { back(Z, m, dt); return; } const o = m.lead; if (!o || m.solo) { seek(Z, m, dt); return; }
       // 뒷사람: 앞사람이 한 명을 맡았으면 곁의 다른 사람을 맡고, 빈손이면 앞사람을 따라간다
       if (busy(m) || m.stair) { seek(Z, m, dt); return; } if (m.toN || (onFloor(Z, m) && !(h.on && o === h.o) && spotted(Z, m))) { m.join = false; seek(Z, m, dt); return; }
       if (!m.join) { const q = spot(o); if (!o.stair && q[0] === m.f && dist(m.x, m.y, o.x, o.y) < 2.5 && clear(Z, m.f, m.x, m.y, o.x, o.y)) m.join = true; else { m.far = (m.far || 0) - dt; if (!m.D || m.far <= 0) { m.far = 1; m.D = K.route(S, goal(o), null, true); } follow(Z, m, m.D, 3, dt); } }
@@ -366,7 +467,7 @@
     all.forEach((o) => { if (o.path && !o.lead) { const q = spot(o), L = o.path, z = L[L.length - 1]; if (!z || z[0] !== q[0] || dist(z[1], z[2], q[1], q[2]) > 0.15) { L.push(q); if (L.length > 80) L.shift(); } } });
     all.forEach((m) => { if (m.join && !m.aid && !m.solo && m.lead.path.length > 1) { const a = tail(m, m.lead.path, m.lead.tow ? 2 : 1.1, dt, 4); m.a = D.angle(m.a + D.angle(a - m.a) * Math.min(1, dt * 8)); } m.low = D.lerp(m.low, !m.load && !m.aid && S.floors[m.f].smoke[cell(m)] > 0.5 ? 1 : 0, Math.min(1, dt * 3)); });
   }
-  // 관창을 다시 잡은 나에게 돌아온다
+  // 맡은 사람을 내보내고 나에게 돌아온다
   function back(Z, m, dt) {
     const p = Z.me; m.goal = m.toN = null; if (onFloor(Z, m) && m.f === p.f && dist(m.x, m.y, p.x, p.y) < 2.6 && clear(Z, m.f, m.x, m.y, p.x, p.y)) { m.solo = false; m.D = null; return; }
     if (!m.stair && ((m.far = (m.far || 0) - dt) <= 0 || !m.D)) { m.far = 1; m.D = K.route(Z.S, goal(p), null, true); } follow(Z, m, m.D, m.speed, dt);
@@ -393,7 +494,7 @@
   function called(Z, o) { return Z.calls.find((n) => !taken(Z, o, n) && !(o.skip && o.skip.n === n && o.skip.t > Z.t) && seekers(Z).filter((q) => !busy(q) && !q.toN && !(Z.hose2.on && q === Z.hose2.o)).every((q) => q === o || away(o, n) <= away(q, n))); }
   function seek(Z, o, dt) {
     const S = Z.S;
-    if (o.tow) { const who = o.tow.who; if (offSteps(Z, o, 0.8, dt)) return; K.tow(S, o, o.tow.fit > 0 ? dt : dt * 0.7); if (!o.tow) { who.forEach((n) => deliver(Z, n)); o.D = o.goal = null; } return; }
+    if (o.tow) { const who = o.tow.who; if (offSteps(Z, o, 0.8, dt)) return; o.tow.D = toCare(Z); o.tow.dT = 9; K.tow(S, o, o.tow.fit > 0 ? dt : dt * 0.7); if (!o.tow) { who.forEach((n) => deliver(Z, n)); o.D = o.goal = null; } return; }
     if (o.load) { haul(Z, o, dt); return; }
     if (o.stair) { K.follow(S, o, o.D, o.speed, dt); return; } if (offSteps(Z, o, o.speed * 0.5, dt)) return;
     if (o.toN && (!needs(o.toN) || taken(Z, o, o.toN))) o.toN = null; if (o.toN && (o.toT += dt) > 45) { o.skip = { n: o.toN, t: Z.t + 25 }; o.toN = null; } // 길이 막힌 사람에게 매달리지 않는다
@@ -405,7 +506,7 @@
     }
     if (!o.goal && Z.pickT !== Z.t) { Z.pickT = Z.t; next(Z, o); } if (!o.goal) return; /* 한순간에 한 명씩만 정한다. 여럿이 한꺼번에 길을 찾으면 화면이 멈칫한다 */ const g = o.goal; o.goT += dt; const w = [o.x, o.y]; if (g.home && dist(o.x, o.y, g.x + 0.5, g.y + 0.5) < 1.6 && o.f === g.f) { if (o.goT > 45) o.goal = null; return; } K.follow(S, o, o.D, o.speed * (S.floors[o.f].smoke[cell(o)] > 0.5 ? 0.42 : S.floors[o.f].smoke[cell(o)] > 0.2 ? 0.65 : 0.85), dt);
     // 창가에 닿으면 연다
-    if (g.win) { if (g.win.open) o.goal = null; else if (o.f === g.f && !o.stair && dist(o.x, o.y, g.x + 0.5, g.y + 0.5) < 0.6) { o.a = Math.atan2(-g.win.ny, -g.win.nx); if ((o.look += dt) > 1.6) { openWindow(Z, g.f, g.win, o.job); o.goal = null; } } if (o.goT > 60) { g.win.bad = true; o.goal = null; } return; }
+    if (g.win) { if (g.win.open) o.goal = null; else if (o.f === g.f && !o.stair && (o.D[o.f * N + cell(o)] === 0 || dist(o.x, o.y, g.x + 0.5, g.y + 0.5) < 0.6)) { /* 창가 칸에 들어서면 모서리에 섰어도 연다 */ o.a = Math.atan2(-g.win.ny, -g.win.nx); if ((o.look += dt) > 1.6) { openWindow(Z, g.f, g.win); o.goal = null; } } if (o.goT > 60) { g.win.bad = true; o.goal = null; } return; }
     // 방 가운데서 한 번 보고, 안 보인 구석이 남으면 거기까지 가 본다. 연기 속에서는 가까운 데만 보인다
     if (!g.home && !o.stair && o.f === g.f && S.B.floors[o.f].room[cell(o)] === g.id && (g.scan = (g.scan || 0) - dt) <= 0) { g.scan = 0.35; const R = reach(Z, o); g.rest = g.rest.filter(([x, y]) => dist(o.x, o.y, x + 0.5, y + 0.5) > R || !clear(Z, o.f, o.x, o.y, x + 0.5, y + 0.5)); }
     if (!g.home && !o.stair && (!o.moving || dist(...w, o.x, o.y) < 1e-4)) { o.look += dt; o.a += Math.sin(o.look * 2.6) * dt * 2; if (o.look > (S.floors[o.f].smoke[cell(o)] > 0.2 ? 1.7 : 1.1) * (g.pts ? 1 : 1.6)) { if (o.f === g.f && g.rest.length > 1 && g.pts < 9) { g.pts++; o.look = 0; const q = g.rest.reduce((a, c) => dist(c[0], c[1], o.x, o.y) < dist(a[0], a[1], o.x, o.y) ? c : a); g.rest = g.rest.filter((c) => c !== q); o.D = K.route(S, [[g.f, q[0], q[1]]], null, true); } else { if (o.f === g.f) { Z.swept[g.key] = Z.t; if (!someone(Z, g.f, g.id)) Z.searched[g.key] = Z.t; } o.goal = null; } } } if (o.goT > 110) { Z.swept[g.key] = Z.t; o.goal = null; }
@@ -417,45 +518,79 @@
     if (!o.solo && o.plan && !Z.done) for (; o.lv < o.plan.length; o.lv++) { const f = o.plan[o.lv], l = rooms(f); if (!l.length) continue; if (!o.told && !o.i) { o.told = 1; say(Z, o.job, `${o.job}, ${f === Z.ff ? '화점층' : f === Z.ff + 1 ? '화점 상층' : NAME[f]}부터 찾는다.`, RADIO); } go(l[0]); return; }
     // 연기 찬 층의 창문. 방 하나에 한 곳만 먼저 연다
     if (Z.out) Z.wins.forEach((v, f) => v.forEach((w, i) => { const q = S.floors[f].smoke[at(w.ax, w.ay)], d = D0[f * N + at(w.ax, w.ay)], k = 'w' + f + '-' + i; if (w.open || w.bad || q < 0.12 || d > 1e8 || v.some((z) => z !== w && z.room === w.room && z.open) || seekers(Z).some((m) => m !== o && m.goal && (m.goal.key === k || (m.goal.win && m.goal.f === f && m.goal.win.room === w.room)))) return; winL.push({ f, x: w.ax, y: w.ay, key: k, win: w, d: d + 6 }); }));
-    const l = [0, 1, 2, 3, 4, 5].flatMap(rooms).concat(winL).sort((p, q) => Z.order.indexOf(p.f) - Z.order.indexOf(q.f) || p.d - q.d); if (l.length) { go(l[0]); return; }
-    // 다 봤는데 아직 남은 사람이 있으면 처음부터 다시 본다. 다 나왔으면 1층으로 내려온다
-    if (S.npcs.some((n) => needs(n) && !taken(Z, o, n)) && !seekers(Z).some((m) => m.goal && !m.goal.home)) { Z.swept = {}; if (!(Z.again > Z.t)) { Z.again = Z.t + 40; say(Z, o.job, '한 바퀴 다 봤는데 아직 남았다. 다시 찾는다.', RADIO); } } { const i = Math.max(0, seekers(Z).indexOf(o)); go({ f: 1, x: 18 + i % 9, y: 18 + (i / 9 | 0) * 2, home: true, key: 'home' }); } o.goT = 40;
+    const plan = o.plan || Z.order, rank = (f) => (plan.includes(f) ? plan.indexOf(f) : 8) + (o.late && f === Z.me.f ? 9 : 0); // 늦게 온 팀은 내가 있는 층을 맨 나중으로 미룬다
+    const l = [0, 1, 2, 3, 4, 5].filter((f) => plan.includes(f) || S.npcs.some((n) => n.f === f && needs(n))).flatMap(rooms).concat(winL.filter((w) => plan.includes(w.f))).sort((p, q) => rank(p.f) - rank(q.f) || p.d - q.d); if (l.length) { go(l[0]); return; }
+    // 다 봤는데 아직 남은 사람이 있으면 처음부터 다시 본다. 다 나왔으면 앞마당으로 나온다
+    if (S.npcs.some((n) => needs(n) && !taken(Z, o, n)) && !seekers(Z).some((m) => m.goal && !m.goal.home)) { Z.swept = {}; if (!(Z.again > Z.t)) { Z.again = Z.t + 40; say(Z, o.job, '한 바퀴 다 봤는데 아직 남았다. 다시 찾는다.', RADIO); } } { const i = Math.max(0, seekers(Z).indexOf(o)); go({ f: 1, x: 10 + i % 6, y: 29 + (i / 6 | 0), home: true, key: 'home' }); } o.goT = 40;
+  }
+
+  // ---- 불 쪽 느낌: 불에서 길을 따라 잰 거리(d)와 불에서 멀어지는 쪽(x, y). 연기 흐름, 타는 소리, 느낌 말이 모두 이것을 쓴다. 닫힌 문은 6칸으로 친다
+  function draft(Z) {
+    if (Z.me.f !== Z.ff || !(Z.fires > 0)) { Z.draft = null; return; } const F = Z.S.B.floors[Z.ff], w = Z.draft || { d: new Float32Array(N), x: new Float32Array(N), y: new Float32Array(N), t: -9 }; if (Z.draft && Z.t - w.t < 1) return; w.t = Z.t; w.d.fill(999); const q = [], door = {}; F.doors.forEach((d) => { if (!d.open && !d.gone) door[at(d.x, d.y)] = 1; }); for (let k = 0; k < N; k++) if (Z.fireL.fire[k] > 0.05) { w.d[k] = 0; q.push(k); }
+    const pass = (X, Y) => X >= 0 && Y >= 0 && X < W && Y < H && F.t[at(X, Y)] !== T.WALL && F.t[at(X, Y)] !== T.LIFT, near = (k, go) => { const x = k % W, y = k / W | 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && pass(x + i, y + j) && (!i || !j || pass(x + i, y) && pass(x, y + j))) go(at(x + i, y + j), i && j ? 1.41 : 1); };
+    for (let i = 0; i < q.length; i++) near(q[i], (k, c) => { const v = w.d[q[i]] + c + (door[k] ? 6 : 0); if (v < w.d[k] - 0.01) { w.d[k] = v; q.push(k); } });
+    for (let k = 0; k < N; k++) { w.x[k] = w.y[k] = 0; if (w.d[k] > 900 || !w.d[k]) continue; let c = k; for (let s = 0; s < 5; s++) { let b = c; near(c, (n) => { if (w.d[n] < w.d[b]) b = n; }); c = b; } const x = k % W - c % W, y = (k / W | 0) - (c / W | 0), l = Math.hypot(x, y) || 1; w.x[k] = x / l; w.y[k] = y / l; }
+    Z.draft = w;
+  }
+  // 불난 층에서 오래 헤매면 느낌으로 알려 준다. 불 쪽으로 가면 세지고, 반대로 가면 약해진다. 실제로 맞는 말만 고른다
+  function sense(Z) {
+    const p = Z.me, w = Z.draft, q = Z.sense = Z.sense || { t: 0, was: [], next: 0, dir: 0, last: '' }; if (!w || Z.found || Z.out || !p.mask || p.stair || landing(Z, p.f, p.x, p.y)) { q.was.length = 0; return; }
+    q.t += Z.t - (q.at > Z.t - 1 ? q.at : Z.t); q.at = Z.t; q.was.push([Z.t, cell(p), p.smoke]); while (q.was.length > 1 && q.was[1][0] <= Z.t - E.sense[2]) q.was.shift(); const old = q.was[0], d = w.d[cell(p)], go = w.d[old[1]] - d; if (q.t < E.sense[0] || d > 900 || Math.abs(go) < 1.8) return;
+    const dir = go > 0 ? 1 : -1; if (Z.t < q.next - (dir !== q.dir ? E.sense[1] * 0.6 : 0)) return; const thick = p.smoke > 0.15, l = dir > 0 ? ['타는 냄새가 이쪽에서 강하게 난다.'] : ['타는 냄새가 약해진다. 이쪽이 아닌가?'];
+    if (dir > 0) { if (thick) l.push('연기의 흐름이 빨라진다.', '연기가 이쪽에서 밀려온다.'); if (d < 16) l.push('타는 소리가 난다. 이쪽이다.'); if (d < 9) l.push('열기가 세진다. 가깝다.'); } else { l.push('타는 소리가 멀어진다.'); if (old[2] - p.smoke > 0.03) l.push('연기가 옅어진다. 이쪽이 아니다.'); else if (thick) l.push('연기의 흐름이 느려진다.'); if (d < 20) l.push('열기가 덜 느껴진다. 반대쪽인가?'); }
+    const text = Z.R.pick(l.length > 1 ? l.filter((s) => s !== q.last) : l); q.last = text; q.dir = dir; q.next = Z.t + E.sense[1]; Z.ev.push({ n: 'sense', text, dir });
   }
 
   // ---- 지켜보기: 본 불을 도면에 적고, 할 일을 넘기고, 끝을 정한다
   function watch(Z) {
     const { S } = Z, p = Z.me, FL = Z.fireL, P = Z.per[p.f], room = Z.F.rooms[Z.F.room[cell(p)]], on = p.f === Z.ff; let fires = 0, hot = 0;
-    if (on && room && room.type !== 'stair') Z.inside = Z.inside || Z.t;
+    if (on && room && room.type !== 'stair' && !out(p)) Z.inside = Z.inside || Z.t;
     Object.keys(Z.searched).forEach((k) => { if (someone(Z, Math.floor(k / 100), k % 100)) delete Z.searched[k]; }); // 나중에 그 방에서 쓰러진 사람이 있으면 표시를 거둔다
     // 방을 눈으로 훑은 만큼 찾아본 것으로 친다. 짙은 연기 속에서는 가까운 데만 보인다
     if (room && room.w && room.type !== 'stair' && !p.stair && !Z.searched[key(p.f, room.id)]) { const R = Z.murk > 0.5 ? reach(Z, p) : p.smoke > 0.6 ? 3.2 : 6.5; let a = 0, n = 0; for (let y = room.y; y < room.y + room.h; y++) for (let x = room.x; x < room.x + room.w; x++) { const k = at(x, y); if (Z.F.solid[k]) continue; n++; if (!P.seen[k] && dist(p.x, p.y, x + 0.5, y + 0.5) < R && clear(Z, p.f, p.x, p.y, x + 0.5, y + 0.5)) P.seen[k] = 1; a += P.seen[k]; } if (a > n * 0.85 && !someone(Z, p.f, room.id)) { Z.searched[key(p.f, room.id)] = Z.swept[key(p.f, room.id)] = Z.t; Z.ev.push({ n: 'searched', name: room.name }); } }
     clearFloors(Z); grope(Z);
-    for (let k = 0; k < N; k++) { const h = FL.fire[k], g = Z.per[Z.ff].known, x = k % W + 0.5, y = (k / W | 0) + 0.5; if (h > 0.02) fires++; if (h > 0.05 || FL.hot[k] > 0.1) { if (h <= 0.02 && FL.hot[k] > 0.1) hot++; if ([p, Z.mate, Z.mate2].some((o) => !o.solo && o.f === Z.ff && dist(o.x, o.y, x, y) < 9 && clear(Z, Z.ff, o.x, o.y, x, y))) g[k] = h > 0.02 ? 1 : 0.4; } else g[k] = Math.min(g[k], FL.hot[k] > 0 ? 0.2 : 0); }
-    Z.fires = fires; Z.peak = Math.max(Z.peak || 0, fires); Z.hotLeft = hot; const see = on && Z.known.some((v, k) => v === 1 && dist(p.x, p.y, k % W + 0.5, (k / W | 0) + 0.5) < 9 && clear(Z, p.f, p.x, p.y, k % W + 0.5, (k / W | 0) + 0.5)), was = Z.left; S.npcs.forEach((n) => { if (n.state === 'out' && n.byCrew && !n.safe && !n.carried) deliver(Z, n, n.byMe ? 'me' : ''); }); Z.left = left(Z).length;
-    if (see && !Z.found) { Z.found = Z.t; Z.ev.push({ n: 'found' }); buddy(Z, '화점 확인! 화점을 보고 쏘세요!'); }
+    for (let k = 0; k < N; k++) { const h = FL.fire[k], g = Z.per[Z.ff].known, x = k % W + 0.5, y = (k / W | 0) + 0.5; if (h > 0.02) fires++; if (h > 0.05 || FL.hot[k] > 0.1) { if (h <= 0.02 && FL.hot[k] > 0.1) hot++; if ([p, ...Z.pals].some((o) => !o.solo && o.f === Z.ff && dist(o.x, o.y, x, y) < 9 && clear(Z, Z.ff, o.x, o.y, x, y))) g[k] = h > 0.02 ? 1 : 0.4; } else g[k] = Math.min(g[k], FL.hot[k] > 0 ? 0.2 : 0); }
+    Z.fires = fires; Z.peak = Math.max(Z.peak || 0, fires); Z.hotLeft = hot; const see = on && Z.known.some((v, k) => v === 1 && dist(p.x, p.y, k % W + 0.5, (k / W | 0) + 0.5) < 9 && clear(Z, p.f, p.x, p.y, k % W + 0.5, (k / W | 0) + 0.5)); S.npcs.forEach((n) => { if (n.state === 'out' && n.byCrew && !n.safe && !n.carried) deliver(Z, n, n.byMe ? 'me' : ''); }); Z.left = left(Z).length;
+    draft(Z); if (!see) sense(Z);
+    if (see && !Z.found) { Z.found = Z.t; Z.ev.push({ n: 'found' }); if (!Z.br) buddy(Z, '화점 확인! 화점을 보고 쏘세요!'); /* 문을 열다가 보였으면 화염이 지나간 뒤에 말한다 */ }
     if ((Z.inside || Z.t > 200) && !Z.out) {
       if (!Z.grown && fires > Z.start + E.warn && Z.hands === 'free') { Z.grown = Z.t; boss(Z, '불이 번진다! 지금 안 잡으면 이 층을 잃는다! 관창 잡아!'); }
       if (!Z.said.big && fires > Z.limit * 0.6) { Z.said.big = 1; say(Z, '지휘대', `밖에서 봐도 ${Z.name} 불길이 커진다. 못 잡으면 철수시킨다.`, 'radio'); }
       if (fires > Z.limit) { say(Z, '지휘대', `${Z.name} 전체로 번졌다! 전원 철수, 전원 철수!`, 'radio'); lose(Z, 'spread'); return; }
     }
-    if (!Z.inside && !Z.out && Z.t > 40 && p.f === 1 && p.y > 20 && !(Z.goMsg > Z.t) && !held(Z).length && !(p.air < E.air * 0.5)) { Z.goMsg = Z.t + 45; say(Z, '팀장', '뭐 해, 빨리 진입해! 2팀 호스만으로는 못 끈다!'); }
-    if (!Z.said.gate && Z.t > 3.5 && !p.mask) { Z.said.gate = 1; say(Z, '팀장', '여기서 면체 쓰고 진입해! 나는 1층에서 무전으로 지휘한다.'); }
-    if (!Z.said.line && p.mask && p.y < E.gate - 1.5) { Z.said.line = 1; buddy(Z, '라이트라인 깔면서 따라가겠습니다!'); }
-    if (!Z.said.alone && Z.t > 9) { Z.said.alone = 1; say(Z, '지휘대', '지금은 너희 네 명뿐이다. 후착대는 2분쯤 걸린다.', 'radio'); }
+    if (!Z.inside && !Z.out && Z.t > 40 && out(p) && !(Z.goMsg > Z.t) && !held(Z).length && !(p.air < E.air * 0.5)) { Z.goMsg = Z.t + 45; say(Z, '팀장', '뭐 해, 빨리 진입해! 불이 번지고 있어! 아직 준비가 덜 됐나?'); }
+    if (!Z.said.plan && Z.t > 3.5 && !p.mask && !Z.planSeen) { Z.said.plan = 1; say(Z, '팀장', '여기 지휘소에 건물 도면 있다! 한번 확인하고 진입해!'); }
+    if (!Z.said.gate && !p.mask && Z.t > (Z.planSeen ? Z.planSeen + 5 : 16)) { Z.said.gate = 1; say(Z, '팀장', '정문 앞에서 면체 쓰고 압력 확인하고 진입해! 나는 여기 지휘소에서 무전으로 지휘한다.'); }
+    if (!Z.said.line && p.mask && p.y < E.gate - 1.5) { Z.said.line = 1; buddy(Z, '주임님, 라이트라인 깔면서 따라가겠습니다!'); }
+    if (!Z.said.alone && Z.t > 9) { Z.said.alone = 1; say(Z, '지휘대', '지금 들어갈 사람은 너희 네 명뿐이다. 후착대는 2분쯤 걸린다.', 'radio'); }
     Z.tips.forEach((q) => { if (q.told && !q.cut && q.n.state === 'down' && needs(q.n)) { q.cut = true; say(Z, '지휘대', `${NAME[q.f]} 신고자, 연락이 끊겼다.`, 'radio'); } if (!q.told && Z.t > q.t) { q.told = true; if (needs(q.n) && q.n.state === 'down') { q.cut = true; say(Z, '지휘대', `${NAME[q.f]}에서 신고한 사람이 있는데 연락이 끊겼다.`, 'radio'); } else if (needs(q.n)) say(Z, '지휘대', `대피한 사람 말로는 ${NAME[q.f]}에 사람이 남아 있다.`, 'radio'); } });
-    if (Z.fill > 2.6 && !Z.said.door && !Z.inside) { Z.said.door = 1; boss(Z, '문부터 만져 보고 열어!'); }
-    if (Z.alarm && Z.inside && Z.t - Z.inside > 22) { Z.alarm = false; say(Z, '지휘대', `관계인이 수신기에서 경종을 껐다. ${Z.name} 진압조, 상황 송신바람.`, 'radio'); }
+    const gate = p.stair ? null : Z.F.doors.find((d) => d.kind === 'fire' && dist(d.x + 0.5, d.y + 0.5, p.x, p.y) < 4.5);
+    staging(Z);
+    if (Z.fill > 2.6 && !Z.said.up && !Z.inside && !Z.out && (!on || Z.ff === 1 && out(p))) { // 진입하기 전에만. 화점층에서 물을 받았으면 나중에 다른 층으로 가도 말하지 않는다
+      Z.said.up = 1; boss(Z, Z.ff === 1 ? '물 왔다! 자세 낮추고, 물 쏠 준비 하고 들어가!' : Z.ff < 1 ? '물 왔다! 자세 낮추고 내려가! 문이 닫혔으면 손부터 대고, 열려 있으면 그대로 진입해!' : '물 왔다! 자세 낮추고 올라가! 문이 닫혔으면 손부터 대고, 열려 있으면 그대로 진입해!'); }
+    if (Z.fill > 2.6 && !Z.said.door && !Z.inside && !Z.out && on && Z.ff !== 1 && gate) { Z.said.door = 1; if (!gate.bare && gate.open) { if (!Z.looked[gate.stair]) buddy(Z, '방화문이 열려 있습니다! 자세 낮추고 그대로 진입하시죠!'); } else boss(Z, gate.bare ? '이 층은 방화문이 없다! 물 왔으면 자세 낮추고 그대로 진입해!' : '물 도착했으면 문에 손부터 대! 확인하고 이상 없으면 열고 진입해!'); }
+    // 불이 아직 살아 있을 때, 화점층보다 위에서, 그 문으로 정말 연기가 들어오고 있을 때 한 번만 알려 준다. 불을 껐거나 사람을 데리고 나가는 길이면 말하지 않는다
+    if (gate && gate.prop && !Z.said.prop && !Z.out && p.f > Z.ff && !Z.leave && !held(Z).length && Z.L.smoke[cell(p)] > E.clean && clear(Z, p.f, p.x, p.y, gate.x + 0.5, gate.y + 0.5)) { Z.said.prop = 1; buddy(Z, `방화문을 ${PROP[gate.prop]} 받쳐 놨습니다! 이리로 연기가 다 들어옵니다!`); }
+    if (!Z.said.wall && on && Z.wet && !Z.out && Z.hands === 'hose' && !p.stair && !landing(Z, p.f, p.x, p.y)) { Z.said.wall = Z.t; boss(Z, '벽을 짚으면서 이동해! 문이 만져지면 바로 열지 말고, 손을 대서 확인한 다음 열어!'); }
+    if (!Z.said.status && Z.inside && Z.t - Z.inside > 22) { Z.said.status = 1; say(Z, '지휘대', `${Z.name} 진압조, 상황 송신바람.`, 'radio'); }
     if (Z.found && !Z.out && fires > 6 && Z.t - Z.found > 14 && !(Z.fought > 2) && !Z.said.push && Z.hands === 'hose') { Z.said.push = 1; buddy(Z, '관창 여세요! 방 안까지 물을 넣어야 꺼집니다!'); }
-    if (!Z.out && fires === 0 && (Z.inside || Z.hose2.fought)) { Z.out = S.out = Z.t; for (let k = 0; k < N; k++) if (FL.fire[k] > 0) FL.fire[k] = 0; Z.hot0 = Math.max(1, hot); Z.ev.push({ n: 'out' }); boss(Z, '불길 잡았다! 진입 대원 창문 열어 연기 빼고, 남은 불씨 찾아 적셔!'); }
+    if (!Z.out && fires === 0 && (Z.inside || Z.hose2.fought)) { Z.out = S.out = Z.t; for (let k = 0; k < N; k++) if (FL.fire[k] > 0) FL.fire[k] = 0; Z.hot0 = Math.max(1, hot); Z.ev.push({ n: 'out' }); boss(Z, '불길 잡았다! 진입 대원 창문 열어 연기 빼고, 잔화정리 실시!'); }
     if (Z.out && !Z.done) {
-      if (fires) Z.idle = 0; else if (Z.hotLeft <= Math.max(2, Z.hot0 * 0.12)) { Z.done = Z.t; for (let k = 0; k < N; k++) if (FL.hot[k] > 0) { FL.fire[k] = 0; FL.fuel[k] = 0; } Z.ev.push({ n: 'done' }); boss(Z, Z.left ? `${Z.name} 완전 진압! 관창 내려놓고 흩어져서 사람 찾아! 창문도 열고!` : `지휘대, ${Z.name} 완전 진압. 잔화 없음.`); if (Z.left) say(Z, '지휘대', `아직 안 나온 사람 ${Z.left > 1 ? '다수' : '1명'}. 전 대원 인명 검색.`, 'radio'); }
+      if (fires) Z.idle = 0; else if (Z.hotLeft <= Math.max(2, Z.hot0 * 0.12)) { Z.done = Z.t; for (let k = 0; k < N; k++) if (FL.hot[k] > 0) { FL.fire[k] = 0; FL.fuel[k] = 0; } Z.ev.push({ n: 'done' }); boss(Z, Z.left ? `${Z.name} 완진! 관창 내려놓고 흩어져서 사람 찾아! 창문도 열고!` : `지휘대, ${Z.name} 완전 진압. 잔화 없음.`); if (Z.left) say(Z, '지휘대', `아직 안 나온 사람 ${Z.left > 1 ? '다수' : '1명'}. 전 대원 인명 검색.`, 'radio'); }
       else { // 적시지 않고 두면 불씨가 다시 붙는다
         Z.idle = Z.spray || Z.hose2.spray ? 0 : (Z.idle || 0) + 0.4; if (Z.idle > 24 && Z.rekindle < 2) { const l = []; for (let k = 0; k < N; k++) if (FL.hot[k] > 0.5 && FL.fuel[k] > 0.15 && FL.wet[k] < 0.3) l.push(k); if (l.length) { const k = l[Math.floor(Z.R() * l.length)]; FL.fire[k] = 0.25; Z.rekindle++; Z.idle = 0; say(Z, '진압 2', '저기 다시 불 붙었습니다!'); } } }
     }
     // 갇힌 사람은 살려 달라고 외친다. 벽 너머라도 가까우면 들린다. 쓰러진 사람은 소리가 없다
     if (Z.t > (Z.cryT || 6)) { const l = S.npcs.filter((n) => n.f === p.f && n.trapped && n.state === 'sleep' && !n.guide && dist(n.x, n.y, p.x, p.y) < 13); if (l.length && !p.stair) { const n = l[Math.floor(Z.R() * l.length)]; const weak = n.air < 30 ? 2 : n.air < 65 ? 1 : 0; Z.cryT = Z.t + 6 - weak + Z.R() * (4 - weak); Z.ev.push({ n: 'cry', o: n, weak, text: weak > 1 ? Z.R.pick(['콜록... 콜록...', '여기... 콜록...']) : weak ? Z.R.pick(['콜록, 콜록! 숨을... 못 쉬겠어요!', '콜록! 여기... 여기요!']) : n.help === 'leg' ? Z.R.pick(['여기요! 다리를 못 움직여요!', '누구 없어요? 저 못 걸어요!']) : Z.R.pick(['살려 주세요! 여기 있어요!', '여기 사람 있어요!', '연기가 들어와요! 빨리요!']) }); } else Z.cryT = Z.t + 1; }
-    if (Z.left !== was && !Z.left) say(Z, '지휘대', '구조대상자 전원 구조완료.', 'radio');
+    if (!Z.left && !Z.quiet) { Z.quiet = Z.t + 4; say(Z, '지휘대', '구조대상자 전원 구조완료. 관계인은 경종 정지 바람.', 'radio'); } // 경종은 대피 신호라 검색이 끝날 때까지 울린다. 지시가 끝나면(4초) 멎는다
     if (Z.done && !Z.left) { Z.took = Z.t; Z.state = 'win'; Z.ev.push({ n: 'win' }); boss(Z, '불도 껐고 사람도 다 나왔다. 수고했다.'); }
+  }
+  // 어디서 준비할지 팀장이 알려 준다. 화점층 방화문이 받쳐져 있는 것은 올라가서 본 진압 2가 말하고, 연기 찬 곳에서 하려고 해도 진압 2가 말린다
+  function staging(Z) {
+    const p = Z.me; if (Z.coil || Z.hands !== 'hose' || !p.mask || p.stair || Z.ff === 1 || Z.out) return; const st = nearStair(p); if (!st) return; Z.stairId = st.id; let q = stage(Z, st); if (q.why === 'look') { const d = p.f === Z.ff && !steps(Z, p) && Z.F.doors.find((o) => o.kind === 'fire' && o.stair === st.id); if (!d || (Z.lookN = (Z.lookN || 0) + 1) < 3) return; /* 올라서서 문을 볼 짬을 준다 */ Z.looked[st.id] = Z.t; Z.backMsg = Z.t + 14; /* 내가 올라서자마자 멈추면 진압 2는 한 걸음 뒤 계단에 있다. 그래도 말한다 */ say(Z, '진압 2', `주임님, 방화문${d.prop ? '에 고임목이 있습니다' : '이 열려 있습니다'}! 아래층에 여유 수관을 확보하고 다시 올라오시죠!`); return; } const k = q.f + (q.yard ? 'y' : '') + q.why, here = atStage(Z, q), past = !here && (q.yard || (Z.ff > 1 ? p.f > q.f : p.f < q.f));
+    if (here && Z.looked[st.id] && q.f !== Z.ff) return; // 보고 내려온 길이라 다시 말할 것이 없다
+    if (here && Z.said.coil !== k) { Z.said.coil = k; const go = '여기서 여유 수관 확보해!'; /* 계단에 연기가 찬 것은 눈앞에서 본 진압 2가 말한다 */ if (q.f !== Z.ff && q.why === 'smoke') say(Z, '진압 2', `주임님, 계단에 연기가 찼습니다! ${Z.ff > 1 ? '올라가지' : '내려가지'} 말고 여기서 여유 수관 확보하시죠!`); else boss(Z, q.f === Z.ff ? '화점층이다! 바로 들어가지 말고, 계단참에 여유 수관부터 확보해!' : q.why === 'under' ? `지하 불이다! 내려가지 말고 ${go}` : `${Z.name}은 계단에 방화문이 없다! 올라가지 말고 ${go}`); }
+    else if (past && p.f === Z.ff && !(Z.backMsg > Z.t)) { Z.backMsg = Z.t + 9; buddy(Z, q.yard ? '계단에 연기가 다 찼습니다. 정문 밖으로 나가서 준비하시죠!' : `여기는 연기가 ${q.why === 'open' ? '찰 겁니다' : '찼습니다'}. ${stageName(q)}으로 ${Z.ff > 1 ? '내려가서' : '올라가서'} 하시죠!`); }
   }
   // 한 층의 방을 모두 찾아봤고 남은 사람도 없으면 그 층 계단 방화문에 동그라미를 그린다. 나중에 쓰러진 사람이 있으면 지운다
   function clearFloors(Z) {
@@ -464,15 +599,19 @@
   // 앞이 안 보일 때 벽을 짚고 가다 문틀이 손에 닿으면 잠깐 보인다. 한 번 닿은 문은 가까이 있는 동안 흐리게 남는다
   function grope(Z) {
     const p = Z.me; if (steps(Z, p)) return; const F = Z.F, X = Math.floor(p.x), Y = Math.floor(p.y), blind = p.smoke > 0.15 || (p.f === Z.ff && Z.murk > 0.3 && p.smoke > 0.05), wallBy = [-1, 0, 1].some((j) => [-1, 0, 1].some((i) => fits(X + i, Y + j) && F.t[at(X + i, Y + j)] === T.WALL && Math.abs(p.x - X - 0.5 - i) < 1.35 && Math.abs(p.y - Y - 0.5 - j) < 1.35)); if (!blind || !wallBy) return;
-    F.doors.forEach((d) => { if (d.gone) return; const k = p.f + '|' + d.x + ',' + d.y, x = d.x + 0.5, y = d.y + 0.5, q = dist(p.x, p.y, x, y); if (q > E.touch || !G.DIR.some(([i, j]) => fits(d.x + i, d.y + j) && F.t[at(d.x + i, d.y + j)] !== T.WALL && dist(p.x, p.y, x + i, y + j) < q + 0.3 && clear(Z, p.f, p.x, p.y, x + i * 0.9, y + j * 0.9))) return; const was = Z.groped[k]; Z.groped[k] = Z.t; if (was === undefined || Z.t - was > 12) { Z.ev.push({ n: 'touch', d }); } });
+    F.doors.forEach((d) => { if (d.gone) return; const k = p.f + '|' + d.x + ',' + d.y, x = d.x + 0.5, y = d.y + 0.5, q = dist(p.x, p.y, x, y); if (q > E.touch || !G.DIR.some(([i, j]) => fits(d.x + i, d.y + j) && F.t[at(d.x + i, d.y + j)] !== T.WALL && dist(p.x, p.y, x + i, y + j) < q + 0.3 && clear(Z, p.f, p.x, p.y, x + i * 0.9, y + j * 0.9))) return; const was = Z.groped[k]; Z.groped[k] = Z.t; if (was === undefined || Z.t - was > 12) { Z.ev.push({ n: 'touch', d }); if (p.f === Z.ff && !Z.out && !d.open && !Z.said.knob && Z.said.wall && Z.t - Z.said.wall > 6) { Z.said.knob = 1; boss(Z, '문 찾았으면 손 대서 온도부터 확인해! 뜨거우면 자세 낮추고 열어!'); } } });
   }
   // 할 일: [글, 끝났는지, 덧붙임, 머리글인지]
   D.entryTodo = (Z) => {
     const p = Z.me, at0 = Math.abs(p.f - Z.ff), l = [];
-    if (Z.leave && !Z.done || Z.leave && p.mask) l.push([Z.spare ? '1층 정문에서 공기통 바꾸기' : '1층 정문으로 나가기', false, '1분 안에']);
-    if (!Z.done) l.push(['불 끄기', false, '', true], ['1층에서 면체 쓰고 진입하기', p.mask], [`${Z.name}으로 ${Z.ff > 1 ? '올라가기' : Z.ff < 1 ? '내려가기' : '들어가기'}`.replace('1층으로 들어가기', '1층 안쪽으로 들어가기'), at0 === 0 || !!Z.found, `지금 ${NAME[p.f]}`], ['호스에 물 채우기', Z.wet, Z.fill && !Z.wet ? '물 오는 중' : ''], ['불난 곳 찾기', !!Z.found], ['불길 잡기', !!Z.out, Z.found && !Z.out ? Z.hands === 'free' ? '관창 다시 잡아야 한다' : `타는 넓이 ${Math.round((Z.fires || 0) * D.CELL * D.CELL)}㎡` : ''], ['남은 불씨 적시기', !!Z.done, Z.out && !Z.done ? `남은 자리 ${Z.hotLeft}곳` : '']);
-    l.push(['사람 구하기', false, '', true], [held(Z).length ? p.load && !p.load.aide ? '같이 들 대원 기다리며 끌기' : '1층 구급대에 넘기기' : '못 나온 사람 찾기', !Z.left, `안 나온 사람 ${Z.left}명`]); // 제보는 몇 층인지만 알려 준다. 어두워서 방 이름은 들어도 쓸 데가 없다
+    if (Z.leave && !Z.done || Z.leave && p.mask) l.push([Z.spare ? '정문 밖에서 공기통 바꾸기' : '정문 밖으로 나가기', false, p.air <= secs(60) ? '1분 안에' : '2분 안에']);
+    // 화점층보다 아래에서 준비할 때는 수관과 물이 먼저고, 그다음에 들어간다
+    const q0 = Z.coil || stage(Z), low = q0.f !== Z.ff || !!q0.yard || Z.ff === 1, go = [`${Z.name}으로 ${Z.ff > 1 ? '올라가기' : Z.ff < 1 ? '내려가기' : '들어가기'}`.replace('1층으로 들어가기', '1층 안쪽으로 들어가기'), (Z.ff === 1 ? !!Z.inside : at0 === 0) || !!Z.found, `지금 ${NAME[p.f]}`], prep = [['여유 수관 확보하기', !!Z.coil, stageName(q0)], ['호스에 물 채우기', Z.wet, Z.fill && !Z.wet ? '물 오는 중' : '']];
+    if (!Z.done) l.push(['불 끄기', false, '', true], ...(Z.planSeen || !Z.inside ? [['지휘소에서 건물 도면 보기', !!Z.planSeen]] : []), ['정문 앞에서 면체 쓰고 진입하기', p.mask], ...(low ? [...prep, go] : [go, ...prep]), ['불난 곳 찾기', !!Z.found], ['불길 잡기', !!Z.out, Z.found && !Z.out ? Z.hands === 'free' ? '관창 다시 잡아야 한다' : `타는 넓이 ${Math.round((Z.fires || 0) * D.CELL * D.CELL)}㎡` : ''], ['남은 불씨 적시기', !!Z.done, Z.out && !Z.done ? `남은 자리 ${Z.hotLeft}곳` : '']);
+    l.push(['사람 구하기', false, '', true], [held(Z).length ? p.load && !p.load.aide ? '같이 들 대원 기다리며 끌기' : '정문 밖 구급대에 넘기기' : '못 나온 사람 찾기', !Z.left, `안 나온 사람 ${Z.left}명`]); // 제보는 몇 층인지만 알려 준다. 어두워서 방 이름은 들어도 쓸 데가 없다
     [...new Set(Z.tips.filter((q) => q.told).map((q) => q.f))].forEach((f) => { const on = Z.tips.filter((q) => q.told && q.f === f && needs(q.n)), cut = on.filter((q) => q.cut).length; l.push([`${NAME[f]}에 사람 있다는 말`, !on.length, on.length > 1 ? cut === on.length ? `${cut}명 연락 끊김` : `${on.length}명${cut ? `, ${cut}명 연락 끊김` : ''}` : cut ? '연락 끊김' : '']); }); const nx = Z.squads.find((q) => !q.here); if (nx) { const s = Math.max(0, Math.ceil(nx.at - Z.t)); l.push([`${nx.job} 도착까지`, false, `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`]); } return l;
   };
-  D.stillIn = left; D.needsHelp = needs; D.roomKey = key;
+  // 앞마당에서 도면을 처음 봤을 때 (상황판이든 단말기든)
+  D.sawPlan = (Z) => { if (Z.planSeen || !out(Z.me)) return; Z.planSeen = Z.t; if (!Z.me.mask) say(Z, '팀장', '계단 위치랑 건물 구조 눈에 익혀 둬!'); };
+  D.pulled = pulled; D.slackLeft = (Z) => D.clamp(1 - (((Z.coil.l || Z.trail).length - 1) * 0.2 - Z.coil.at) / Z.coil.n, 0, 1); D.stillIn = left; D.needsHelp = needs; D.roomKey = key;
 })(globalThis.D = globalThis.D || {});

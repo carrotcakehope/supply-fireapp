@@ -11,7 +11,7 @@
   D.HOUSES = {
     // 시장 상가: 넓은 가게와 창고가 문 여러 개로 이어지고, 천과 상자가 많아 불이 빨리 번진다
     market: {
-      fast: 1.15, lost: 260, people: [[1, ['생선 가게', '쌀가게', '반찬 가게', '청과 창고', '분식집'], 4, 6, 1], [2, ['봉제 공방', '원단 창고', '식당가', '상인회 사무실'], 4, 6, 1], [2, ['상인 휴게실'], 1, 2, 0], [3, 'bed', 8, 10, 0], [3, ['휴게실', '공용 주방'], 1, 2, 1]],
+      fast: 1.15, lost: 260, wide: 38, people: [[1, ['생선 가게', '쌀가게', '반찬 가게', '청과 창고', '분식집'], 4, 6, 1], [2, ['봉제 공방', '원단 창고', '식당가', '상인회 사무실'], 4, 6, 1], [2, ['상인 휴게실'], 1, 2, 0], [3, 'bed', 8, 10, 0], [3, ['휴게실', '공용 주방'], 1, 2, 1]],
       floors: {
         1: {
           halls: [[6, 5, 34, 2], [1, 13, 39, 2], [18, 15, 10, 12], [12, 7, 2, 6], [28, 7, 2, 6], [38, 7, 2, 16], [28, 21, 10, 2]], exits: OUT,
@@ -128,7 +128,7 @@
         const turn = y === r.y ? 0 : x + w === r.x + r.w && h >= w ? 1 : y + h === r.y + r.h ? 2 : x === r.x ? 3 : 0; F.items.push({ kind, x, y, w, h, room: r.id, v: rnd.int(1000), turn: kind === 'bed' && h > w ? (y + h === r.y + r.h && y !== r.y ? 2 : 0) : turn, food: r.type === 'food', book: r.type === 'class' || r.type === 'office', bed: r.type === 'bed' || /이불|포목|원단|옷/.test(r.name) }); return true; };
       F.rooms.forEach((r) => (DRESS[r.type] || []).forEach(([kind, w, h, n, wall]) => { let left = typeof n === 'string' ? Math.max(1, Math.round(r.w * r.h / +n.slice(1))) : n; for (let tries = 0; left > 0 && tries < 60; tries++) { const turn = w !== h && rnd() < 0.5, a = turn ? h : w, b = turn ? w : h; let x = r.x + rnd.int(Math.max(1, r.w - a + 1)), y = r.y + rnd.int(Math.max(1, r.h - b + 1)); if (wall) { const s = rnd.int(4); if (s === 0) y = r.y; else if (s === 1) y = r.y + r.h - b; else if (s === 2) x = r.x; else x = r.x + r.w - a; } if (put(r, kind, a, b, x, y)) left--; } }));
     }
-    const home = { f: 1, x: 22.5, y: 24.5, bed: { x: 22, y: 24 }, name: '1층 입구' }; return { floors, receiver: { f: 1, x: 11, y: 22 }, homes: { evac: home, owner: home } };
+    const home = { f: 1, x: 22.5, y: 24.5, bed: { x: 22, y: 24 }, name: '1층 입구' }; return G.addYard({ floors, receiver: { f: 1, x: 11, y: 22 }, homes: { evac: home, owner: home } });
   }
   // 경종 규칙의 newGame이 만드는 것과 같은 모양의 판을, 위반 없이 만든다
   D.newHouse = function (seed, id) {

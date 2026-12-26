@@ -1,5 +1,5 @@
 // 도착지 셋의 운전 진행. 원래 규칙(game.js)을 바탕으로 도착지마다 다른 길 안내, 언덕, 시장 사람을 더했다
-// D.newGame(seed)처럼 도착지를 안 적으면 예전 규칙 그대로 돈다(2D 운전)
+// D.newGame(seed)처럼 도착지를 안 적으면 예전 규칙 그대로 돈다(예전 시험용)
 (function (D) {
   'use strict';
   const T = D.TRUCK, K = D.K, A = D.ALLEY, new0 = D.newGame, step0 = D.step, half = T.width / 2;
@@ -9,14 +9,19 @@
     const P = D.place(id); let s = line0(text, f === P.top ? 5 : f === 5 ? 4 : f); if (P.id === 'villa') return line0(text, f); s = s.replace(/중앙로 12,? 한빛빌딩/g, (q) => P.addr + (q.includes(',') ? ', ' : ' ') + P.name).replace(/중앙로 12/g, P.addr); return f === P.top ? s.replace(/5층/g, globalThis.G.FLOOR_NAME[f]) : s;
   };
   const RADIO = [
-    [0.8, '중앙로 12 한빛빌딩, 3층 화재. 3층에 사람이 남아 있다는 신고.'], [40, '신고자가 3층 창문으로 연기가 나온다고 합니다.'], [80, '3층 창밖으로 불길이 보인다는 신고가 이어집니다.'],
-    [122, '불이 4층으로 번지고 있습니다. 도착 예정 시간 보고 바랍니다.'], [165, '4층까지 불길. 위층에서 구조 요청이 들어옵니다.'],
+    [0.8, '중앙로 12 한빛빌딩, 3층 화재. 3층에 사람이 남아 있다는 신고.'], [40, '신고자가 3층 창문으로 연기가 나온다고 합니다.'], [125, '3층 창밖으로 불길이 보인다는 신고가 이어집니다.'],
+    [155, '불이 4층으로 번지고 있습니다. 도착 예정 시간 보고 바랍니다.'], [185, '4층까지 불길. 위층에서 구조 요청이 들어옵니다.'],
   ];
   const NAME = { house: '건물', target: '건물', station: '차고', parked: '세워 둔 차', pole: '전봇대', lamp: '가로등', tree: '가로수', sign: '표지판', stall: '좌판' };
+  // 도착 시간: 2분 안이면 불길이 없고, 3분까지 커져서 완전히 번지고, 5분이면 끝난다. 부딪히면 시간이 더해진다(초)
+  D.LIMIT = 300; D.AWAY = 30; /* 시계는 지령부터 잰다. 운전부터 시작하면 차고에서 30초를 쓴 것으로 친다(운전 1분 30초면 딱 2분) */ const COST = [0, 10, 20, 30];
+  D.spent = (G) => G.time + (G.extra || 0) + Math.max(0, G.pre || 0);
+  D.fireSize = (t) => D.clamp((t - 120) / 60, 0, 1);
+  D.fireWord = (t, n) => (t <= 120 ? `${n}에서 연기만 조금 나온다. 불은 거의 번지지 않았다.` : t < 180 ? `${n} 창밖으로 불길이 나오고 있다. 불이 커지는 중이다.` : `${n}이 완전히 불길에 휩싸였다.`);
   const say = (G, who, text, voice) => G.ev.push({ n: 'say', who, text, voice });
 
   D.newGame = function (seed, id) {
-    if (!id) return new0(seed); const city = D.makeTown(id), F = D.makeTraffic(city, seed), R = D.rng(seed + 909), G = { seed, place: city.place.id, city, F, truck: null, time: 0, state: 'drive', hits: [], thumps: 0, park: null, ev: [], moved: false, radio: 0, talk: { gap: -9 }, touch: 0, off: 0, gaps: [9, 9], warn: [0, 0, 0], slope: 0, roll: 0 };
+    if (!id) return new0(seed); const city = D.makeTown(id), F = D.makeTraffic(city, seed), R = D.rng(seed + 909), G = { seed, place: city.place.id, city, F, truck: null, time: 0, state: 'drive', hits: [], thumps: 0, park: null, ev: [], moved: false, radio: 0, talk: { gap: -9 }, touch: 0, off: 0, gaps: [9, 9], warn: [0, 0, 0], slope: 0, roll: 0, pre: D.AWAY };
     G.folk = (city.folk || []).map((p, i) => ({ id: 'm' + i, x: p.x, y: p.y, a: 0, step: R() * 9, look: (R() * 1e6) | 0, moving: false, p, i: 0, hear: 0, cart: !!p.cart, state: 'work', pause: R() * 3 }));
     for (let i = 0; i < 700; i++) D.stepTraffic(F, G, 0.1); G.truck = D.makeTruck(city.start); return G;
   };
@@ -24,10 +29,11 @@
   D.step = function (G, inp, dt) {
     if (!G.place) { step0(G, inp, dt); return; } if (G.state !== 'drive') return; const t = G.truck, C = G.city; G.time += dt; if (inp.siren) { t.siren = !t.siren; G.ev.push({ n: 'siren' }); } G.honk = inp.horn ? 1.2 : Math.max(0, (G.honk || 0) - dt);
     climb(G, inp, dt); D.driveTruck(t, inp, dt); if (Math.abs(t.v) > 0.3) G.moved = true; hump(G, dt); give(G); D.stepTraffic(G.F, G, dt); folk(G, dt); bump(G); if (G.state !== 'drive') return;
-    while (G.radio < RADIO.length && G.time + (G.pre || 0) >= RADIO[G.radio][0]) say(G, '상황실', RADIO[G.radio++][1], 'radio');
+    while (G.radio < RADIO.length && D.spent(G) >= RADIO[G.radio][0] && (!G.radio || G.time > 14)) say(G, '상황실', RADIO[G.radio++][1], 'radio');
     guide(G, dt); const [mx, my] = D.truckMid(t), Y = G.place === 'market' ? D.MARKET.yard : G.place === 'gosi' ? D.HILL.yard : A.yard; G.touch = Math.max(0, G.touch - dt);
     if (mx > Y[0] - 0.5 && mx < Y[2] && my > Y[1] - (G.place === 'villa' ? 3 : 0) && my < Y[3] - (G.place === 'market' ? 7 : 0)) park(G, dt); else G.park = null; if (G.state !== 'drive') return;
-    if (mx < K.x0 + 60 || mx > K.x1 - 60 || Math.abs(my) > K.cy - 30) { G.state = 'fail'; G.why = '출동 구역을 벗어났다'; G.ev.push({ n: 'end' }); }
+    if (mx < K.x0 + 60 || mx > K.x1 - 60 || Math.abs(my) > K.cy - 30) { G.state = 'fail'; G.why = '출동 구역을 벗어났다'; G.ev.push({ n: 'end' }); return; }
+    if (D.spent(G) >= D.LIMIT) { G.state = 'fail'; G.why = '5분이 지나도록 도착하지 못했다'; G.ev.push({ n: 'end' }); }
   };
 
   // ---- 언덕: 앞뒤 바퀴 높이 차이만큼 뒤로 당긴다. 페달에서 발을 떼면 밀리고, 브레이크를 밟고 있으면 서 있다
@@ -79,8 +85,10 @@
     const t = G.truck, near = G.city.around(D.bounds(D.truckBox(t)), 0.1);
     const note = (o, what, person) => {
       if (!o) return; const speed = o.hit * 3.6, grade = person || speed > 24 ? 3 : speed > 8 ? 2 : 1; if (grade === 1 && G.touch > 0) { G.touch = 0.8; G.scrape = 1; return; } G.touch = 0.8; G.scrape = 1; if (grade === 1 && Math.abs(t.v) < 0.08 && o.hit < 0.05) return;
-      G.hits.push({ t: G.time, what, grade, speed }); G.ev.push({ n: 'hit', grade, what, side: o.side }); if (grade === 2) { t.stun = 2.5; t.v *= 0.2; say(G, '조수석', `${what}에 부딪쳤습니다. 잠깐, 확인할게요.`, 'mate'); }
-      if (grade === 3) { t.v = 0; G.state = 'fail'; G.why = person ? '사람을 치었다' : `${what}에 크게 부딪혀 더 달릴 수 없다`; G.ev.push({ n: 'end' }); }
+      if (!person && G.time < (G.safe || 0)) return; G.safe = G.time + 2.5; // 한 번 부딪힌 자리에서 거듭 세지 않는다
+      const add = person ? 0 : COST[grade === 3 && what !== '건물' && what !== '차고' ? 2 : grade]; G.extra = (G.extra || 0) + add; if (add) { G.plus = add; G.plusAt = G.time; }
+      G.hits.push({ t: G.time, what, grade, speed, add }); G.ev.push({ n: 'hit', grade, what, side: o.side }); if (grade >= 2 && !person) { t.stun = 2.5; t.v *= grade === 3 ? 0 : 0.2; say(G, '조수석', `${what}에 부딪쳤습니다. 잠깐, 확인할게요.`, 'mate'); }
+      if (person) { t.v = 0; G.state = 'fail'; G.why = '사람을 치었다'; G.ev.push({ n: 'end' }); }
     };
     G.scrape = 0; for (let i = 0; i < 3; i++) near.forEach((s) => { const o = D.pushTruck(t, s.poly); if (o) note(o, NAME[s.kind] || '벽'); });
     for (const c of G.F.cars) { if (Math.abs(c.x - t.x) + Math.abs(c.y - t.y) > 22) continue; const o = D.pushTruck(t, D.carBox(c), c.v * Math.cos(c.a), c.v * Math.sin(c.a)); if (o) { note(o, '다른 차'); const k = (t.x - c.x) * -Math.sin(c.a) + (t.y - c.y) * Math.cos(c.a) > 0 ? -1 : 1; if (o.hit > 0.6) { c.crash = 3; c.hurt = true; c.away = k; } else { c.v *= 0.5; c.nudge = 1.5; c.away = k; } } }
