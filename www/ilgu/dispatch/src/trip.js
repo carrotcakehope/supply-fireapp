@@ -1,0 +1,108 @@
+// 도착지 셋의 운전 진행. 원래 규칙(game.js)을 바탕으로 도착지마다 다른 길 안내, 언덕, 시장 사람을 더했다
+// D.newGame(seed)처럼 도착지를 안 적으면 예전 규칙 그대로 돈다(2D 운전)
+(function (D) {
+  'use strict';
+  const T = D.TRUCK, K = D.K, A = D.ALLEY, new0 = D.newGame, step0 = D.step, half = T.width / 2;
+
+  // 대사 속 주소와 층을 도착지에 맞게 바꾼다. 원래 대사는 talk.js
+  const line0 = D.line; D.line = function (text, f, id) {
+    const P = D.place(id); let s = line0(text, f === P.top ? 5 : f === 5 ? 4 : f); if (P.id === 'villa') return line0(text, f); s = s.replace(/중앙로 12,? 한빛빌딩/g, (q) => P.addr + (q.includes(',') ? ', ' : ' ') + P.name).replace(/중앙로 12/g, P.addr); return f === P.top ? s.replace(/5층/g, globalThis.G.FLOOR_NAME[f]) : s;
+  };
+  const RADIO = [
+    [0.8, '중앙로 12 한빛빌딩, 3층 화재. 3층에 사람이 남아 있다는 신고.'], [40, '신고자가 3층 창문으로 연기가 나온다고 합니다.'], [80, '3층 창밖으로 불길이 보인다는 신고가 이어집니다.'],
+    [122, '불이 4층으로 번지고 있습니다. 도착 예정 시간 보고 바랍니다.'], [165, '4층까지 불길. 위층에서 구조 요청이 들어옵니다.'],
+  ];
+  const NAME = { house: '건물', target: '건물', station: '차고', parked: '세워 둔 차', pole: '전봇대', lamp: '가로등', tree: '가로수', sign: '표지판', stall: '좌판' };
+  const say = (G, who, text, voice) => G.ev.push({ n: 'say', who, text, voice });
+
+  D.newGame = function (seed, id) {
+    if (!id) return new0(seed); const city = D.makeTown(id), F = D.makeTraffic(city, seed), R = D.rng(seed + 909), G = { seed, place: city.place.id, city, F, truck: null, time: 0, state: 'drive', hits: [], thumps: 0, park: null, ev: [], moved: false, radio: 0, talk: { gap: -9 }, touch: 0, off: 0, gaps: [9, 9], warn: [0, 0, 0], slope: 0, roll: 0 };
+    G.folk = (city.folk || []).map((p, i) => ({ id: 'm' + i, x: p.x, y: p.y, a: 0, step: R() * 9, look: (R() * 1e6) | 0, moving: false, p, i: 0, hear: 0, cart: !!p.cart, state: 'work', pause: R() * 3 }));
+    for (let i = 0; i < 700; i++) D.stepTraffic(F, G, 0.1); G.truck = D.makeTruck(city.start); return G;
+  };
+
+  D.step = function (G, inp, dt) {
+    if (!G.place) { step0(G, inp, dt); return; } if (G.state !== 'drive') return; const t = G.truck, C = G.city; G.time += dt; if (inp.siren) { t.siren = !t.siren; G.ev.push({ n: 'siren' }); } G.honk = inp.horn ? 1.2 : Math.max(0, (G.honk || 0) - dt);
+    climb(G, inp, dt); D.driveTruck(t, inp, dt); if (Math.abs(t.v) > 0.3) G.moved = true; hump(G, dt); give(G); D.stepTraffic(G.F, G, dt); folk(G, dt); bump(G); if (G.state !== 'drive') return;
+    while (G.radio < RADIO.length && G.time + (G.pre || 0) >= RADIO[G.radio][0]) say(G, '상황실', RADIO[G.radio++][1], 'radio');
+    guide(G, dt); const [mx, my] = D.truckMid(t), Y = G.place === 'market' ? D.MARKET.yard : G.place === 'gosi' ? D.HILL.yard : A.yard; G.touch = Math.max(0, G.touch - dt);
+    if (mx > Y[0] - 0.5 && mx < Y[2] && my > Y[1] - (G.place === 'villa' ? 3 : 0) && my < Y[3] - (G.place === 'market' ? 7 : 0)) park(G, dt); else G.park = null; if (G.state !== 'drive') return;
+    if (mx < K.x0 + 60 || mx > K.x1 - 60 || Math.abs(my) > K.cy - 30) { G.state = 'fail'; G.why = '출동 구역을 벗어났다'; G.ev.push({ n: 'end' }); }
+  };
+
+  // ---- 언덕: 앞뒤 바퀴 높이 차이만큼 뒤로 당긴다. 페달에서 발을 떼면 밀리고, 브레이크를 밟고 있으면 서 있다
+  function climb(G, inp, dt) {
+    const t = G.truck, c = Math.cos(t.a), s = Math.sin(t.a), g = (D.hill(t.x + c * T.base, t.y + s * T.base) - D.hill(t.x, t.y)) / T.base; G.slope = g; if (!g) { G.foot = false; return; }
+    if (inp.brake > 0) { if (Math.abs(t.v) > 0.05) G.foot = true; if (G.foot && !t.rev) t.hold = 0; } else G.foot = false; /* 멈춘 뒤 S를 떼었다 다시 눌러야 후진한다 */
+    const hold = t.brake > 0.05 && !t.rev || t.rev && t.gas < 0.05 && inp.gas > 0; if (!(hold && Math.abs(t.v) < 0.12)) t.v -= 9.8 * g * dt; else t.v = 0;
+    if (G.time > 0 && !G.hillTold && g > 0.03) { G.hillTold = true; say(G, '조수석', '언덕이에요. 멈출 때는 브레이크 꾹 밟아요. 떼면 뒤로 밀려요.', 'mate'); }
+    G.roll = !t.rev && t.v * Math.sign(g) < -0.25 ? G.roll + dt : 0; if (G.roll > 0.35 && G.time > (G.rollAt || 0)) { G.rollAt = G.time + 7; say(G, '조수석', '밀려요! 브레이크!', 'mate'); }
+  }
+
+  function hump(G, dt) {
+    const t = G.truck, c = Math.cos(t.a), s = Math.sin(t.a), v = Math.abs(t.v) * 3.6;
+    for (const k of D.rideTruck(t, dt)) { const u = k === 'f' ? T.base : 0, b = D.bumpAt(t.x + c * u, t.y + s * u); if (!b || v < 1) continue; const hard = D.clamp((v - b.soft) / (b.soft * 0.9), 0, 1); t.v *= 1 - 0.1 * hard; G.ev.push({ n: 'bump', hard, v }); if (k === 'f' && hard > 0.3) { G.thumps++; if (G.time > (G.thumpAt || 0)) { G.thumpAt = G.time + 6; say(G, '조수석', '방지턱! 너무 빨라요, 천천히!', 'mate'); } } }
+    for (const b of D.BUMPS) { const d = (b.x - t.x) * c + (b.y - t.y) * s - T.base, side = Math.abs(-(b.x - t.x) * s + (b.y - t.y) * c); if (b === G.humpTold || d < 4 || side > b.half || Math.abs(Math.sin(b.a - t.a)) > 0.4) continue; const need = Math.max(0, (v * v - b.soft * b.soft) / 12.96 / 2 / 2.4); if (v > b.soft + 3 && d < need + t.v * 1.8 + 4) { G.humpTold = b; say(G, '조수석', '앞에 방지턱! 속도 줄이세요.', 'mate'); } }
+  }
+
+  // ---- 좌회전할 때 맞은편 차: 사이렌을 들은 차부터 멈춰서 길을 내준다. 못 듣는 차는 그냥 지나간다. 꺾어 들어갈 입구에 선 차는 앞으로 뺀다
+  function give(G) {
+    const C = G.city, t = G.truck, L = C.left; if (C.clear) for (const c of G.F.cars) if (c.yield && C.clear(c)) c.held = 6; if (!L) return;
+    const loud = t.siren || t.spin > 0.55, blast = t.spin > 0.55, on = loud && Math.abs(t.y) < 11 && t.x > L.x - 48 && t.x < L.x + 5;
+    for (const c of G.F.cars) { if (c.lane.id[0] !== 'W') continue; if (c.top0 === undefined) c.top0 = c.top; const d = c.x - c.len / 2 - L.stop; if (!on || d < 0 || d > 75 || (c.deaf && !blast)) { c.top = c.top0; c.lh = 0; continue; } c.lh = (c.lh || 0) + 1 / 60; c.top = c.lh > c.react * 0.7 ? Math.min(c.top0, Math.sqrt(5 * d)) : c.top0; if (d < 1.2) c.top = 0; }
+  }
+
+  // ---- 시장 사람: 왔다 갔다 하며 짐을 나른다. 사이렌이나 경적을 들으면 좌판 사이로 비켜선다. 못 들은 사람은 경적이나 엔진사이렌으로 부른다
+  function folk(G, dt) {
+    const t = G.truck, C = G.city, [tx, ty] = D.truckMid(t), c = Math.cos(t.a), s = Math.sin(t.a), nose = T.base + T.front, blast = t.spin > 0.5; let block = null;
+    for (const p of G.folk) {
+      const d = Math.hypot(p.x - tx, p.y - ty), ahead = (p.x - t.x) * c + (p.y - t.y) * s - nose, lat = -(p.x - t.x) * s + (p.y - t.y) * c, wide = p.cart ? 0.75 : 0.3; let v = 0, go = null;
+      const hears = d < 34 && ((t.siren && !p.p.deaf) || blast || G.honk > 0 && d < 24 || p.p.deaf && d < 7.5); if (hears) p.hear += dt * (blast || G.honk > 0 ? 2.5 : 1); else if (d > 40) p.hear = 0; if (G.honk > 0 && d < 24) p.hear += dt;
+      if (p.state === 'work' && p.hear > p.p.react) { p.state = 'aside'; let best = null, bd = 1e9; for (const q of C.side) { const e = Math.abs(q[0] - p.x) + Math.abs(q[1] - p.y) * 0.8 + (G.folk.some((o) => o !== p && o.spot === q) ? 50 : 0) + (ahead > 0 && ahead < 14 && q[0] < p.x - 1 ? 6 : 0); if (e < bd) { bd = e; best = q; } } p.spot = best; }
+      if (p.state === 'aside') { const q = p.spot, far = Math.abs(q[0] - p.x) > 0.25; go = far ? [q[0], p.y] : q; v = p.cart ? 1.25 : 2; if (d > 14 && ahead < -14) { p.state = 'work'; p.hear = 0; p.spot = null; } }
+      else { const q = p.p.to[p.i]; if (p.pause > 0) p.pause -= dt; else { go = q; v = p.p.v; } if (Math.hypot(q[0] - p.x, q[1] - p.y) < 0.2) { p.i = 1 - p.i; p.pause = 1.5 + (p.look % 7) * 0.5; } }
+      if (go) { const ex = go[0] - p.x, ey = go[1] - p.y, l = Math.hypot(ex, ey); if (l > 0.12) { const w = Math.atan2(ey, ex); p.a = D.angle(p.a + D.angle(w - p.a) * Math.min(1, dt * 7)); const m = Math.min(l, v * dt); p.x += ex / l * m; p.y += ey / l * m; p.moving = true; p.run = v > 1.7; p.step += m; } else { p.moving = false; if (p.state === 'aside') p.a = D.angle(p.a + D.angle(Math.atan2(ty - p.y, tx - p.x) - p.a) * Math.min(1, dt * 4)); } } else p.moving = false;
+      if (ahead > -1 && ahead < 15 && Math.abs(lat) < half + wide + 0.15 && p.state === 'work') block = p;
+    }
+    G.block = block ? (G.block || 0) + dt : 0; if (G.block > 1.8 && G.time > (G.callAt || 0)) { G.callAt = G.time + 9; say(G, '조수석', '앞에 사람! 못 들었어요. 경적 울려요!', 'mate'); }
+  }
+
+  function park(G, dt) {
+    const t = G.truck, P = D.PARK, b = D.bounds(D.truckBox(t)), pad = 0.12, c = Math.cos(t.a), s = Math.sin(t.a), x = b[0] < P[0] - pad ? P[0] - b[0] : b[2] > P[2] + pad ? P[2] - b[2] : 0, y = b[1] < P[1] - pad ? P[1] - b[1] : b[3] > P[3] + pad ? P[3] - b[3] : 0;
+    const ahead = x * c + y * s, right = -x * s + y * c, q = G.park || { still: 0, told: -9 }; G.park = Object.assign(q, { ahead, right, ok: !x && !y }); const slow = Math.abs(t.v) < 0.3; q.still = slow ? q.still + dt : 0;
+    q.text = q.ok ? '좋아요, 여기 멈추세요' : Math.abs(right) > 0.12 ? `${right > 0 ? '오른쪽' : '왼쪽'}으로 ${Math.max(0.1, Math.abs(right)).toFixed(1)}m` : `${ahead > 0 ? '앞으로' : '뒤로'} ${Math.max(0.1, Math.abs(ahead)).toFixed(1)}m`;
+    if (q.ok && slow) { G.state = 'done'; G.ev.push({ n: 'end' }); return; }
+    if (q.still > 0.9 && G.time - q.told > 6) { q.told = G.time; say(G, '조수석', Math.abs(right) > 0.12 ? `노란 칸 밖이에요. ${right > 0 ? '오른쪽' : '왼쪽'}으로 조금 더.` : ahead > 0 ? '노란 칸까지 조금 더 앞으로!' : '너무 나갔어요. 조금 뒤로!', 'mate'); }
+  }
+
+  function bump(G) {
+    const t = G.truck, near = G.city.around(D.bounds(D.truckBox(t)), 0.1);
+    const note = (o, what, person) => {
+      if (!o) return; const speed = o.hit * 3.6, grade = person || speed > 24 ? 3 : speed > 8 ? 2 : 1; if (grade === 1 && G.touch > 0) { G.touch = 0.8; G.scrape = 1; return; } G.touch = 0.8; G.scrape = 1; if (grade === 1 && Math.abs(t.v) < 0.08 && o.hit < 0.05) return;
+      G.hits.push({ t: G.time, what, grade, speed }); G.ev.push({ n: 'hit', grade, what, side: o.side }); if (grade === 2) { t.stun = 2.5; t.v *= 0.2; say(G, '조수석', `${what}에 부딪쳤습니다. 잠깐, 확인할게요.`, 'mate'); }
+      if (grade === 3) { t.v = 0; G.state = 'fail'; G.why = person ? '사람을 치었다' : `${what}에 크게 부딪혀 더 달릴 수 없다`; G.ev.push({ n: 'end' }); }
+    };
+    G.scrape = 0; for (let i = 0; i < 3; i++) near.forEach((s) => { const o = D.pushTruck(t, s.poly); if (o) note(o, NAME[s.kind] || '벽'); });
+    for (const c of G.F.cars) { if (Math.abs(c.x - t.x) + Math.abs(c.y - t.y) > 22) continue; const o = D.pushTruck(t, D.carBox(c), c.v * Math.cos(c.a), c.v * Math.sin(c.a)); if (o) { note(o, '다른 차'); const k = (t.x - c.x) * -Math.sin(c.a) + (t.y - c.y) * Math.cos(c.a) > 0 ? -1 : 1; if (o.hit > 0.6) { c.crash = 3; c.hurt = true; c.away = k; } else { c.v *= 0.5; c.nudge = 1.5; c.away = k; } } }
+    const box = D.truckBox(t); for (const p of G.F.peds.concat(G.city.people, G.folk)) { if (Math.abs(p.x - t.x) + Math.abs(p.y - t.y) > 14) continue; const o = D.overlap(box, D.box(p.x, p.y, 0, 0.22, 0.22, 0.22)); if (o && Math.abs(t.v) > 0.7) { note({ hit: Math.abs(t.v), side: 1 }, '사람', true); return; } if (o && p.p) { p.x -= o.nx * o.depth; p.y -= o.ny * o.depth; p.hear = 9; } if (p.cart) { const q = D.pushTruck(t, D.box(p.x + Math.cos(p.a) * -1.1, p.y + Math.sin(p.a) * -1.1, p.a, 0.65, 0.65, 0.4)); if (q) note(q, '손수레'); } }
+  }
+
+  // ---- 내비와 조수석. 안내 말은 도착지의 turns에 적혀 있다
+  function guide(G, dt) {
+    const t = G.truck, C = G.city, fx = t.x + Math.cos(t.a) * T.base, fy = t.y + Math.sin(t.a) * T.base, n = C.route.near(fx, fy), alley = G.place === 'villa' ? fy > 13 && fx > 690 : C.narrow(fx, fy);
+    G.along = n.s; G.left = C.route.len - n.s; G.alley = alley; let i = C.turns.findIndex((q) => q.s > n.s - 1); if (i < 0) i = C.turns.length - 1; G.nextTurn = C.turns[i]; G.toTurn = Math.max(0, G.nextTurn.s - n.s);
+    G.off = n.d > 12 ? G.off + dt : 0; G.lost = G.off > 1; if (G.lost && !G.wasLost) say(G, '내비', '경로를 벗어났습니다. 되돌아가세요.', 'navi'); G.wasLost = G.lost;
+    const key = i * 10, q = G.nextTurn, d = G.toTurn, tell = (k, text) => { if (G.told === k) return; G.told = k; say(G, '내비', text, 'navi'); };
+    if (!G.lost && q.turn && Math.abs(t.v) > 0.5) {
+      if (G.place === 'villa') { if (i === 2 && d < 300 && d > 200) tell(key + 1, `${Math.round(d / 50) * 50}미터 앞, 우회전입니다.`); else if (i === 2 && d < 75) tell(key + 2, '잠시 후 우회전, 좁은 골목입니다.'); else if (i > 2 && i < 5 && d < 24) tell(key + 2, `골목 끝에서 ${q.text}입니다.`); else if (i === 5 && d < 34) tell(key + 2, '목적지 부근입니다.'); }
+      else if (q.far && d < 300 && d > 200) tell(key + 1, `${Math.round(d / 50) * 50}미터 앞, ${q.far}`); else if (q.near && d < (q.in || 90)) tell(key + 2, q.near);
+    }
+    if (q.cross || G.place === 'villa' && i === 1) if (d < 110 && d > 40 && t.v > 6 && !G.crossTold) { G.crossTold = true; say(G, '조수석', D.signal(G.F.clock, 'main') === 'g' ? '앞에 사거리. 초록불입니다.' : '앞에 사거리, 빨간불! 속도 줄이고 좌우 보세요.', 'mate'); }
+    const b = D.bounds(D.truckBox(t)), polys = [...C.around(b, 1.6)].map((s) => s.poly); if (!alley) G.F.cars.forEach((c) => { if (Math.abs(c.x - t.x) + Math.abs(c.y - t.y) < 14) polys.push(D.carBox(c)); }); G.gaps = [D.sideGap(t, -1, polys, 1.6), D.sideGap(t, 1, polys, 1.6)];
+    const ca = Math.cos(t.a), sa = Math.sin(t.a), nose = T.base + T.front; let front = 4; for (const s of C.around([t.x - 12, t.y - 12, t.x + 12, t.y + 12], 0)) polys.push(s.poly); for (const k of [-1.2, -0.6, 0, 0.6, 1.2]) for (const P of polys) front = D.ray(t.x + ca * nose - sa * k, t.y + sa * nose + ca * k, ca, sa, P, front); G.front = front;
+    const lim = alley ? 0.6 : 0.9, level = (g, l) => D.clamp((l - g) / (l - 0.1), 0, 1); G.warn = [level(G.gaps[0], lim), level(G.gaps[1], lim), level(front, alley ? 1.4 : 1)];
+    const stuck = !alley && Math.abs(t.y) < 9 && !(t.spin > 0.4) && G.F.cars.some((c) => { const dx = (c.x - t.x) * ca + (c.y - t.y) * sa, dy = -(c.x - t.x) * sa + (c.y - t.y) * ca; return dx > 6 && dx < 24 && Math.abs(dy) < 2.2 && Math.cos(c.a - t.a) > 0.5 && c.v < 14; }); G.stuck = stuck ? (G.stuck || 0) + dt : 0;
+    if (G.stuck > 1.6 && G.time > (G.hintAt || 0)) { G.hintAt = G.time + 16; say(G, '조수석', '앞이 막혔어요. 엔진사이렌 울려요! 스페이스바!', 'mate'); }
+    if (Math.abs(t.v) > 0.2 && G.time - G.talk.gap > 5) { const [l, r] = G.gaps; if (Math.min(l, r) < 0.17) { G.talk.gap = G.time; say(G, '조수석', `${l < r ? '왼쪽' : '오른쪽'} 붙었어요!`, 'mate'); } }
+  }
+})(globalThis.D = globalThis.D || {});
