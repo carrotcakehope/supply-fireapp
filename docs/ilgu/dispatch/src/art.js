@@ -92,8 +92,8 @@
     }
     // 바깥 창
     for (let x = 2; x < W - 2; x++) [0, H - 1].forEach((y) => { const q = y ? y - 1 : 1; if (F.f && F.t[at(x, y)] === T.WALL && F.t[at(x, q)] === T.FLOOR && x % 4 < 2) { c.fillStyle = '#20303c'; c.fillRect(x * TS, y * TS + 12, TS, 14); c.fillStyle = '#6f8a96'; c.fillRect(x * TS, y * TS + 17, TS, 3); } });
-    // 승강기
-    { const X = 21 * TS, Y = TS; c.fillStyle = '#33373a'; c.fillRect(X, Y, TS * 4, TS * 3 + TS); box(c, X + 14, Y + 12, TS * 4 - 28, TS * 3 - 24, '#5a6063'); c.fillStyle = '#9aa1a3'; c.fillRect(22 * TS, 4 * TS + 26, TS * 2, 12); c.fillStyle = '#2a2d2f'; c.fillRect(23 * TS - 1, 4 * TS + 26, 2, 12); c.fillStyle = '#c3bcab'; c.fillRect(21 * TS, 4 * TS + 29, TS, 11); c.fillRect(24 * TS, 4 * TS + 29, TS, 11); c.fillStyle = '#d8d2be'; c.font = '700 12px "Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.fillText('승강기', 23 * TS, 2.7 * TS); }
+    // 승강기 (승강기가 있는 건물만)
+    if (F.t[at(21, 1)] === T.LIFT) { const X = 21 * TS, Y = TS; c.fillStyle = '#33373a'; c.fillRect(X, Y, TS * 4, TS * 3 + TS); box(c, X + 14, Y + 12, TS * 4 - 28, TS * 3 - 24, '#5a6063'); c.fillStyle = '#9aa1a3'; c.fillRect(22 * TS, 4 * TS + 26, TS * 2, 12); c.fillStyle = '#2a2d2f'; c.fillRect(23 * TS - 1, 4 * TS + 26, 2, 12); c.fillStyle = '#c3bcab'; c.fillRect(21 * TS, 4 * TS + 29, TS, 11); c.fillRect(24 * TS, 4 * TS + 29, TS, 11); c.fillStyle = '#d8d2be'; c.font = '700 12px "Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.fillText('승강기', 23 * TS, 2.7 * TS); }
     // 출구
     F.exits.forEach(([x, y]) => { c.fillStyle = '#7d99a5'; c.fillRect(x * TS, y * TS, TS, TS); c.fillStyle = 'rgba(255,255,255,.35)'; if (y === 27) c.fillRect(x * TS, y * TS + 8, TS, 5); else c.fillRect(x * TS + 27, y * TS, 5, TS); });
     // 방 이름 (문 위 명패)

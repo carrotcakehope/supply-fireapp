@@ -3,16 +3,18 @@
 (function (D) {
   'use strict';
   // 벨은 2.6초짜리(hear.js)라 1초 먼저 울리기 시작한다. 시계는 전처럼 0초부터 간다
-  // 벨이 멎으면 상황실이 "화재출동, 화재출동"부터 부른다. 그 말이 끝날 때(3.3초쯤) 지령서가 뽑히고, 이어서 주소가 나온다. 신고 전화와 팀장 말은 지령이 끝난 다음이다
+  // 벨이 멎으면 상황실이 "화재출동, 화재출동"부터 부른다. 그 말이 끝날 때(3.3초쯤) 지령서가 뽑히고, 이어서 주소가 나온다. 신고 전화는 지령이 끝난 다음이다
   // 원래 규칙(station.js)은 신고 전화가 먼저이고 지령이 10.6초라, 그쪽 말은 걸러 내고 여기 시간표로 다시 낸다
-  const CALL = D.CALLS = [[1.6, '상황실', '화재출동, 화재출동. 중앙로 12, 한빛빌딩 3층. 송현펌프, 구급차 출동.', 'radio'], [8.2, '팀장', '화재다! 뛰어!', 'mate'], [9.8, '신고자', '불났어요! 3층에서 연기가 막 나와요. 안에 사람이 있어요!', 'caller'], [15.5, '상황실', '다시 알립니다. 중앙로 12, 한빛빌딩 3층 화재. 구조대상자 있음.', 'radio']];
-  const mine = (e) => e.n === 'print' || e.n === 'alarm' || e.n === 'say' && (e.text === '출동 예고. 신고자 통화를 연결합니다.' || CALL.some((c) => c[2] === e.text));
+  const CALL = D.CALLS = [[1.6, '상황실', '화재출동, 화재출동. 중앙로 12, 한빛빌딩 3층. 송현펌프, 구급차 출동.', 'radio'], [9.8, '신고자', '불났어요! 3층에서 연기가 막 나와요. 안에 사람이 있어요!', 'caller'], [15.5, '상황실', '다시 알립니다. 중앙로 12, 한빛빌딩 3층 화재. 구조대상자 있음.', 'radio']];
+  // 지령서가 뜨면 뛰어가는 사람들이 한마디씩 한다. 소리 없이 말풍선으로만 뜨고 차례를 기다리지 않는다. [시간, 몇 번째 사람, 이름, 말(판마다 하나)]
+  const CHAT = D.CHAT = [[4.1, 0, '팀장', ['출동이다!']], [5.9, 1, '진압 3', ['한빛빌딩 3층입니다! 뛰어요!', '화재 출동입니다! 장비실로!']], [7.7, 2, '진압 2', ['방화복부터 입겠습니다!', '장갑이랑 랜턴 챙기겠습니다!']], [12.6, 1, '진압 3', ['공기호흡기 압력 확인했습니다!', '면체 챙겼습니다!']], [16.6, 2, '진압 2', ['안에 사람이 있답니다! 서두르시죠!', '3층 화재니까 수관 넉넉히 챙기겠습니다!']]];
+  const mine = (e) => e.n === 'print' || e.n === 'alarm' || e.n === 'say' && (e.text === '출동 예고. 신고자 통화를 연결합니다.' || e.text === '화재다! 뛰어!' || CALL.some((c) => c[2] === e.text));
   const OUT = D.SHEET = { bell: -1, print: 3.3, ready: 4, x: 4.32, y: 39.62 }, OLD = 11.8, step0 = D.stepStation, it = D.STATION.items.sheet;
   // 할 일. 출동 스위치는 팀장이 누르기도 해서 목록에 넣지 않는다
   D.stationTodo = (S) => { const h = S.has; return [['해야 할 일', false, '', true], ['지령서 챙기기', !!h.sheet, '챙기면 빨라짐'], ['방화복 하의, 방화신발 신기', !!h.pants], ['방화복 상의 입기', !!h.coat], ['헬멧 쓰기', !!h.helmet], ['운전석에 탑승하기', S.state !== 'walk']]; }; D.STATION.items.pants.name = '방화복 하의, 방화신발 신기'; D.STATION.items.door.name = '운전석에 탑승하기';
   D.sheetReady = (S) => S.t > OUT.ready;
   D.stepStation = function (S, inp, dt) {
-    const before = S.t; step0(S, inp, dt); S.ev = S.ev.filter((e) => !mine(e)); if (before < OUT.bell && S.t >= OUT.bell) S.ev.push({ n: 'alarm' }); CALL.forEach(([t, who, text, voice]) => { if (before < t && S.t >= t) S.ev.push({ n: 'say', who, text, voice }); }); if (before < OUT.print && S.t >= OUT.print) S.ev.push({ n: 'print' });
+    const before = S.t; if (S.pickChat === undefined) S.pickChat = Math.floor(Math.random() * 1000); step0(S, inp, dt); S.ev = S.ev.filter((e) => !mine(e)); if (before < OUT.bell && S.t >= OUT.bell) S.ev.push({ n: 'alarm' }); CALL.forEach(([t, who, text, voice]) => { if (before < t && S.t >= t) S.ev.push({ n: 'say', who, text, voice }); }); CHAT.forEach(([t, i, who, l], k) => { if (before < t && S.t >= t) S.ev.push({ n: 'chat', who, m: S.crew[i], text: l[(S.pickChat + k * 7) % l.length] }); }); if (before < OUT.print && S.t >= OUT.print) S.ev.push({ n: 'print' });
     if (S.state !== 'walk' || S.has.sheet || S.target || !D.sheetReady(S) || S.t > OLD) { S.early = 0; return; }
     const p = S.me, dx = it.x - p.x, dy = it.y - p.y, d = Math.hypot(dx, dy); if (d > 1.35 || (d > 0.3 && (dx * Math.cos(p.a) + dy * Math.sin(p.a)) / d < 0.62)) { S.early = 0; return; }
     S.target = 'sheet'; if (!inp.use || !S.free) { S.early = 0; return; }

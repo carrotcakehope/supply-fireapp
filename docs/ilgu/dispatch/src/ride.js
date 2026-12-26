@@ -6,9 +6,9 @@
   // 지령 글은 3층으로 쓰여 있다. 이번 판에 불난 층으로 바꿔 읽는다
   const FL = () => globalThis.G.FLOOR_NAME[D.fireFloor(R.G.seed, R.id)], local = (s) => D.line(s, D.fireFloor(R.G.seed, R.id), R.id);
   const ADDR0 = D.ADDRESS; R.id = 'villa';
-  // id는 도착지. 운전은 2D가 기본이고, three면 차고를 나설 때 3D 운전 화면으로 넘어간다. 규칙(trip.js)과 길은 둘이 같다
-  R.start = function (seed, from, id, three) {
-    R.id = id || 'villa'; R.three = !!three; const P = D.place(R.id); D.ADDRESS = P.wrong ? [P.addr + ' ' + P.name, ...P.wrong] : ADDR0; $('paperA').textContent = P.addr;
+  // id는 도착지. 운전 규칙은 trip.js
+  R.start = function (seed, from, id) {
+    R.id = id || 'villa'; const P = D.place(R.id); D.ADDRESS = P.wrong ? [P.addr + ' ' + P.name, ...P.wrong] : ADDR0; $('paperA').textContent = P.addr;
     const G = R.G = D.newGame(seed || (Date.now() % 100000), R.id); R.from = from || 'station'; R.over = false; acc = 0; past = []; todo = ''; tap = {}; pick = 0; endT = 0; $('paperF').textContent = P.name + ' ' + FL(); $('paperN').textContent = `제 0214-${String(G.seed % 1000).padStart(3, '0')}호`; sketch(G, P); $('says').textContent = ''; $('ask').hidden = $('wait').hidden = $('paper').hidden = true; V.start(); D.sound.hushVoice(); D.sound.init(); D.sound.shutter(false); if (R.from === 'station') G.radio = 1; /* 주소와 층을 알려 주는 첫 무전은 운전부터 시작할 때만. 소방서에서는 벨과 지령이 먼저다 */ D.step(G, { gas: 0, brake: 1, steer: 0 }, 1e-4); G.time = 0;
     if (R.from === 'station') { G.S = D.newStation(G.seed); G.truck.siren = false; } mode(); V.draw(G, 0); hud(0);
   };
@@ -37,7 +37,8 @@
   function inside(G, S, inp, dt) {
     G.call = S.pressed; D.stepTraffic(G.F, G, dt); D.stepStation(S, S.state === 'walk' ? walk(S, inp, dt) : Object.assign({ go: 0, side: 0, turn: 0, use: false }, { pick: inp.pick }), dt); const ev = S.ev; S.ev = [];
     for (const e of ev) {
-      if (e.n === 'say') { e.text = local(e.text); if (!e.text) continue; if (e.who === '팀장') V.talk(() => { const m = S.crew[0]; return m.stage === 'in' || !G.S ? cabSeat(G) : m; }, e.text, '팀장'); else D.app.note(e.who, e.text); D.sound.say(e.text, e.voice, 0, e.who); }
+      if (e.n === 'say') { e.text = local(e.text); if (!e.text) continue; if (e.who === '팀장') e.show = () => { V.talk(() => { const m = S.crew[0]; return m.stage === 'in' || !G.S ? cabSeat(G) : m; }, e.text, '팀장', 60); return () => { V.talks = V.talks.filter((q) => q.who !== '팀장'); }; }; D.app.say(e); }
+      else if (e.n === 'chat') { const m = e.m, there = () => { if (m.stage === 'in' || !G.S) return null; const [x, y] = V.toScreen(m.x, m.y); return x > 0 && y > 0 && x < innerWidth && y < innerHeight ? m : null; }; if (there()) V.talk(there, local(e.text), e.who, 1.3 + e.text.length * 0.07); } // 화면 밖에 있는 사람 말은 안 띄운다
       else if (e.n === 'alarm') { D.sound.bell(); D.app.note('출동벨', '화재출동', true); } else if (e.n === 'foot') D.sound.foot(e.run, S.me.y < 36); else if (e.n === 'print') D.sound.print(); else if (e.n === 'take') { if (e.id === 'sheet') D.sound.paper(); else if (e.id !== 'door' && e.id !== 'button') D.sound.cloth(e.id); } else if (e.n === 'press') D.sound.click(); else if (e.n === 'board') D.sound.door();
       else if (e.n === 'got') { if (e.id === 'door') { D.sound.door(); mode(); } else if (e.id === 'sheet') $('paper').hidden = false; } else if (e.n === 'engine') { D.sound.start(); G.lights = true; G.hush = true; G.truck.siren = true; if (!S.has.sheet) ask(S); } else if (e.n === 'go') { leave(G, S); return; }
     }
@@ -45,24 +46,24 @@
   }
   const cabSeat = (G) => { const t = G.truck; return { x: t.x + Math.cos(t.a) * 4.9, y: t.y + Math.sin(t.a) * 4.9 }; };
   function ask(S) { $('ask').innerHTML = '<b>내비에 넣을 주소</b>' + S.order.map((k, i) => `<button data-k="${i + 1}"><kbd>${i + 1}</kbd>${D.ADDRESS[k]}</button>`).join(''); $('ask').hidden = false; $('ask').querySelectorAll('button').forEach((b) => { b.onclick = () => { pick = +b.dataset.k; }; }); }
-  function leave(G, S) { G.turnout = S.t; G.missed = S.missed; G.noSheet = S.has.sheet === 'told'; G.pre = D.clamp(S.t, 0, 150); if (R.three) { location.href = `drive3d.html#to=${R.id}&seed=${G.seed}&pre=${G.pre.toFixed(1)}&out=${S.t.toFixed(1)}${S.missed ? '&miss=1' : ''}`; R.over = true; return; } G.S = null; G.hush = false; G.time = 0; G.radio = 1; G.moved = false; D.sound.shutter(false); $('ask').hidden = $('wait').hidden = $('paper').hidden = true; mode(); G.ev.push({ n: 'say', who: '상황실', text: '송현펌프, 출동 확인. 2분 안에 도착 바랍니다.', voice: 'radio' }); }
+  function leave(G, S) { G.turnout = S.t; G.missed = S.missed; G.noSheet = S.has.sheet === 'told'; G.pre = D.clamp(S.t, 0, 150); G.S = null; G.hush = false; G.time = 0; G.radio = 1; G.moved = false; D.sound.shutter(false); $('ask').hidden = $('wait').hidden = $('paper').hidden = true; mode(); G.ev.push({ n: 'say', who: '상황실', text: '송현펌프, 출동 확인. 2분 안에 도착 바랍니다.', voice: 'radio' }); }
   function events(G) {
     const ev = G.ev; G.ev = []; ev.forEach((e) => {
-      if (e.n === 'say') { e.text = local(e.text); if (!e.text) return; D.app.note(e.who, e.text); D.sound.say(e.text, e.voice, 0, e.who); } else if (e.n === 'hit') { D.sound.hit(e.grade); V.shake = Math.max(V.shake, e.grade === 1 ? 0.45 : 1); if (e.grade === 1) D.app.note('조수석', `${e.what}에 긁혔어요!`); } else if (e.n === 'bump') { D.sound.bump(e.hard); if (e.hard > 0.15) V.shake = Math.max(V.shake, 0.2 + e.hard * 0.45); } else if (e.n === 'siren') D.sound.click(); else if (e.n === 'end') { R.over = true; endT = G.state === 'done' ? 1.5 : 0.9; }
+      if (e.n === 'say') { e.text = local(e.text); if (!e.text) return; D.app.say(e); } else if (e.n === 'hit') { D.sound.hit(e.grade); V.shake = Math.max(V.shake, e.grade === 1 ? 0.45 : 1); if (e.grade === 1) D.app.say({ who: '조수석', text: `${e.what}에 긁혔어요!`, mute: true }); } else if (e.n === 'bump') { D.sound.bump(e.hard); if (e.hard > 0.15) V.shake = Math.max(V.shake, 0.2 + e.hard * 0.45); } else if (e.n === 'siren') D.sound.click(); else if (e.n === 'end') { R.over = true; endT = G.state === 'done' ? 1.5 : G.body && G.body.dead ? 0.5 : 0.9; }
     });
   }
-  R.key = function (code) { const G = R.G; if (!G || R.over) return; if (code === 'KeyF' && !G.S) tap.siren = true; if (code === 'KeyH' && (!G.S || G.lights)) { tap.horn = !G.S; D.sound.horn(); } if (code === 'KeyR') R.start(G.seed, R.from, R.id, R.three); };
+  R.key = function (code) { const G = R.G; if (!G || R.over) return; if (code === 'KeyF' && !G.S) tap.siren = true; if (code === 'KeyR') R.start(G.seed, R.from, R.id); };
 
   // ---- 화면 글자
   function hud(dt) {
     const G = R.G, S = G.S; if (S) {
-      const l = D.stationTodo(S), key = JSON.stringify(l); if (key !== todo) { todo = key; const cur = l.findIndex((q) => !q[1] && !q[2] && !q[3]); $('todo').innerHTML = l.map(([t, ok, more, head], i) => `<li class="${head ? 'head' : ok ? 'ok' : i === cur ? 'cur' : ''}">${more && !ok ? '<small>' + more + '</small>' : ''}${t}</li>`).join(''); }
+      const l = D.stationTodo(S), key = JSON.stringify(l); if (key !== todo) { todo = key; const cur = l.findIndex((q, i) => !q[1] && !q[3] && !(q[2] && l.slice(i + 1).some((r) => r[1]))); /* 위에서부터. 안 챙겨도 되는 지령서는 건너뛰고 옷을 입었으면 다음 일로 넘어간다 */ $('todo').innerHTML = l.map(([t, ok, more, head], i) => `<li class="${head ? 'head' : ok ? 'ok' : i === cur ? 'cur' : ''}">${more && !ok ? '<small>' + more + '</small>' : ''}${t}</li>`).join(''); }
       $('todo').hidden = S.t < 0 || S.state !== 'walk'; const q = S.state === 'walk' && S.target && D.STATION.items[S.target]; $('use').hidden = !q; if (q) { $('useText').textContent = q.name; $('useBar').style.width = Math.min(100, S.hold / q.hold * 100) + '%'; }
       const w = S.state === 'seat' && S.seat > 1.4 && !S.asked; $('wait').hidden = !w; if (w) $('wait').textContent = S.delay ? '상황실에 주소 다시 확인 중' : !S.all ? '동료 탑승을 기다리는 중' : '셔터가 열리는 중';
       const t = Math.max(0, S.t); $('tName').textContent = S.t < 0 ? '새벽 2시 14분, 출동 대기 중' : '지령 뒤 지난 시간'; $('clock').textContent = S.t < 0 ? '' : D.clock(t); $('goal').textContent = `목표 ${D.clock(D.TURNOUT)} 안에 차고 출발`; $('timeFill').style.width = Math.min(100, t / D.TURNOUT * 100) + '%'; $('time').className = t > D.TURNOUT ? 'gauge bad' : t > D.TURNOUT - 8 ? 'gauge mid' : 'gauge';
     } else {
       $('todo').hidden = $('use').hidden = true; const t = G.truck; const T = D.spent(G), plus = G.plus && G.time - G.plusAt < 2.5; $('tName').textContent = plus ? `시간 +${G.plus}초` : '출동 시간'; $('tName').className = plus ? 'plus' : ''; $('clock').textContent = D.clock(T); $('goal').textContent = T <= D.GOAL ? '2분 안이면 불이 거의 없음' : T < D.LATE ? '불길이 커지는 중, 3분이면 다 번짐' : `다 번졌다. ${Math.ceil(D.LIMIT - T)}초 남음`; $('timeFill').style.width = Math.min(100, T / D.LIMIT * 100) + '%'; $('time').className = T >= D.LATE ? 'gauge bad' : T > D.GOAL ? 'gauge mid' : 'gauge';
-      $('speed').textContent = Math.round(Math.abs(t.v) * 3.6); $('gear').textContent = (t.rev ? 'R' : 'D') + (G.slope > 0.03 ? ' 오르막' : ''); $('gear').className = t.rev ? 'rev' : ''; $('blastFill').style.width = Math.round(t.spin * 100) + '%'; $('k-blast').className = t.blast ? 'on' : G.stuck > 1 ? 'ask' : ''; $('k-siren').className = t.siren ? 'on' : '';
+      $('speed').textContent = Math.round(Math.abs(t.v) * 3.6); $('gear').textContent = (t.rev ? 'R' : 'D') + (G.slope > 0.03 ? ' 오르막' : ''); $('gear').className = t.rev ? 'rev' : ''; D.showBody(G); $('k-blast').className = t.blast ? 'on' : G.stuck > 1 ? 'ask' : ''; $('k-siren').className = t.siren ? 'on' : '';
       const q = G.state === 'drive' && G.park; $('park').hidden = !q; if (q) { $('parkText').textContent = q.text; $('park').className = q.ok ? 'ok' : ''; }
     }
     if ((navT -= dt) <= 0 && (!S || S.state !== 'walk')) { navT = 0.05; D.drawNav($('nav'), G); }
@@ -77,7 +78,7 @@
   function result() {
     const G = R.G, ok = G.state === 'done', t = G.time, T = D.spent(G), hit = (g) => { const m = {}; G.hits.filter((h) => Math.min(h.grade, 2) === g).forEach((h) => { m[h.what] = (m[h.what] || 0) + 1; }); return Object.entries(m).map(([k, v]) => `${k} ${v}번`).join(', ') || '없음'; }, SCR = $('screen');
     const P = D.place(R.id), ff = D.fireFloor(G.seed, R.id), n = FL(), fire = D.fireWord(T, n), notes = [];
-    if (G.turnout) notes.push(G.turnout <= D.TURNOUT ? ['good', `지령 뒤 ${Math.round(G.turnout)}초 만에 차고를 나섰다.`] : ['bad', `차고 출발이 목표보다 ${Math.round(G.turnout - D.TURNOUT)}초 늦었다.`]); if (G.missed) notes.push(['bad', '주소를 잘못 알아 상황실에 다시 물었다. 지령서를 챙기면 바로 안다.']); if (G.thumps) notes.push(['bad', `방지턱을 ${G.thumps}번 너무 빨리 넘었다.`]); if (G.extra) notes.push(['bad', `부딪혀서 ${G.extra}초가 더해졌다.`]); if (ok && !G.hits.length) notes.push(['good', '한 번도 긁지 않고 왔다.']); if (!ok) notes.push(['bad', `${G.why}. 현장까지 ${Math.round(G.left || 0)}m가 남아 있었다.`]);
+    if (G.turnout) notes.push(G.turnout <= D.TURNOUT ? ['good', `지령 뒤 ${Math.round(G.turnout)}초 만에 차고를 나섰다.`] : ['bad', `차고 출발이 목표보다 ${Math.round(G.turnout - D.TURNOUT)}초 늦었다.`]); if (G.missed) notes.push(['bad', '주소를 잘못 알아 상황실에 다시 물었다. 지령서를 챙기면 바로 안다.']); if (G.thumps) notes.push(['bad', `방지턱을 ${G.thumps}번 너무 빨리 넘었다.`]); if (G.extra) notes.push(['bad', `부딪혀서 ${G.extra}초가 더해졌다.`]); const hp = Math.ceil(G.body.hp); if (hp < 100) notes.push([hp > 75 ? 'good' : 'bad', `소방차 내구도 ${hp} 남음. ${D.bodyWord(G.body)}.`]); if (ok && !G.hits.length) notes.push(['good', '한 번도 긁지 않고 왔다.']); if (!ok) notes.push(['bad', `${G.why}. 현장까지 ${Math.round(G.left || 0)}m가 남아 있었다.`]);
     document.body.className = ''; $('hud').hidden = true; D.sound.hushVoice(); SCR.hidden = false; SCR.className = '';
     SCR.innerHTML = `<div class="sheet"><div class="head"><div><h2>${ok ? '현장에 도착했다' : '출동 실패'}</h2><p class="sub">${ok ? `${P.addr} ${P.name}. ${fire}` : G.why}</p></div><div class="stamp${ok && T <= D.GOAL ? ' good' : ''}">${!ok ? '도착<br>못 함' : T <= D.GOAL ? '제때<br>도착' : T < D.LATE ? '늦은<br>도착' : '너무<br>늦음'}</div></div>
       <div class="facts"><div><small>${G.turnout ? `차고 출발 (목표 ${D.clock(D.TURNOUT)})` : '차고 출발 (정해진 값)'}</small><b>${D.clock(G.pre)}</b></div><div><small>운전</small><b>${D.clock(T - G.pre)}</b></div><div><small>합계 (목표 ${D.clock(D.GOAL)})</small><b>${D.clock(T)}</b></div><div><small>긁힘</small><b>${hit(1)}</b></div><div><small>충돌</small><b>${hit(2)}</b></div><div><small>방지턱</small><b>${G.thumps ? `빠르게 ${G.thumps}번` : '줄여서 넘음'}</b></div></div>

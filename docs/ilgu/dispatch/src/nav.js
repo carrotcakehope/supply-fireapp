@@ -1,16 +1,16 @@
 // 내비 화면. 3D판 cab.js의 내비 그림을 그대로 옮겼다. 차가 가는 쪽이 위
 (function (D) {
   'use strict';
-  const K = D.K, A = D.ALLEY, FONT = '"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+  const K = D.K, FONT = '"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
   D.drawNav = function (c, G) {
     const g = c.getContext('2d'), w = c.width, h = c.height, t = G.truck, C = G.city, q = G.nextTurn || C.turns[0], bar = 104, foot = 62, zoom = G.park ? 9.5 : G.alley ? 5.6 : G.toTurn < 90 && q.turn ? 2.7 : 1.35; G.navZ = D.lerp(G.navZ || zoom, zoom, 0.12); const z = G.navZ;
     g.fillStyle = '#1c2430'; g.fillRect(0, 0, w, h); g.save(); g.beginPath(); g.rect(0, bar, w, h - bar - foot); g.clip(); const [mx, my] = D.truckMid(t); g.translate(w / 2, bar + (h - bar - foot) * 0.68); g.scale(z, z); g.rotate(-t.a - Math.PI / 2); g.translate(-mx, -my);
     g.fillStyle = '#263140'; g.fillRect(K.x0 - 50, -260, 1400, 520); g.fillStyle = '#2f3b4c'; for (const s of C.solids) if (s.kind === 'house' && s.b[2] > mx - 260 && s.b[0] < mx + 260) { g.beginPath(); s.poly.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill(); }
-    g.fillStyle = '#5b6779'; g.fillRect(K.x0 - 20, -K.half, K.x1 - K.x0 + 40, K.half * 2); g.fillRect(K.cross - K.half, -K.cy, K.half * 2, K.cy * 2); g.fillStyle = '#4e5a6b'; (C.nav || [[A.x1, 6, A.x2, A.y2], [A.x1, A.y1, A.x4, A.y2], [A.x3, A.y1, A.x4, A.yard[1]], A.yard]).forEach(([a, b, d, e]) => g.fillRect(a, b, d - a, e - b));
+    g.fillStyle = '#5b6779'; g.fillRect(K.x0 - 20, -K.half, K.x1 - K.x0 + 40, K.half * 2); g.fillRect(K.cross - K.half, -K.cy, K.half * 2, K.cy * 2); g.fillStyle = '#4e5a6b'; C.nav.forEach(([a, b, d, e]) => g.fillRect(a, b, d - a, e - b));
     g.lineJoin = g.lineCap = 'round'; const line = (col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); let start = true; C.route.pts.forEach(([x, y], i) => { if (C.route.at[i] < (G.along || 0)) return; if (start) { const p = C.route.pose(G.along || 0); g.moveTo(p.x, p.y); start = false; } g.lineTo(x, y); }); g.stroke(); }; const lw = G.alley ? 1.5 : 9 / z; line('#0c5a49', lw + 4 / z); line('#2fd3a0', lw);
     g.fillStyle = '#ffd23a'; D.BUMPS.forEach((b) => { if (Math.abs(b.x - mx) > 260) return; g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillRect(-Math.max(b.len / 2, 2.5 / z), -b.half, Math.max(b.len, 5 / z), b.half * 2); g.restore(); }); { const P = D.PARK; g.fillStyle = 'rgba(255,210,58,.28)'; g.fillRect(P[0], P[1], P[2] - P[0], P[3] - P[1]); g.strokeStyle = '#ffd23a'; g.lineWidth = Math.max(0.3, 2 / z); g.strokeRect(P[0], P[1], P[2] - P[0], P[3] - P[1]); }
     // 목적지
-    g.save(); g.translate(...(C.goal || [752.6, 128])); g.rotate(t.a + Math.PI / 2); g.fillStyle = '#e8412a'; g.beginPath(); g.arc(0, 0, 15 / z, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `800 ${18 / z}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('화', 0, 1 / z); g.restore();
+    g.save(); g.translate(...C.goal); g.rotate(t.a + Math.PI / 2); g.fillStyle = '#e8412a'; g.beginPath(); g.arc(0, 0, 15 / z, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `800 ${18 / z}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('화', 0, 1 / z); g.restore();
     // 내 차: 큰길에서는 화살표, 골목에서는 실제 크기
     g.save(); g.translate(mx, my); g.rotate(t.a); g.fillStyle = '#ffffff'; g.strokeStyle = '#0c1118'; g.lineWidth = 2 / z; g.beginPath(); if (G.alley) g.rect(-3.9, -1.25, 7.8, 2.5); else { const s = 13 / z; g.moveTo(s * 1.2, 0); g.lineTo(-s, s * 0.85); g.lineTo(-s * 0.5, 0); g.lineTo(-s, -s * 0.85); g.closePath(); } g.fill(); g.stroke(); if (G.alley) { g.fillStyle = '#c4281a'; g.fillRect(2.2, -1.1, 1.5, 2.2); } g.restore(); g.restore();
     // 위: 다음 안내

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>화재출동</title>
-<link rel="stylesheet" href="src/style.css?v=4a4efdad">
-<link rel="stylesheet" href="src/guide.css?v=4a4efdad">
+<link rel="stylesheet" href="src/style.css?v=8f3ffcf6">
+<link rel="stylesheet" href="src/guide.css?v=8f3ffcf6">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -22,7 +22,7 @@
   <div id="trip">
     <div id="time" class="gauge"><span id="tName"></span><b id="clock"></b><span class="line"><i id="timeFill"></i></span><small id="goal"></small></div>
     <p id="dash"><b id="speed">0</b> km/h <span id="gear">D</span></p>
-    <div id="blast" class="gauge">엔진사이렌<span class="line"><i id="blastFill"></i></span></div>
+    <div id="hull">소방차 내구도<b id="hullHp">100</b><span class="line"><i id="hullFill"></i></span><canvas id="hullMap" width="720" height="324"></canvas><small id="hullAt">멀쩡함</small></div>
   </div>
   <canvas id="nav" width="440" height="560"></canvas>
   <div id="paper" hidden><b>출동지령서</b><small><span>송현119안전센터</span><span id="paperN"></span></small>
@@ -33,49 +33,54 @@
   <ul id="todo"></ul>
   <div id="banner" hidden></div>
   <div id="says" aria-live="polite"></div>
+  <div id="radio"></div>
   <div id="use" hidden><kbd>E</kbd><b id="useText"></b><span class="line"><i id="useBar"></i></span></div>
   <div id="keys"><span id="k-jet"><i class="g-mouse l"></i>직사</span><span id="k-fog"><i class="g-mouse r"></i>분무</span><span id="k-low"><kbd>Shift</kbd>낮추기</span><span id="k-pass"><kbd>R</kbd><i id="passText">관창 내려놓기</i></span><span id="k-call"><kbd>Q</kbd><i id="callKey" class="g-mouse r"></i><i id="callText">도움 부르기</i></span></div>
-  <div id="drive"><span><kbd>W</kbd>가속</span><span><kbd>S</kbd>브레이크, 멈춘 뒤 후진</span><span><kbd>A</kbd> <kbd>D</kbd>핸들</span><span id="k-blast"><kbd>스페이스바</kbd>누르는 동안 엔진사이렌</span><span id="k-siren"><kbd>F</kbd>사이렌</span><span><kbd>H</kbd>경적</span><span><kbd>R</kbd>다시</span></div>
+  <div id="drive"><span><kbd>W</kbd>가속</span><span><kbd>S</kbd>브레이크, 멈춘 뒤 후진</span><span><kbd>A</kbd> <kbd>D</kbd>핸들</span><span id="k-blast"><kbd>스페이스바</kbd>누르는 동안 엔진사이렌</span><span id="k-siren"><kbd>F</kbd>사이렌</span><span><kbd>R</kbd>다시</span></div>
   <div id="walk"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>뛰기</span><span><kbd>E</kbd>누르고 있기</span></div>
   <div id="pad" hidden><div id="padTabs"></div><canvas id="padMap" width="920" height="560"></canvas><p><span id="padShut"><kbd>E</kbd><b>길게 눌러 접기</b><span class="line"><i id="padBar"></i></span></span><span>진입하면 다시 볼 수 없다</span></p></div>
 </div>
 <div id="screen"></div>
 <style>#pc{display:none}@media(hover:none) and (pointer:coarse){#pc{display:block;position:fixed;inset:auto 0 0;z-index:9;margin:0;padding:14px 18px;background:#b3271b;color:#fff;font-size:16px;line-height:1.5;word-break:keep-all}}</style>
 <script>window.GAMES = '../games.html';</script><p id="pc">컴퓨터에서 하는 게임입니다. 키보드와 마우스가 있어야 움직일 수 있습니다.</p>
-<script src="src/util.js?v=4a4efdad"></script>
-<script src="src/rescue/util.js?v=4a4efdad"></script>
-<script src="src/rescue/building.js?v=4a4efdad"></script>
-<script src="src/yard.js?v=4a4efdad"></script>
-<script src="src/rescue/sim.js?v=4a4efdad"></script>
-<script src="src/station.js?v=4a4efdad"></script>
-<script src="src/city.js?v=4a4efdad"></script>
-<script src="src/truck.js?v=4a4efdad"></script>
-<script src="src/traffic.js?v=4a4efdad"></script>
-<script src="src/game.js?v=4a4efdad"></script>
-<script src="src/talk.js?v=4a4efdad"></script>
-<script src="src/houses.js?v=4a4efdad"></script>
-<script src="src/site.js?v=4a4efdad"></script>
-<script src="src/places.js?v=4a4efdad"></script>
-<script src="src/trip.js?v=4a4efdad"></script>
-<script src="src/artlist.js?v=4a4efdad"></script>
-<script src="src/newart.js?v=4a4efdad"></script>
-<script src="src/art.js?v=4a4efdad"></script>
-<script src="src/hat.js?v=4a4efdad"></script>
-<script src="src/crawl.js?v=4a4efdad"></script>
-<script src="src/camp.js?v=4a4efdad"></script>
-<script src="src/view.js?v=4a4efdad"></script>
-<script src="src/duty.js?v=4a4efdad"></script>
-<script src="src/cars.js?v=4a4efdad"></script>
-<script src="src/depot.js?v=4a4efdad"></script>
-<script src="src/town.js?v=4a4efdad"></script>
-<script src="src/nav.js?v=4a4efdad"></script>
-<script src="src/map.js?v=4a4efdad"></script>
-<script src="src/audio.js?v=4a4efdad"></script><script src="src/engine.js?v=4a4efdad"></script>
-<script src="src/voicemap.js?v=4a4efdad"></script>
-<script src="src/voice.js?v=4a4efdad"></script>
-<script src="src/hear.js?v=4a4efdad"></script>
-<script src="src/guide.js?v=4a4efdad"></script>
-<script src="src/ride.js?v=4a4efdad"></script>
-<script src="src/play.js?v=4a4efdad"></script>
+<script src="src/util.js?v=8f3ffcf6"></script>
+<script src="src/rescue/util.js?v=8f3ffcf6"></script>
+<script src="src/rescue/building.js?v=8f3ffcf6"></script>
+<script src="src/yard.js?v=8f3ffcf6"></script>
+<script src="src/rescue/sim.js?v=8f3ffcf6"></script>
+<script src="src/station.js?v=8f3ffcf6"></script>
+<script src="src/city.js?v=8f3ffcf6"></script>
+<script src="src/truck.js?v=8f3ffcf6"></script>
+<script src="src/traffic.js?v=8f3ffcf6"></script>
+<script src="src/flow.js?v=8f3ffcf6"></script>
+<script src="src/body.js?v=8f3ffcf6"></script>
+<script src="src/game.js?v=8f3ffcf6"></script>
+<script src="src/talk.js?v=8f3ffcf6"></script>
+<script src="src/houses.js?v=8f3ffcf6"></script>
+<script src="src/site.js?v=8f3ffcf6"></script>
+<script src="src/places.js?v=8f3ffcf6"></script>
+<script src="src/trip.js?v=8f3ffcf6"></script>
+<script src="src/artlist.js?v=8f3ffcf6"></script>
+<script src="src/newart.js?v=8f3ffcf6"></script>
+<script src="src/art.js?v=8f3ffcf6"></script>
+<script src="src/hat.js?v=8f3ffcf6"></script>
+<script src="src/crawl.js?v=8f3ffcf6"></script>
+<script src="src/bear.js?v=8f3ffcf6"></script>
+<script src="src/camp.js?v=8f3ffcf6"></script>
+<script src="src/view.js?v=8f3ffcf6"></script>
+<script src="src/duty.js?v=8f3ffcf6"></script>
+<script src="src/cars.js?v=8f3ffcf6"></script>
+<script src="src/depot.js?v=8f3ffcf6"></script>
+<script src="src/town.js?v=8f3ffcf6"></script>
+<script src="src/nav.js?v=8f3ffcf6"></script>
+<script src="src/map.js?v=8f3ffcf6"></script>
+<script src="src/audio.js?v=8f3ffcf6"></script><script src="src/engine.js?v=8f3ffcf6"></script>
+<script src="src/voicemap.js?v=8f3ffcf6"></script>
+<script src="src/voice.js?v=8f3ffcf6"></script>
+<script src="src/hear.js?v=8f3ffcf6"></script>
+<script src="src/guide.js?v=8f3ffcf6"></script>
+<script src="src/turns.js?v=8f3ffcf6"></script>
+<script src="src/ride.js?v=8f3ffcf6"></script>
+<script src="src/play.js?v=8f3ffcf6"></script>
 </body>
 </html>
