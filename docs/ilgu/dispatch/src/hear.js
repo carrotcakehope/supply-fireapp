@@ -35,9 +35,9 @@
   D.sound.bell = () => { if (!D.sound.on || !ac && !start()) return; if (ac.state === 'suspended') ac.resume(); D.chime(ac, ac.destination, ac.currentTime + 0.03); };
   // 말이 나오는 동안인가. 녹음이든 기계음이든 글 길이로 어림하고, 기계음은 끝날 때까지 본다
   const say = D.sound.say; D.sound.say = function (text) { until = Math.max(until, performance.now() + 700 + String(text).length * 130); return say.apply(D.sound, arguments); };
-  D.talking = () => performance.now() < until || !!(window.speechSynthesis && speechSynthesis.speaking);
+  D.talking = () => performance.now() < until || !!(D.sound.on && D.sound.speaking && D.sound.speaking()) || !!(window.speechSynthesis && speechSynthesis.speaking);
   // 들리는 크기(0~1)와 좌우(-1~1). 화면에서 왼쪽에 있으면 왼쪽에서 들린다
-  D.hear = (Z) => { const w = Z && Z.draft; if (!w) return [0, 0]; const k = Math.floor(Z.me.y) * globalThis.G.W + Math.floor(Z.me.x), d = w.d[k]; return d > 900 ? [0, 0] : [Math.exp(-d / 9) * Math.min(1, 0.45 + Z.fires / 30), -w.x[k] * 0.9]; };
+  D.hear = (Z) => { const w = Z && Z.draft; if (!w || !(Z.fires > 0)) return [0, 0]; const k = Math.floor(Z.me.y) * globalThis.G.W + Math.floor(Z.me.x), d = w.d[k]; return d > 900 ? [0, 0] : [Math.exp(-d / 9) * Math.min(1, 0.45 + Z.fires / 30), -w.x[k] * 0.9]; };
   D.sound.floor = function (Z, dt, live) {
     base(Z && Z.L ? Object.create(Z, { L: { value: { fire: none } }, alarm: { value: false } }) : Z, dt, live); if (!live && !ac) return; if (!ac && !start()) return; const now = ac.currentTime, set = (p, v, k) => p.setTargetAtTime(v, now, k); if (!live) { set(h.out, 0, 0.1); set(h.bell.gain, 0, 0.05); return; }
     if (ac.state === 'suspended') ac.resume(); const [v, x] = D.hear(Z), talk = window.speechSynthesis && speechSynthesis.speaking ? 0.6 : 1; pan += (x - pan) * (1 - Math.exp(-dt * 5)); h.side.pan.value = pan; set(h.out, D.sound.on ? 0.5 * talk : 0, 0.1);

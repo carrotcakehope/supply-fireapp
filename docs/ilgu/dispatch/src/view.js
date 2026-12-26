@@ -4,12 +4,12 @@
 (function (D) {
   'use strict';
   const G = globalThis.G, { W, H, T, TS, at, dist } = G, N = W * H, A = G.art, E = D.ENTER, C = D.CELL, { clamp, lerp } = D, PI = Math.PI;
-  const V = D.view = { cam: null, shake: 0, reveal: false, talks: [] }, cv = document.getElementById('view'), c = cv.getContext('2d');
+  const V = D.view = { cam: null, shake: 0, reveal: false, talks: [] }, cv = document.getElementById('view'), main = cv.getContext('2d'), LOW = D.quality; let c = main; // 저사양이면 c는 작은 그림이다 (quality.js)
   const FONT = '"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif', MS = 0.5; // 어둠은 절반 크기로 그려 가장자리가 부드럽다
   const mask = A.canvas(4, 4), mc = mask.getContext('2d'), flow = A.canvas(4, 4), fc = flow.getContext('2d'), smokeC = A.canvas(W, H), sc = smokeC.getContext('2d'), sImg = sc.createImageData(W, H);
-  let vw = 0, vh = 0, dpr = 1, zoom = 1, floors = [], onF = -1, parts = [], owe = {}, Z = null, x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+  let VP = 6, vw = 0, vh = 0, dpr = 1, zoom = 1, floors = [], onF = -1, parts = [], owe = {}, Z = null, x0 = 0, x1 = 0, y0 = 0, y1 = 0;
   A.onload = () => { floors = []; };
-  V.resize = function () { dpr = Math.min(2, window.devicePixelRatio || 1); vw = innerWidth; vh = innerHeight; cv.width = vw * dpr; cv.height = vh * dpr; mask.width = Math.ceil(cv.width * MS); mask.height = Math.ceil(cv.height * MS); zoom = clamp(Math.max(vw / (23 * TS), vh / (15.5 * TS)), 0.62, 1.7); };
+  V.resize = function () { vw = innerWidth; vh = innerHeight; dpr = LOW.scale(vw, vh); cv.width = vw * LOW.full(); cv.height = vh * LOW.full(); mask.width = Math.ceil(vw * dpr * MS); mask.height = Math.ceil(vh * dpr * MS); VP = LOW.low ? 4 : 6; zoom = clamp(Math.max(vw / (23 * TS), vh / (15.5 * TS)), 0.62, 1.7); };
   addEventListener('resize', V.resize); V.resize();
   V.start = () => { V.cam = null; floors = []; onF = -1; V.shake = 0; V.talks = []; parts = []; owe = {}; SEC.fill(0); };
   V.toWorld = (sx, sy) => { const q = V.cam || { x: 0, y: 0 }; return [((sx - vw / 2) / zoom + q.x) / TS, ((sy - vh / 2) / zoom + q.y) / TS]; };
@@ -59,12 +59,12 @@
   // ---- 한 장면
   V.draw = function (z, dt) {
     Z = z; const { S, F, L } = Z, p = Z.me, t = Z.t; if (!floors[p.f]) { G.H = G.BH; floors[p.f] = A.floor(F); G.H = H; } /* 건물 그림은 앞마당을 뺀 28줄만 */ if (onF !== p.f) { if (V.cam && V.was) { V.cam.x += (p.x - V.was[0]) * TS; V.cam.y += (p.y - V.was[1]) * TS; } /* 계단 끝에서 다음 층 계단 앞으로 옮겨 설 때 화면이 미끄러지지 않게 같이 옮긴다 */ onF = p.f; parts = []; redT = -9; Z.steam.length = 0; V.veil = 1; } V.was = [p.x, p.y]; V.veil = Math.max(0, (V.veil || 0) - dt * 3.2);
-    const look = Z.spray === 1 ? 3 : 2, tx = (p.x + Math.cos(p.a) * look) * TS, ty = (p.y + Math.sin(p.a) * look * 0.72) * TS, k = 1 - Math.exp(-dt * 5); if (!V.cam) V.cam = { x: tx, y: ty }; V.cam.x += (tx - V.cam.x) * k; V.cam.y += (ty - V.cam.y) * k;
+    c = LOW.low ? LOW.scene(vw, vh) : main; dpr = LOW.scale(vw, vh); const look = Z.spray === 1 ? 3 : 2, tx = (p.x + Math.cos(p.a) * look) * TS, ty = (p.y + Math.sin(p.a) * look * 0.72) * TS, k = 1 - Math.exp(-dt * 5); if (!V.cam) V.cam = { x: tx, y: ty }; V.cam.x += (tx - V.cam.x) * k; V.cam.y += (ty - V.cam.y) * k;
     V.shake = Math.max(0, V.shake - dt * 2.2); const jig = (Z.spray === 1 ? 0.9 : 0) + V.shake * 6, sx = (Math.random() - 0.5) * jig, sy = (Math.random() - 0.5) * jig;
     const base = (q, m) => q.setTransform(dpr * zoom * m, 0, 0, dpr * zoom * m, (vw / 2 - (V.cam.x + sx) * zoom) * dpr * m, (vh / 2 - (V.cam.y + sy) * zoom) * dpr * m);
     const [ax, ay] = V.toWorld(0, 0), [bx, by] = V.toWorld(vw, vh); x0 = Math.max(0, Math.floor(ax) - 1); x1 = Math.min(W - 1, Math.ceil(bx) + 1); y0 = Math.max(0, Math.floor(ay) - 1); y1 = Math.min(H - 1, Math.ceil(by) + 1);
     const eye = eyeOf(); for (let i = 0; i < N; i++) eff[i] = Z.open[i] ? veil(i, eye) : 0; cast();
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = '#08090a'; c.fillRect(0, 0, cv.width, cv.height); base(c, 1); c.drawImage(floors[p.f], 0, 0); Z.wins[p.f].forEach((w) => glass(w, t)); if (p.f === 1) D.camp.ground(c, t, Z);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = '#08090a'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); base(c, 1); c.drawImage(floors[p.f], 0, 0); Z.wins[p.f].forEach((w) => glass(w, t)); if (p.f === 1) D.camp.ground(c, t, Z);
 
     ground(t); F.guides.forEach((g) => guide(g, false)); F.doors.forEach(door); [...F.ext, ...F.descent, F.plan0].forEach((h) => A.fixture(c, h, S.taken[h.id])); F.hydrants.forEach((h) => A.fixture(c, h, false));
     hose(); if (p.f === 1) D.camp.people(c, Z, dt, borne); people(t); feed(dt); flames(t, null); step(dt, 0); smoke(t);
@@ -82,12 +82,15 @@
     // 문 옆에 같이 붙은 대원은 연기와 어둠 속에서도 보인다. 누가 문을 여는지 알아야 한다
     if (Z.br) { c.globalAlpha = 0.78; me(); Z.pals.forEach((o) => { if (Z.br.men.has(o) && o.f === E.f && dist(o.x, o.y, p.x, p.y) < 4) crew(o, { hose: true }); }); c.globalAlpha = 1; }
     // 불꽃에 묻히지 않게 불 곁에서는 내 몸을 한 번 더 그린다
-    const nearFire = Math.min(1, lit.reduce((m, q) => (q.d < 2.6 ? Math.max(m, q.h * q.v * 1.4) : m), 0) + (Z.burst > 0.1 && Z.burstAt && E.f === Z.ff && dist(Z.burstAt.x + 0.5, Z.burstAt.y + 0.5, p.x, p.y) < 4 ? Z.burst * 1.5 : 0)); if (nearFire > 0.05) { c.globalAlpha = 0.85 * nearFire; me(); c.globalAlpha = 1; } tags(); voices(dt);
+    const nearFire = Math.min(1, lit.reduce((m, q) => (q.d < 2.6 ? Math.max(m, q.h * q.v * 1.4) : m), 0) + (Z.burst > 0.1 && Z.burstAt && E.f === Z.ff && dist(Z.burstAt.x + 0.5, Z.burstAt.y + 0.5, p.x, p.y) < 4 ? Z.burst * 1.5 : 0)); if (nearFire > 0.05) { c.globalAlpha = 0.85 * nearFire; me(); c.globalAlpha = 1; }
 
     // 몸 상태: 열은 붉게, 공기가 모자라면 가장자리부터 어두워진다
-    c.setTransform(dpr, 0, 0, dpr, 0, 0); const low = clamp((E.alarm - p.air) / E.alarm, 0, 1), hot = clamp((p.heat - 0.2) * 1.15, 0, 0.85), edge = (col, al, r) => { const g = c.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * r, vw / 2, vh / 2, Math.max(vw, vh) * 0.62); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(1, `rgba(${col},${al})`); c.fillStyle = g; c.fillRect(0, 0, vw, vh); };
-    if (V.veil > 0) { c.fillStyle = `rgba(3,4,5,${V.veil * 0.85})`; c.fillRect(0, 0, vw, vh); }
-    if (hot > 0.01) edge('168,46,8', hot * (0.85 + Math.sin(t * 6) * 0.15), 0.55 - hot * 0.3); if (low > 0.3) edge('4,2,2', (low - 0.3) * 1.2 * (0.85 + Math.sin(t * 7) * 0.15), 0.6 - low * 0.35);
+    const state = () => {
+      c.setTransform(dpr, 0, 0, dpr, 0, 0); const low = clamp((E.alarm - p.air) / E.alarm, 0, 1), hot = Math.max(clamp((p.heat - 0.1) * 1.05, 0, 0.85), clamp(((p.hot || 0) - 0.2) * 0.45, 0, 0.4)) /* 쌓인 열과, 지금 불 곁에서 받는 열 */, edge = (col, al, r) => { const g = c.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * r, vw / 2, vh / 2, Math.max(vw, vh) * 0.62); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(1, `rgba(${col},${al})`); c.fillStyle = g; c.fillRect(0, 0, vw, vh); };
+      if (V.veil > 0) { c.fillStyle = `rgba(3,4,5,${V.veil * 0.85})`; c.fillRect(0, 0, vw, vh); }
+      if (hot > 0.01) edge('168,46,8', hot * (0.85 + Math.sin(t * 6) * 0.15), 0.55 - hot * 0.3); if (low > 0.3) edge('4,2,2', (low - 0.3) * 1.2 * (0.85 + Math.sin(t * 7) * 0.15), 0.6 - low * 0.35);
+    };
+    if (LOW.low) { state(); LOW.show(cv, main); c = main; dpr = LOW.full(); base(c, 1); tags(); voices(dt); } else { tags(); voices(dt); state(); }
   };
 
   // ---- 바닥: 물기, 탄 자국
@@ -193,7 +196,7 @@
   // 소방관: 그림은 경종 게임 것. 위에서 보면 걷는 발은 몸에 가려 안 보인다
   function crew(o, k) {
     if (k.grip && haul(o, k)) return;
-    const s = Math.sin(o.step * 3.1), kn = o.kneel || 0, br = o.brace || 0, low = lerp(o.low || 0, 0.15, kn), im = A.hat(k.free && A.img.crewfree ? 'crewfree' : k.hose ? 'crew0' : 'crew1', k.me ? 'driver' : A.hatOf(k.job)); c.save(); c.translate(o.x * TS, o.y * TS); c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(5 - low * 2, 6 - low * 2, 19, 16, 0, 0, 7); c.fill(); c.rotate(o.a); c.lineCap = 'round';
+    const s = Math.sin(o.step * 3.1), kn = o.kneel || 0, br = o.brace || 0, low = lerp(o.low || 0, 0.15, kn), im = A.hat(k.free && A.img.crewfree ? 'crewfree' : k.hose ? 'crew0' : 'crew1', k.me ? 'nozzle' : A.hatOf(k.job)); c.save(); c.translate(o.x * TS, o.y * TS); c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(5 - low * 2, 6 - low * 2, 19, 16, 0, 0, 7); c.fill(); c.rotate(o.a); c.lineCap = 'round';
     // 문 옆에 한쪽 무릎을 꿇고 붙은 자세. 화염이 나오면(brace) 뒤로 웅크리고 팔로 얼굴을 가린다. 문을 여는 대원은 손잡이로 팔을 뻗는다
     const arm = (x0, y0, x, y, X, Y) => { [['#5f5236', 9], ['#94804f', 6.5]].forEach(([col, lw]) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x, y, X, Y); c.stroke(); }); c.fillStyle = '#25272a'; c.beginPath(); c.arc(X, Y, 4.6, 0, 7); c.fill(); };
     if (kn > 0.05) { c.translate(-5 * br, 0); [['#4d4229', 13], ['#7d6b43', 10]].forEach(([col, lw]) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(-5, 8); c.lineTo(-5 - 19 * kn, 10); c.stroke(); }); c.fillStyle = '#1b1c1e'; c.beginPath(); c.ellipse(-27 * kn, 10, 6.5, 5.5, 0, 0, 7); c.fill(); c.scale(1 - 0.06 * kn, 1 - 0.06 * kn); }
@@ -201,25 +204,25 @@
     const flat = clamp((low - 0.35) / 0.3, 0, 1), crawl = k.free && A.img.crewfree ? 'crewfree' : k.hose ? 'crew0' : 'crew1';
     if (k.me && k.hose) { c.strokeStyle = '#8c7f5e'; c.lineWidth = 7.5; c.beginPath(); c.moveTo(-16, 10); c.quadraticCurveTo(6, 13, 21, 2); c.stroke(); c.strokeStyle = Z.wet ? '#dcd2ae' : '#a89f86'; c.lineWidth = 5.5; c.stroke(); }
     if (im && flat < 1) { const w = k.free && A.img.crewfree ? 37 : k.hose ? 34 : 45, h = w * im.height / im.width; c.save(); c.rotate(PI / 2 + (k.moving ? s * 0.1 : 0)); c.drawImage(im, -w / 2, -h * (k.free ? 0.5 : 0.56), w, h); c.restore(); } else if (!im) { c.fillStyle = '#8b7750'; c.beginPath(); c.ellipse(-1, 0, 9, 16, 0, 0, 7); c.fill(); c.fillStyle = '#e0a51e'; c.beginPath(); c.arc(3, 0, 8.5, 0, 7); c.fill(); }
-    if (flat > 0) { const al = c.globalAlpha; c.save(); c.globalAlpha = al * flat; c.rotate(PI / 2); A.crawler(c, crawl, s, k.moving, k.me ? 'driver' : A.hatOf(k.job)); c.restore(); }
+    if (flat > 0) { const al = c.globalAlpha; c.save(); c.globalAlpha = al * flat; c.rotate(PI / 2); A.crawler(c, crawl, s, k.moving, k.me ? 'nozzle' : A.hatOf(k.job)); c.restore(); }
     if ((k.me || k.tip) && k.hose) tip(); if (br > 0.1) arm(3, -14, 17, -14, 14, 1); if (Z.br && Z.br.reach && o === Z.br.m) arm(3, 12, 14, 14, 27, 4);
     if (k.gear === 'axe') { c.save(); c.translate(9, 15); c.rotate(-0.12); c.fillStyle = '#b98a4e'; c.fillRect(-16, -1.8, 36, 3.6); c.fillStyle = '#b0301f'; c.beginPath(); c.moveTo(14, -3); c.lineTo(21, -3); c.lineTo(23, 9); c.quadraticCurveTo(17.5, 12, 12, 9); c.closePath(); c.fill(); c.fillStyle = '#dfe4e2'; c.fillRect(12.4, 8, 10.4, 2); c.restore(); }
     c.restore();
   }
   // 옮기는 사람: 자기 모습 그대로 하늘을 보고 눕는다. 머리가 앞사람 쪽이고 보조마스크를 썼다. 앞뒤에서 두 대원이 든다
   function borne(n, x, y, a, big) { // x, y, a를 주면 그 자리에 눕힌다. big이 없으면 들것에 맞춘 크기
-    const im = A.img['up' + (1 + n.look % 8)]; if (!im) { A.person(c, x || n.x, y || n.y, x ? a : n.a, 0, 1 + n.look % 8, { down: true, hood: true }); return; } const h = TS * (big || !x ? 1.85 : 1.42), w = h * im.width / im.height; c.save(); c.translate((x || n.x) * TS, (y || n.y) * TS); if (!x) a = n.a; c.fillStyle = 'rgba(0,0,0,.34)'; c.save(); c.rotate(a); c.beginPath(); c.ellipse(-3, 4, h * 0.48, w * 0.42, 0, 0, 7); c.fill(); c.restore(); c.rotate(a + PI / 2); c.imageSmoothingQuality = 'high'; c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();
+    const im = A.img['up' + (1 + n.look % 8)]; if (!im) { A.person(c, x || n.x, y || n.y, x ? a : n.a, 0, 1 + n.look % 8, { down: true, hood: true }); return; } const h = TS * (big || !x ? 1.85 : 1.42), w = h * im.width / im.height; c.save(); c.translate((x || n.x) * TS, (y || n.y) * TS); if (!x) a = n.a; c.fillStyle = 'rgba(0,0,0,.34)'; c.save(); c.rotate(a); c.beginPath(); c.ellipse(-3, 4, h * 0.48, w * 0.42, 0, 0, 7); c.fill(); c.restore(); c.rotate(a + PI / 2); c.imageSmoothingQuality = LOW.low ? 'low' : 'high'; c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();
   }
   // 둘이 드는 모습: 앞사람, 든 사람, 뒷사람이 한 줄이다(bear.js). 앞사람이 고개를 돌려도 몸은 조금만 따라 돌고 손은 든 사람을 놓지 않는다
   // 순서가 있다: 앞사람 몸, 든 사람, 앞사람 팔, 뒷사람. 그래서 뒷사람도 앞사람 차례에 같이 그린다
   function haul(o, k) {
-    if (!A.img.crewfree) return false; const who = k.me ? 'driver' : A.hatOf(k.job), n = k.load, f = E.f, real = n && n.f === f && !k.onStair, m = real && n.aide && !n.aide.stair && n.aide.f === f ? n.aide : null, sway = k.moving ? Math.sin(o.step * 3.1) * 0.05 : 0;
+    if (!A.img.crewfree) return false; const who = k.me ? 'nozzle' : A.hatOf(k.job), n = k.load, f = E.f, real = n && n.f === f && !k.onStair, m = real && n.aide && !n.aide.stair && n.aide.f === f ? n.aide : null, sway = k.moving ? Math.sin(o.step * 3.1) * 0.05 : 0;
     const shade = (x, y) => { c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(x * TS + 5, y * TS + 6, 19, 16, 0, 0, 7); c.fill(); }, at1 = (x, y, a, fn) => { c.save(); c.translate(x * TS, y * TS); c.rotate(a + PI / 2); fn(); c.restore(); };
     if (!real) { shade(o.x, o.y); at1(o.x, o.y, o.a + sway, () => { A.bearer(c, who, k.grip < 0, 0, 'body'); A.bearer(c, who, k.grip < 0, 0, 'arm'); }); return true; }
     const q = m || n, d = dist(q.x, q.y, o.x, o.y), to = Math.atan2(o.y - q.y, o.x - q.x), h = o.haul; // 끄는 방향. 뒷걸음으로 겹치는 동안은 앞의 방향을 지킨다
     if (!h || h.n !== n || h.f !== f || Z.t - h.t > 0.4) o.haul = { n, f, t: Z.t, a: d > 0.5 ? to : n.a }; else { if (d > 0.5) h.a = D.angle(h.a + D.angle(to - h.a) * (1 - Math.exp(-Math.max(0, Z.t - h.t) * 10))); h.t = Z.t; }
     const a = o.haul.a, C = Math.cos(a), Q = Math.sin(a), turn = clamp(D.angle(o.a - a), -0.55, 0.55), X = o.x - C * 1.22, Y = o.y - Q * 1.22; shade(o.x, o.y); at1(o.x, o.y, a + turn + sway, () => A.bearer(c, who, true, 0, 'body')); borne(n, X, Y, a, true); at1(o.x, o.y, a + turn, () => A.bearer(c, who, true, -turn, 'arm'));
-    if (m) { const x = o.x - C * 2.33, y = o.y - Q * 2.33, w = A.hatOf(m.job), s = m.moving ? Math.sin(m.step * 3.1) * 0.05 : 0; shade(x, y); at1(x, y, a + s, () => A.bearer(c, m === Z.me ? 'driver' : w, false, 0, 'body')); at1(x, y, a, () => A.bearer(c, m === Z.me ? 'driver' : w, false, 0, 'arm')); }
+    if (m) { const x = o.x - C * 2.33, y = o.y - Q * 2.33, w = A.hatOf(m.job), s = m.moving ? Math.sin(m.step * 3.1) * 0.05 : 0; shade(x, y); at1(x, y, a + s, () => A.bearer(c, m === Z.me ? 'nozzle' : w, false, 0, 'body')); at1(x, y, a, () => A.bearer(c, m === Z.me ? 'nozzle' : w, false, 0, 'arm')); }
     return true;
   }
   const NOZZLE = 1.0; // 관창 끝까지의 거리(칸)
@@ -245,19 +248,19 @@
   }
 
   // ---- 연기 흐름: 불 쪽에서 밀려온다. 가까울수록 빠르다. 불이 없는 층에서는 천천히 떠돈다
-  const gust = (k) => { const w = Z.draft; return w && w.d[k] < 900 ? 0.5 + 2.1 * Math.exp(-w.d[k] / 9) : 0; }, air = { x: 0, y: 0, vx: 24, vy: 10, t: 0 };
+  const gust = (k) => { const w = Z.draft; return w && w.d[k] < 900 ? (0.5 + 2.1 * Math.exp(-w.d[k] / 9)) * (1 - (Z.murk || 0)) : 0; }, air = { x: 0, y: 0, vx: 24, vy: 10, t: 0 };
   function wind(t) { const dt = clamp(t - air.t, 0, 0.1), k = at(Math.floor(Z.me.x), Math.floor(Z.me.y)), v = gust(k) * TS, u = 1 - Math.exp(-dt * 1.6); air.t = t; air.vx += ((v ? Z.draft.x[k] * v : 24) - air.vx) * u; air.vy += ((v ? Z.draft.y[k] * v : 10) - air.vy) * u; air.x += air.vx * dt; air.y += air.vy * dt; return [air.x, air.y]; }
   // 뭉게연기: 보이는 자리마다 피어올라 불에서 멀어지는 쪽으로 구르며 커진다. 불 가까운 열린 문에서는 울컥울컥 밀려 나온다
   let spots = [], spotT = -9; const vents = [];
   function billows(dt) {
-    const w = Z.draft, t = Z.t; if (t - spotT > 0.3 || t < spotT) { spotT = t; spots = []; vents.length = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = at(x, y); if (Z.open[k] && Z.L.smoke[k] > 0.12 && !(Z.L.fire[k] > 0.3) && V.through(x + 0.5, y + 0.5, 0.9) > 0) for (let n = w && w.d[k] < 900 ? 1 + Math.round(7 * Math.exp(-w.d[k] / 4)) : 1; n > 0; n--) spots.push(k); } /* 불 가까이는 빨리 흘러가 버리니 그만큼 자주 피운다 */ if (w) Z.F.doors.forEach((d) => { const k = at(d.x, d.y); if ((d.open || d.gone) && w.d[k] < 26 && w.d[k] > 0 && V.through(d.x + 0.5, d.y + 0.5, 0.9) > 0) vents.push(k); }); }
+    const w = Z.draft, t = Z.t; if (t - spotT > 0.3 || t < spotT) { spotT = t; spots = []; vents.length = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = at(x, y); if (Z.open[k] && Z.L.smoke[k] > 0.12 && !(Z.L.fire[k] > 0.3) && V.through(x + 0.5, y + 0.5, 0.9) > 0) for (let n = w && w.d[k] < 900 ? 1 + Math.round(7 * Math.exp(-w.d[k] / 4) * (1 - (Z.murk || 0))) : 1; n > 0; n--) spots.push(k); } /* 불 가까이는 빨리 흘러가 버리니 그만큼 자주 피운다 */ if (w) Z.F.doors.forEach((d) => { const k = at(d.x, d.y); if ((d.open || d.gone) && w.d[k] < 26 && w.d[k] > 0 && V.through(d.x + 0.5, d.y + 0.5, 0.9) > 0) vents.push(k); }); }
     const born = (k, o) => { const g = gust(k); add(Object.assign({ k: 'bil', x: k % W + rnd(0.1, 0.9), y: (k / W | 0) + rnd(0.1, 0.9), vx: g ? w.x[k] * g : rnd(-0.25, 0.25), vy: g ? w.y[k] * g : rnd(-0.25, 0.25), life: rnd(2.2, 3.4), s0: rnd(0.7, 0.95), s1: rnd(1.5, 2.1), al: Math.min(1, Z.L.smoke[k] * 1.6), spin: rnd(-0.5, 0.5), i: Math.floor(Math.random() * 6), up: 3 }, o)); };
-    if (spots.length) for (let i = due('bil', Math.min(38, spots.length * 0.4), dt); i > 0; i--) born(spots[Math.floor(Math.random() * spots.length)], {});
+    if (spots.length) for (let i = due('bil', Math.min(38, spots.length * 0.4) * (LOW.low ? 0.6 : 1), dt); i > 0; i--) born(spots[Math.floor(Math.random() * spots.length)], {});
     vents.forEach((k) => { const beat = Math.pow(Math.max(0, Math.sin(t * 4.4 + k)), 3), g = gust(k) * 1.7; for (let i = due('vent' + k, 16 * beat, dt); i > 0; i--) born(k, { vx: w.x[k] * g + rnd(-0.5, 0.5), vy: w.y[k] * g + rnd(-0.5, 0.5), life: rnd(1.6, 2.6), s0: 0.4, s1: rnd(1.5, 2.2), quick: true, spin: rnd(-1.2, 1.2) }); });
   }
   // 한 송이를 그린다. 불에 가까울수록 검고 빽빽하고, 멀수록 옅은 잿빛이다. 랜턴이 닿으면 밝은 면이, 불빛이 닿으면 붉은 면이 드러난다. 내 몸 곁에서는 옅어진다
   function puffAt(o, u) {
-    const k = at(clamp(Math.floor(o.x), 0, W - 1), clamp(Math.floor(o.y), 0, H - 1)), deep = Z.draft && Z.draft.d[k] < 900 ? Math.exp(-Z.draft.d[k] / 9) : 0, red = rD[k] < 60 ? Math.exp(-rD[k] / 13) : 0, lamp = V.reveal ? 0.5 : drifting(o.x, o.y);
+    const k = at(clamp(Math.floor(o.x), 0, W - 1), clamp(Math.floor(o.y), 0, H - 1)), deep = Z.draft && Z.draft.d[k] < 900 ? Math.exp(-Z.draft.d[k] / 9) * (1 - (Z.murk || 0)) : 0, red = rD[k] < 60 ? Math.exp(-rD[k] / 13) : 0, lamp = V.reveal ? 0.5 : drifting(o.x, o.y);
     const env = smooth(0, o.quick ? 0.08 : lerp(0.28, 0.1, deep), u) * (1 - smooth(0.5, 1, u)) * o.al * lerp(0.12, 1, smooth(0.6, 2.8, dist(o.x, o.y, Z.me.x, Z.me.y))), s = lerp(o.s0, o.s1, 1 - (1 - u) * (1 - u)) * TS, al = [lerp(0.4, 0.95, deep), lamp * lerp(0.75, 0.16, deep), red * lerp(0.5, 0.2, deep) * (1 - lamp * 0.6)]; if (env < 0.02) return;
     c.save(); c.translate(o.x * TS, o.y * TS); c.rotate(o.r + o.t * o.spin); al.forEach((v, i) => { if (v * env < 0.02) return; c.globalAlpha = v * env; c.drawImage(PUFF[o.i][i], -s, -s, s * 2, s * 2); }); c.restore();
   }
@@ -265,8 +268,8 @@
   // ---- 연기: 눈높이에서 앞을 가리는 만큼 짙게, 머리 위로 지나가는 연기는 옅게 덮는다
   function smoke(t) {
     const d = sImg.data, L = Z.L; let any = false; for (let k = 0; k < N; k++) { const r = L.smoke[k], o = k * 4, near = L.fire[k] > 0.1 ? 40 : 0, deep = clamp((r - 0.3) / 1.6, 0, 1); d[o] = 90 - deep * 52 + near * 1.6; d[o + 1] = 85 - deep * 51 + near * 0.5; d[o + 2] = 80 - deep * 49; d[o + 3] = Z.open[k] ? Math.min(250, (1 - Math.exp(-eff[k] * 1.15)) * 232 + Math.min(1, r) * 34) : 0; if (r > 0.03) any = true; }
-    sc.putImageData(sImg, 0, 0); if (!any) return; c.globalAlpha = V.reveal ? 0.8 : 1; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(smokeC, 0, 0, W * TS, H * TS);
-    const w2 = Math.ceil(vw / 2), h2 = Math.ceil(vh / 2), z = zoom / 2; if (flow.width !== w2 || flow.height !== h2) { flow.width = w2; flow.height = h2; }
+    sc.putImageData(sImg, 0, 0); if (!any) return; c.globalAlpha = V.reveal ? 0.8 : 1; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = LOW.low ? 'low' : 'high'; c.drawImage(smokeC, 0, 0, W * TS, H * TS);
+    const half = LOW.low ? 4 : 2, w2 = Math.ceil(vw / half), h2 = Math.ceil(vh / half), z = zoom / half; if (flow.width !== w2 || flow.height !== h2) { flow.width = w2; flow.height = h2; }
     const X0 = V.cam.x - vw / 2 / zoom, Y0 = V.cam.y - vh / 2 / zoom; fc.setTransform(1, 0, 0, 1, 0, 0); fc.globalCompositeOperation = 'source-over'; fc.clearRect(0, 0, w2, h2); fc.setTransform(z, 0, 0, z, -X0 * z, -Y0 * z);
     const turn = (v, q) => ((v % q) + q) % q, [wx, wy] = wind(t); for (const [q, ox, oy, al] of [[430, turn(wx, 430), turn(wy, 430), 0.95], [270, turn(wx * 1.5, 270), turn(wy * 1.5 + t * 6, 270), 0.7]]) { fc.globalAlpha = al; for (let y = Math.floor(Y0 / q) - 1; y * q < Y0 + vh / zoom + q; y++) for (let x = Math.floor(X0 / q) - 1; x * q < X0 + vw / zoom + q; x++) fc.drawImage(puff, x * q + ox, y * q + oy, q, q); }
     fc.globalAlpha = 1; fc.globalCompositeOperation = 'destination-in'; fc.imageSmoothingEnabled = true; fc.drawImage(smokeC, 0, 0, W * TS, H * TS); c.drawImage(flow, X0, Y0, w2 / z, h2 / z); c.globalAlpha = 1;
@@ -275,18 +278,18 @@
 
   // ---- 어둠: 헤드랜턴이 비추는 앞쪽, 몸 둘레, 불빛, 동료의 랜턴만 뚫는다
   // 한 칸을 VP점으로 나눠 밝기를 셈한 작은 그림을 크게 늘려 쓴다. 연기에 부딪혀 뿌옇게 뜬 랜턴 빛(haze)도 같이 셈한다
-  const VP = 6, seeC = A.canvas(W * VP, H * VP), sq = seeC.getContext('2d'), airC = A.canvas(W * VP, H * VP), aq = airC.getContext('2d'), warmC = A.canvas(W * VP, H * VP), wq = warmC.getContext('2d'), hazeC = A.canvas(W * VP, H * VP), hq = hazeC.getContext('2d'), smooth = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+  const VM = 6, seeC = A.canvas(W * VM, H * VM), sq = seeC.getContext('2d'), airC = A.canvas(W * VM, H * VM), aq = airC.getContext('2d'), warmC = A.canvas(W * VM, H * VM), wq = warmC.getContext('2d'), hazeC = A.canvas(W * VM, H * VM), hq = hazeC.getContext('2d'), smooth = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
   const NZ = (() => { const r = G.rng(77), g = [16, 32].map((m) => ({ m, v: Array.from({ length: m * m }, () => r()) })), o = new Float32Array(256 * 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { let s = 0; g.forEach(({ m, v }, i) => { const X = x * m / 256, Y = y * m / 256, a = X | 0, b = Y | 0, u = smooth(0, 1, X - a), w = smooth(0, 1, Y - b), q = (i, j) => v[(j % m) * m + i % m]; s += lerp(lerp(q(a, b), q(a + 1, b), u), lerp(q(a, b + 1), q(a + 1, b + 1), u), w) * (i ? 0.4 : 0.6); }); o[y * 256 + x] = s; } return o; })();
   function light(t) {
-    const p = Z.me, w = (x1 - x0 + 1) * VP, h = (y1 - y0 + 1) * VP, I = sq.createImageData(w, h), J = hq.createImageData(w, h), Q = aq.createImageData(w, h), a = I.data, b = J.data, e = Q.data, o1 = (t * 9) | 0, o2 = (t * 5) | 0;
+    const p = Z.me, w = (x1 - x0 + 1) * VP, h = (y1 - y0 + 1) * VP, I = sq.createImageData(w, h), J = hq.createImageData(w, h), Q = aq.createImageData(w, h), a = I.data, b = J.data, e = Q.data, o1 = (t * 9) | 0, o2 = (t * 5) | 0, nz = 24 / VP;
     for (let y = 0, k = 0; y < h; y++) for (let x = 0; x < w; x++, k += 4) {
       const X = x0 + (x + 0.5) / VP - p.x, Y = y0 + (y + 0.5) / VP - p.y, d = Math.hypot(X, Y), q = D.angle(Math.atan2(Y, X) - p.a), s = passed(q, d), T1 = Math.exp(-s * 0.85); e[k + 3] = 255 * seep(s); if (d > 15) continue; const cone = 1 - smooth(0.42, 0.88, Math.abs(q)), far = 1 - smooth(5, 14.5, d);
       const lamp = cone * far * T1, near = 0.5 * T1 * (1 - smooth(1, 4.6, d)), body = 0.86 * (1 - smooth(0.75, 1.75, d)) * (0.45 + 0.55 * T1); a[k + 3] = 255 * (1 - (1 - 0.985 * lamp) * (1 - near) * (1 - body));
-      const c0 = (cone * 0.9 + 0.3) * smooth(0.2, 2.2, s) * Math.exp(-s * 0.13) * (1 - smooth(0.8, 5.4, d)) * (0.45 + 0.95 * NZ[((y0 * VP + y) * 4 + o2 & 255) * 256 + ((x0 * VP + x) * 4 + o1 & 255)]); b[k] = 176; b[k + 1] = 170; b[k + 2] = 160; b[k + 3] = Math.min(165, 205 * c0);
+      const c0 = (cone * 0.9 + 0.3) * smooth(0.2, 2.2, s) * Math.exp(-s * 0.13) * (1 - smooth(0.8, 5.4, d)) * (0.45 + 0.95 * NZ[((y0 * VP + y) * nz + o2 & 255) * 256 + ((x0 * VP + x) * nz + o1 & 255)]); b[k] = 176; b[k + 1] = 170; b[k + 2] = 160; b[k + 3] = Math.min(165, 205 * c0);
     }
     sq.clearRect(0, 0, seeC.width, seeC.height); sq.putImageData(I, 0, 0); hq.clearRect(0, 0, hazeC.width, hazeC.height); hq.putImageData(J, 0, 0); aq.clearRect(0, 0, airC.width, airC.height); aq.putImageData(Q, 0, 0);
   }
-  const lay = (g, im) => { const w = (x1 - x0 + 1) * VP, h = (y1 - y0 + 1) * VP; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h, x0 * TS, y0 * TS, (x1 - x0 + 1) * TS, (y1 - y0 + 1) * TS); };
+  const lay = (g, im) => { const w = (x1 - x0 + 1) * VP, h = (y1 - y0 + 1) * VP; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = LOW.low ? 'low' : 'high'; g.drawImage(im, 0, 0, w, h, x0 * TS, y0 * TS, (x1 - x0 + 1) * TS, (y1 - y0 + 1) * TS); };
   function dark(lit, base, t) {
     mc.setTransform(1, 0, 0, 1, 0, 0); mc.globalCompositeOperation = 'source-over'; mc.globalAlpha = 1; mc.fillStyle = '#030405'; mc.fillRect(0, 0, mask.width, mask.height); mc.globalCompositeOperation = 'destination-out'; base(mc, MS);
     light(t); mc.save(); poly(mc, wall, 0, FAR); mc.clip(); lay(mc, seeC); mc.restore();
@@ -318,13 +321,13 @@
   }
 
   // ---- 튀는 것들: 물방울, 김, 문틈 연기, 문 열 때 밀려 나오는 불길. up이 1이면 어둠 위에 그린다
-  const add = (o) => { if (parts.length < 620) parts.push(Object.assign({ t: 0, r: Math.random() * 6.3, i: Math.floor(Math.random() * 4), vx: 0, vy: 0, al: 1 }, o)); };
+  const add = (o) => { if (parts.length < (LOW.low ? 320 : 620)) parts.push(Object.assign({ t: 0, r: Math.random() * 6.3, i: Math.floor(Math.random() * 4), vx: 0, vy: 0, al: 1 }, o)); };
   const due = (name, rate, dt) => { owe[name] = Math.min(20, (owe[name] || 0) + rate * dt); const n = Math.floor(owe[name]); owe[name] -= n; return n; }, rnd = (a, b) => a + Math.random() * (b - a);
   function outward(d) { const F = Z.F, side = F.t[at(d.x - 1, d.y)] === T.WALL ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]], home = E.f === Z.ff ? Z.room.id : -1, q = side.find(([a, b]) => F.room[at(d.x + a, d.y + b)] !== home) || side[0]; if (d === Z.door) return q; const m = Z.me; return side.slice().sort((a, b) => dist(d.x + 0.5 + a[0], d.y + 0.5 + a[1], m.x, m.y) - dist(d.x + 0.5 + b[0], d.y + 0.5 + b[1], m.x, m.y))[0]; }
   function feed(dt) {
     if (!dt) return; billows(dt);
-    shots().forEach(([p, kind]) => { const jet = kind === 1, q = jet ? E.jet : E.fog, see = Math.max(0.5, Math.pow(V.through(p.x + Math.cos(p.a), p.y + Math.sin(p.a)), 0.5)); for (let i = due('water', jet ? 210 : 560, dt); i > 0; i--) { const a = p.a + (Math.random() + Math.random() - 1) * (jet ? 0.075 : q.wide * 1.05), v = jet ? rnd(17, 22) : rnd(8, 13), max = Math.max(0.2, G.ray(Z.S, E.f, p.x, p.y, a, q.R, 0).d - 0.4), n0 = Math.min(NOZZLE, max * 0.7); add({ k: jet ? 'drop' : 'mist', x: p.x + Math.cos(a) * n0, y: p.y + Math.sin(a) * n0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: Math.max(0.03, (max - n0) / v) * (jet ? 1 : rnd(0.55, 1)), al: see, up: 1 }); }
-      if (jet) { const R = G.ray(Z.S, E.f, p.x, p.y, p.a, q.R, 0).d - 0.45, x = p.x + Math.cos(p.a) * R, y = p.y + Math.sin(p.a) * R, v = V.reveal ? 1 : Math.pow(V.through(x, y), 0.4); if (v > 0.15) { for (let i = due('splash', 80, dt); i > 0; i--) { const a = rnd(0, 6.28), s = rnd(1.5, 6); add({ k: 'chip', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(0.12, 0.32), al: v, up: 1 }); } for (let i = due('spume', 16, dt); i > 0; i--) add({ k: 'steam', x, y, vx: rnd(-0.9, 0.9), vy: rnd(-0.9, 0.9), life: rnd(0.4, 0.8), s0: 0.3, s1: 0.95, al: 0.42 * v, up: 1 }); } } });
+    shots().forEach(([p, kind]) => { const jet = kind === 1, q = jet ? E.jet : E.fog, see = Math.max(0.5, Math.pow(V.through(p.x + Math.cos(p.a), p.y + Math.sin(p.a)), 0.5)); for (let i = due('water', LOW.low ? jet ? 100 : 170 : jet ? 210 : 560, dt); i > 0; i--) { const a = p.a + (Math.random() + Math.random() - 1) * (jet ? 0.075 : q.wide * 1.05), v = jet ? rnd(17, 22) : rnd(8, 13), max = Math.max(0.2, G.ray(Z.S, E.f, p.x, p.y, a, q.R, 0).d - 0.4), n0 = Math.min(NOZZLE, max * 0.7); add({ k: jet ? 'drop' : 'mist', x: p.x + Math.cos(a) * n0, y: p.y + Math.sin(a) * n0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: Math.max(0.03, (max - n0) / v) * (jet ? 1 : rnd(0.55, 1)), al: see, up: 1 }); }
+      if (jet) { const R = G.ray(Z.S, E.f, p.x, p.y, p.a, q.R, 0).d - 0.45, x = p.x + Math.cos(p.a) * R, y = p.y + Math.sin(p.a) * R, v = V.reveal ? 1 : Math.pow(V.through(x, y), 0.4); if (v > 0.15) { for (let i = due('splash', LOW.low ? 40 : 80, dt); i > 0; i--) { const a = rnd(0, 6.28), s = rnd(1.5, 6); add({ k: 'chip', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(0.12, 0.32), al: v, up: 1 }); } for (let i = due('spume', 16, dt); i > 0; i--) add({ k: 'steam', x, y, vx: rnd(-0.9, 0.9), vy: rnd(-0.9, 0.9), life: rnd(0.4, 0.8), s0: 0.3, s1: 0.95, al: 0.42 * v, up: 1 }); } } });
     if (E.f !== Z.ff) return; Z.steam.forEach(({ k, s }) => { const x = k % W + Math.random(), y = (k / W | 0) + Math.random(), v = V.reveal ? 1 : Math.pow(V.through(x, y), 0.45); if (v > 0.1) add({ k: 'steam', x, y, vx: rnd(-0.5, 0.5), vy: rnd(-1.1, -0.3), life: rnd(0.8, 1.6), s0: 0.45, s1: 1.7, al: 0.6 * s * v, up: 1 }); }); Z.steam.length = 0;
     const d = Z.door; if (Z.seep > 0.05 && !d.open && !d.gone) { const [a, b] = outward(d); for (let i = due('seep', 26 * Z.seep * Math.pow(Math.sin(Z.t * 2.1), 2), dt); i > 0; i--) { const u = rnd(-0.42, 0.42); add({ k: 'fume', x: d.x + 0.5 + a * 0.2 + b * u, y: d.y + 0.5 + b * 0.2 + a * u, vx: a * rnd(0.6, 1.9) + b * rnd(-0.5, 0.5), vy: b * rnd(0.6, 1.9) + a * rnd(-0.5, 0.5), life: rnd(1.6, 3.2), s0: 0.25, s1: 1.5, al: 0.9, up: 3, quick: true, spin: rnd(-0.8, 0.8), i: Math.floor(Math.random() * 6), from: at(d.x, d.y) }); } }
     if (Z.burst > 0.05 && Z.burstAt) { const q = Z.burstAt, [a, b] = outward(q); for (let i = due('burst', 62 * Z.burst, dt); i > 0; i--) { const u = rnd(-0.4, 0.4), v = rnd(2, 9) * (0.5 + Z.burst * 0.5), x = q.x + 0.5 + a * 0.3 + b * u, y = q.y + 0.5 + b * 0.3 + a * u; add({ k: Math.random() < 0.7 ? 'roll' : 'soot', x, y, vx: a * v + b * rnd(-3.4, 3.4), vy: b * v + a * rnd(-3.4, 3.4), life: rnd(0.35, 0.85), s0: 0.4, s1: 1.45, al: 0.42, up: 1 }); } }
@@ -348,7 +351,7 @@
   let taps = []; V.touch = (d) => { taps.push({ x: d.x + 0.5, y: d.y + 0.5, f: E.f, t: 0 }); };
   function touches(dt) { taps = taps.filter((q) => (q.t += dt) < 1.8); taps.forEach((q) => { if (q.f !== E.f) return; const a = Math.min(1, (1.8 - q.t) * 1.4), r = 13 + Math.min(1, q.t * 3) * 7; c.save(); c.globalAlpha = a; c.strokeStyle = '#f0e6b4'; c.lineWidth = 3; c.beginPath(); c.arc(q.x * TS, q.y * TS, r, 0, 7); c.stroke(); c.fillStyle = 'rgba(240,230,180,.35)'; c.beginPath(); c.arc(q.x * TS, q.y * TS, 8, 0, 7); c.fill(); c.restore(); }); }
   function voices(dt) {
-    V.talks = V.talks.filter((q) => (q.left -= dt) > 0); const talks = V.talks.filter((q) => q.o.f === E.f && !q.o.stair || q.o === Z.me); const used = [], z = 1.04 / zoom; c.textAlign = 'center'; c.textBaseline = 'middle'; const [L0, T0] = V.toWorld(0, 0), [R0] = V.toWorld(vw, 0), [R1, B1] = V.toWorld(vw - 272, 390); // 오른쪽 위 할 일 칸에 가리지 않게
+    V.talks = V.talks.filter((q) => (q.left -= dt) > 0); const talks = V.talks.filter((q) => q.o.f === E.f && !q.o.stair || q.o === Z.me); const used = [], z = 1.04 / zoom; c.textAlign = 'center'; c.textBaseline = 'middle'; const [L0, T0] = V.toWorld(0, 0), [R0] = V.toWorld(vw, 0), [R1, B1] = V.toWorld(vw - 272, 270); // 오른쪽 위 할 일 칸에 가리지 않게
     talks.sort((a, b) => b.o.y - a.o.y).forEach((q) => { const mine = q.o === Z.me; c.font = `600 ${14 * z}px ${FONT}`; const w = Math.max(...q.lines.map((s) => c.measureText(s).width)) + 18 * z, h = (q.lines.length * 19 + 8) * z, X = clamp(q.o.x * TS, L0 * TS + w / 2 + 8, (q.o.y - 1 < B1 ? R1 : R0) * TS - w / 2 - 8); let Y = q.o.y * TS - 36 - h / 2; (mine ? used : [[Z.me.x * TS, Z.me.y * TS, 56, 62], ...used]).forEach((u) => { if (Math.abs(u[0] - X) < (u[2] + w) / 2 && Math.abs(u[1] - Y) < (u[3] + h) / 2 + 3) Y = u[1] - (u[3] + h) / 2 - 16 * z; }); Y = Math.max(Y, T0 * TS + h / 2 + 14 * z + 92 / zoom); used.push([X, Y, w, h]);
       c.globalAlpha = Math.min(1, q.left * 2.5); c.fillStyle = mine ? 'rgba(140,34,22,.94)' : 'rgba(14,16,18,.9)'; c.fillRect(X - w / 2, Y - h / 2, w, h); c.beginPath(); c.moveTo(X - 5, Y + h / 2); c.lineTo(X + 5, Y + h / 2); c.lineTo(X, Y + h / 2 + 7); c.fill(); if (!mine) { c.fillStyle = '#e0b44a'; c.fillRect(X - w / 2, Y - h / 2, 3, h); c.font = `700 ${11 * z}px ${FONT}`; const nw = c.measureText(q.who).width + 8 * z; c.fillRect(X - w / 2, Y - h / 2 - 14 * z, nw, 15 * z); c.fillStyle = '#1c1a15'; c.fillText(q.who, X - w / 2 + nw / 2, Y - h / 2 - 6 * z); c.font = `600 ${14 * z}px ${FONT}`; } c.fillStyle = '#f0ebdd'; q.lines.forEach((s, i) => c.fillText(s, X, Y + (i - (q.lines.length - 1) / 2) * 19 * z + 1)); }); c.globalAlpha = 1;
   }
@@ -363,7 +366,7 @@
     if (end < SLEN - 0.05) { g.fillStyle = '#5a564c'; g.fillRect(X(end), top, w - X(end), bot - top); g.fillStyle = '#8f8877'; g.fillRect(X(end), top, 2, bot - top); }
     g.fillStyle = '#4a4844'; g.fillRect(0, top - 3, w, 3); g.fillStyle = '#8f8877'; g.fillRect(0, bot, w, 3);
     // 나: 선 자세와 낮춘 자세
-    const L = p.low, hd = yy(eye), hip = yy(lerp(0.95, 0.42, L)), bx = px - lerp(0, 7, L); g.strokeStyle = '#c9a55c'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 6; g.beginPath(); g.moveTo(px, hd + 7); g.lineTo(bx - 2, hip); g.stroke(); g.lineWidth = 5; g.beginPath(); g.moveTo(bx - 2, hip); g.lineTo(lerp(px + 2, px + 3, L), yy(lerp(0.5, 0.1, L))); g.lineTo(lerp(px, bx - 11, L), yy(0.05)); g.stroke(); g.fillStyle = '#b5862e'; g.fillRect(px - 9 - L * 3, hd + 7, 5, 13); g.fillStyle = A.HAT.driver; g.beginPath(); g.arc(px + 1, hd, 5.5, 0, 7); g.fill(); g.fillRect(px - 5, hd, 13, 2.2); g.strokeStyle = '#2b2d2f'; g.lineWidth = 3; g.beginPath(); g.moveTo(px + 2, hd + 11); g.lineTo(px + 15, hd + 11); g.stroke();
+    const L = p.low, hd = yy(eye), hip = yy(lerp(0.95, 0.42, L)), bx = px - lerp(0, 7, L); g.strokeStyle = '#c9a55c'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 6; g.beginPath(); g.moveTo(px, hd + 7); g.lineTo(bx - 2, hip); g.stroke(); g.lineWidth = 5; g.beginPath(); g.moveTo(bx - 2, hip); g.lineTo(lerp(px + 2, px + 3, L), yy(lerp(0.5, 0.1, L))); g.lineTo(lerp(px, bx - 11, L), yy(0.05)); g.stroke(); g.fillStyle = '#b5862e'; g.fillRect(px - 9 - L * 3, hd + 7, 5, 13); g.fillStyle = A.HAT.nozzle; g.beginPath(); g.arc(px + 1, hd, 5.5, 0, 7); g.fill(); g.fillRect(px - 5, hd, 13, 2.2); g.strokeStyle = '#2b2d2f'; g.lineWidth = 3; g.beginPath(); g.moveTo(px + 2, hd + 11); g.lineTo(px + 15, hd + 11); g.stroke();
     if (Z.spray) { g.strokeStyle = 'rgba(205,230,242,.9)'; g.lineWidth = Z.spray === 1 ? 2.4 : 1.2; (Z.spray === 1 ? [0] : [-14, -7, 0, 7]).forEach((q) => { g.beginPath(); g.moveTo(px + 15, hd + 11); g.lineTo(Math.min(X(end), px + (Z.spray === 1 ? 150 : 72)), hd + 11 + q); g.stroke(); }); }
     const inIt = eye > layerAt(at(Math.floor(p.x), Math.floor(p.y))) - 0.05 && p.smoke > 0.25; g.strokeStyle = inIt ? '#ff8a6b' : '#9fd0b4'; g.lineWidth = 1; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(px + 9, hd); g.lineTo(X(end), hd); g.stroke(); g.setLineDash([]); return inIt;
   };

@@ -2,21 +2,31 @@
 // 1) 지령: 벨, "화재출동, 화재출동", 지령서와 주소, 신고 전화 순서로 나온다. 2) 활동복: 방화복을 입기 전 차림
 (function (D) {
   'use strict';
+  // 장비실은 실제로 따로 없다: 차고와의 사이 벽을 걷어 한 칸으로 쓴다. 뒤쪽 창고 벽과 출동 스위치가 붙은 기둥만 남긴다
+  // 벽 상자는 station.js의 부딪힘 계산과 같은 물건이라, 새로 만들지 않고 그 자리에서 크기만 바꾼다
+  { const M = D.STATION, wall = (y0, y1) => M.walls.find(({ b }) => b[0] === 4.4 && b[1] === y0 && b[3] === y1).b, set = (b, y0, y1) => { b[1] = y0; b[3] = y1; }; set(wall(22.5, 29.5), 22.5, 26.1); set(wall(32, 36), 28.2, 29); M.gaps = M.gaps.filter((b) => b[0] !== 4.4); M.rooms.gear[0] = 4.4; }
   // 벨은 2.6초짜리(hear.js)라 1초 먼저 울리기 시작한다. 시계는 전처럼 0초부터 간다
   // 벨이 멎으면 상황실이 "화재출동, 화재출동"부터 부른다. 그 말이 끝날 때(3.3초쯤) 지령서가 뽑히고, 이어서 주소가 나온다. 신고 전화는 지령이 끝난 다음이다
   // 원래 규칙(station.js)은 신고 전화가 먼저이고 지령이 10.6초라, 그쪽 말은 걸러 내고 여기 시간표로 다시 낸다
   const CALL = D.CALLS = [[1.6, '상황실', '화재출동, 화재출동. 중앙로 12, 한빛빌딩 3층. 송현펌프, 구급차 출동.', 'radio'], [9.8, '신고자', '불났어요! 3층에서 연기가 막 나와요. 안에 사람이 있어요!', 'caller'], [15.5, '상황실', '다시 알립니다. 중앙로 12, 한빛빌딩 3층 화재. 구조대상자 있음.', 'radio']];
   // 지령서가 뜨면 뛰어가는 사람들이 한마디씩 한다. 소리 없이 말풍선으로만 뜨고 차례를 기다리지 않는다. [시간, 몇 번째 사람, 이름, 말(판마다 하나)]
-  const CHAT = D.CHAT = [[4.1, 0, '팀장', ['출동이다!']], [5.9, 1, '진압 3', ['한빛빌딩 3층입니다! 뛰어요!', '화재 출동입니다! 장비실로!']], [7.7, 2, '진압 2', ['방화복부터 입겠습니다!', '장갑이랑 랜턴 챙기겠습니다!']], [12.6, 1, '진압 3', ['공기호흡기 압력 확인했습니다!', '면체 챙겼습니다!']], [16.6, 2, '진압 2', ['안에 사람이 있답니다! 서두르시죠!', '3층 화재니까 수관 넉넉히 챙기겠습니다!']]];
+  const CHAT = D.CHAT = [[4.1, 0, '팀장', ['출동이다!']], [5.9, 1, '진압 3', ['한빛빌딩 3층입니다! 뛰어요!', '화재 출동입니다! 차고로!']], [7.7, 2, '진압 2', ['방화복부터 입겠습니다!', '아 내가 왠지 오늘 조용하네 라는 말 하지 말라고 했지?']], [12.6, 1, '진압 3', ['내가 진짜 출동 걸릴줄 알았냐고!', '얼른 장비 착용하자!']], [16.6, 2, '진압 2', ['안에 사람이 있답니다! 서두르시죠!', '목소리가 엄청 급박해보여 이건 진짜 화재다!']]];
   const mine = (e) => e.n === 'print' || e.n === 'alarm' || e.n === 'say' && (e.text === '출동 예고. 신고자 통화를 연결합니다.' || e.text === '화재다! 뛰어!' || CALL.some((c) => c[2] === e.text));
   const OUT = D.SHEET = { bell: -1, print: 3.3, ready: 4, x: 4.32, y: 39.62 }, OLD = 11.8, step0 = D.stepStation, it = D.STATION.items.sheet;
   // 할 일. 출동 스위치는 팀장이 누르기도 해서 목록에 넣지 않는다
   D.stationTodo = (S) => { const h = S.has; return [['해야 할 일', false, '', true], ['지령서 챙기기', !!h.sheet, '챙기면 빨라짐'], ['방화복 하의, 방화신발 신기', !!h.pants], ['방화복 상의 입기', !!h.coat], ['헬멧 쓰기', !!h.helmet], ['운전석에 탑승하기', S.state !== 'walk']]; }; D.STATION.items.pants.name = '방화복 하의, 방화신발 신기'; D.STATION.items.door.name = '운전석에 탑승하기';
   D.sheetReady = (S) => S.t > OUT.ready;
+  // 물건 곁에 서 있거나 E를 누르면 어디를 보고 있든 챙길 수 있다. station.js는 바라보는 것만 고르므로, 바라보는 것이 없을 때 가장 가까운 것 쪽을 본 셈 친다
+  const still = (inp) => !!inp.use || !inp.go && !inp.side;
+  function beside(S, inp) {
+    if (S.state !== 'walk' || !still(inp) || S.t <= 0) return 0; const p = S.me, h = S.has, M = D.STATION.items, can = { sheet: S.t > OLD, pants: true, coat: h.pants, helmet: h.coat, button: !S.pressed, door: h.helmet }, l = []; let seen = false;
+    for (const id in M) { if (h[id] || !can[id]) continue; const dx = M[id].x - p.x, dy = M[id].y - p.y, d = Math.hypot(dx, dy); if (d > (id === 'door' ? 1.5 : 1.35)) continue; if (d < 0.3 || (dx * Math.cos(p.a) + dy * Math.sin(p.a)) / d > 0.62) seen = true; l.push([d - (id === S.target ? 1 : 0), Math.atan2(dy, dx) || 1e-9]); }
+    return seen || !l.length ? 0 : l.sort((a, b) => a[0] - b[0])[0][1];
+  }
   D.stepStation = function (S, inp, dt) {
-    const before = S.t; if (S.pickChat === undefined) S.pickChat = Math.floor(Math.random() * 1000); step0(S, inp, dt); S.ev = S.ev.filter((e) => !mine(e)); if (before < OUT.bell && S.t >= OUT.bell) S.ev.push({ n: 'alarm' }); CALL.forEach(([t, who, text, voice]) => { if (before < t && S.t >= t) S.ev.push({ n: 'say', who, text, voice }); }); CHAT.forEach(([t, i, who, l], k) => { if (before < t && S.t >= t) S.ev.push({ n: 'chat', who, m: S.crew[i], text: l[(S.pickChat + k * 7) % l.length] }); }); if (before < OUT.print && S.t >= OUT.print) S.ev.push({ n: 'print' });
+    const before = S.t; if (S.pickChat === undefined) S.pickChat = Math.floor(Math.random() * 1000); const aim = beside(S, inp); if (!aim) step0(S, inp, dt); else { const p = S.me, a = p.a; p.a = aim; step0(S, Object.assign({}, inp, { go: 0, side: 0 }), dt); p.a = D.angle(a + D.angle(p.a - aim)); } S.ev = S.ev.filter((e) => !mine(e)); if (before < OUT.bell && S.t >= OUT.bell) S.ev.push({ n: 'alarm' }); CALL.forEach(([t, who, text, voice]) => { if (before < t && S.t >= t) S.ev.push({ n: 'say', who, text, voice }); }); CHAT.forEach(([t, i, who, l], k) => { if (before < t && S.t >= t) S.ev.push({ n: 'chat', who, m: S.crew[i], text: l[(S.pickChat + k * 7) % l.length] }); }); if (before < OUT.print && S.t >= OUT.print) S.ev.push({ n: 'print' });
     if (S.state !== 'walk' || S.has.sheet || S.target || !D.sheetReady(S) || S.t > OLD) { S.early = 0; return; }
-    const p = S.me, dx = it.x - p.x, dy = it.y - p.y, d = Math.hypot(dx, dy); if (d > 1.35 || (d > 0.3 && (dx * Math.cos(p.a) + dy * Math.sin(p.a)) / d < 0.62)) { S.early = 0; return; }
+    const p = S.me, dx = it.x - p.x, dy = it.y - p.y, d = Math.hypot(dx, dy); if (d > 1.35 || (d > 0.3 && !still(inp) && (dx * Math.cos(p.a) + dy * Math.sin(p.a)) / d < 0.62)) { S.early = 0; return; }
     S.target = 'sheet'; if (!inp.use || !S.free) { S.early = 0; return; }
     if (!S.early) S.ev.push({ n: 'take', id: 'sheet' }); S.early = (S.early || 0) + dt; S.hold = S.early; if (S.early < it.hold) return;
     S.has.sheet = true; S.early = S.hold = 0; S.target = null; S.free = false; S.ev.push({ n: 'got', id: 'sheet' });

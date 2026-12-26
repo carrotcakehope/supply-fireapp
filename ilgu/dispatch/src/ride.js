@@ -9,7 +9,7 @@
   // id는 도착지. 운전 규칙은 trip.js
   R.start = function (seed, from, id) {
     R.id = id || 'villa'; const P = D.place(R.id); D.ADDRESS = P.wrong ? [P.addr + ' ' + P.name, ...P.wrong] : ADDR0; $('paperA').textContent = P.addr;
-    const G = R.G = D.newGame(seed || (Date.now() % 100000), R.id); R.from = from || 'station'; R.over = false; acc = 0; past = []; todo = ''; tap = {}; pick = 0; endT = 0; $('paperF').textContent = P.name + ' ' + FL(); $('paperN').textContent = `제 0214-${String(G.seed % 1000).padStart(3, '0')}호`; sketch(G, P); $('says').textContent = ''; $('ask').hidden = $('wait').hidden = $('paper').hidden = true; V.start(); D.sound.hushVoice(); D.sound.init(); D.sound.shutter(false); if (R.from === 'station') G.radio = 1; /* 주소와 층을 알려 주는 첫 무전은 운전부터 시작할 때만. 소방서에서는 벨과 지령이 먼저다 */ D.step(G, { gas: 0, brake: 1, steer: 0 }, 1e-4); G.time = 0;
+    const G = R.G = D.newGame(seed || (Date.now() % 100000), R.id); R.from = from || 'station'; R.over = false; acc = 0; past = []; todo = ''; D.guide.clear(); tap = {}; pick = 0; endT = 0; $('paperF').textContent = P.name + ' ' + FL(); $('paperN').textContent = `제 0214-${String(G.seed % 1000).padStart(3, '0')}호`; sketch(G, P); $('says').textContent = ''; $('ask').hidden = $('wait').hidden = $('paper').hidden = true; V.start(); D.sound.hushVoice(); D.sound.init(); D.sound.shutter(false); if (R.from === 'station') G.radio = 1; /* 주소와 층을 알려 주는 첫 무전은 운전부터 시작할 때만. 소방서에서는 벨과 지령이 먼저다 */ D.step(G, { gas: 0, brake: 1, steer: 0 }, 1e-4); G.time = 0;
     if (R.from === 'station') { G.S = D.newStation(G.seed); G.truck.siren = false; } mode(); V.draw(G, 0); hud(0);
   };
   R.stop = () => { R.G = null; R.over = false; D.sound.shutter(false); $('ask').hidden = true; document.body.classList.remove('walk', 'drive'); };
@@ -49,7 +49,7 @@
   function leave(G, S) { G.turnout = S.t; G.missed = S.missed; G.noSheet = S.has.sheet === 'told'; G.pre = D.clamp(S.t, 0, 150); G.S = null; G.hush = false; G.time = 0; G.radio = 1; G.moved = false; D.sound.shutter(false); $('ask').hidden = $('wait').hidden = $('paper').hidden = true; mode(); G.ev.push({ n: 'say', who: '상황실', text: '송현펌프, 출동 확인. 2분 안에 도착 바랍니다.', voice: 'radio' }); }
   function events(G) {
     const ev = G.ev; G.ev = []; ev.forEach((e) => {
-      if (e.n === 'say') { e.text = local(e.text); if (!e.text) return; D.app.say(e); } else if (e.n === 'hit') { D.sound.hit(e.grade); V.shake = Math.max(V.shake, e.grade === 1 ? 0.45 : 1); if (e.grade === 1) D.app.say({ who: '조수석', text: `${e.what}에 긁혔어요!`, mute: true }); } else if (e.n === 'bump') { D.sound.bump(e.hard); if (e.hard > 0.15) V.shake = Math.max(V.shake, 0.2 + e.hard * 0.45); } else if (e.n === 'siren') D.sound.click(); else if (e.n === 'end') { R.over = true; endT = G.state === 'done' ? 1.5 : G.body && G.body.dead ? 0.5 : 0.9; }
+      if (e.n === 'say') { e.text = local(e.text); if (!e.text) return; D.app.say(e); } else if (e.n === 'hit') { D.sound.hit(e.grade); V.shake = Math.max(V.shake, e.grade === 1 ? 0.45 : 1); if (e.grade === 1) D.app.say({ who: '조수석', text: `${e.what}에 긁혔다!`, mute: true }); } else if (e.n === 'bump') { D.sound.bump(e.hard); if (e.hard > 0.15) V.shake = Math.max(V.shake, 0.2 + e.hard * 0.45); } else if (e.n === 'siren') D.sound.click(); else if (e.n === 'end') { R.over = true; endT = G.state === 'done' ? 1.5 : G.body && G.body.dead ? 0.5 : 0.9; }
     });
   }
   R.key = function (code) { const G = R.G; if (!G || R.over) return; if (code === 'KeyF' && !G.S) tap.siren = true; if (code === 'KeyR') R.start(G.seed, R.from, R.id); };
@@ -57,7 +57,7 @@
   // ---- 화면 글자
   function hud(dt) {
     const G = R.G, S = G.S; if (S) {
-      const l = D.stationTodo(S), key = JSON.stringify(l); if (key !== todo) { todo = key; const cur = l.findIndex((q, i) => !q[1] && !q[3] && !(q[2] && l.slice(i + 1).some((r) => r[1]))); /* 위에서부터. 안 챙겨도 되는 지령서는 건너뛰고 옷을 입었으면 다음 일로 넘어간다 */ $('todo').innerHTML = l.map(([t, ok, more, head], i) => `<li class="${head ? 'head' : ok ? 'ok' : i === cur ? 'cur' : ''}">${more && !ok ? '<small>' + more + '</small>' : ''}${t}</li>`).join(''); }
+      const l = D.stationTodo(S), key = JSON.stringify(l); if (key !== todo) { todo = key; const cur = l.findIndex((q, i) => !q[1] && !q[3] && !(q[2] && l.slice(i + 1).some((r) => r[1]))); /* 위에서부터. 안 챙겨도 되는 지령서는 건너뛰고 옷을 입었으면 다음 일로 넘어간다 */ D.guide.steps($('todo'), l, cur); }
       $('todo').hidden = S.t < 0 || S.state !== 'walk'; const q = S.state === 'walk' && S.target && D.STATION.items[S.target]; $('use').hidden = !q; if (q) { $('useText').textContent = q.name; $('useBar').style.width = Math.min(100, S.hold / q.hold * 100) + '%'; }
       const w = S.state === 'seat' && S.seat > 1.4 && !S.asked; $('wait').hidden = !w; if (w) $('wait').textContent = S.delay ? '상황실에 주소 다시 확인 중' : !S.all ? '동료 탑승을 기다리는 중' : '셔터가 열리는 중';
       const t = Math.max(0, S.t); $('tName').textContent = S.t < 0 ? '새벽 2시 14분, 출동 대기 중' : '지령 뒤 지난 시간'; $('clock').textContent = S.t < 0 ? '' : D.clock(t); $('goal').textContent = `목표 ${D.clock(D.TURNOUT)} 안에 차고 출발`; $('timeFill').style.width = Math.min(100, t / D.TURNOUT * 100) + '%'; $('time').className = t > D.TURNOUT ? 'gauge bad' : t > D.TURNOUT - 8 ? 'gauge mid' : 'gauge';

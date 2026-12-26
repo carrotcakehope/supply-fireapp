@@ -10,7 +10,7 @@
   const PAGES = {
     walk: ['소방서', [[WASD, '뛰기', ''], [key('E'), '입기, 챙기기, 타기', '글자가 뜨면 꾹 누른다']]],
     drive: ['운전', [[key('W') + key('S'), '가속, 브레이크', '멈춘 뒤 S는 후진'], [key('A') + key('D'), '핸들', ''], [wide('스페이스바'), '엔진사이렌', '누르는 동안 앞차가 비켜 준다'], [key('F'), '전자사이렌', '']]],
-    floor: ['건물 안', [[WASD, '걷기', '보는 쪽은 마우스'], [key('E'), '문, 창문, 사람, 면체', '글자가 뜨면 꾹 누른다'], [mouse('l'), '직사', '멀리 닿는다. 불 밑동에 끊어 쏜다'], [mouse('r'), '분무', '가까이. 열을 식히고 연기를 띄운다'], [key('Shift'), '낮추기', '덜 뜨겁고 더 보인다. C는 눌러 두기'], [key('R'), '관창 내려놓기, 다시 잡기', ''], [key('Q'), '도움 부르기', '관창을 놓았으면 오른쪽 단추도 된다']]],
+    floor: ['건물 안', [[WASD, '걷기', '보는 쪽은 마우스'], [key('E'), '문, 창문, 사람, 면체', '글자가 뜨면 꾹 누른다'], [mouse('l'), '직사', '멀리 닿는다. 불 밑동에 끊어 쏜다'], [mouse('r'), '분무', '가까이. 짧게 쏘면 연기가 뜨고, 오래 쏘면 내려앉는다'], [key('Shift'), '낮추기', '덜 뜨겁고 더 보인다. C는 눌러 두기'], [key('R'), '관창 내려놓기, 다시 잡기', ''], [key('Q'), '도움 부르기', '관창을 놓았으면 오른쪽 단추도 된다']]],
   };
   const COMMON = `<p class="g-foot">${key('Esc')} 멈춤 ${key('N')} 소리 켜고 끄기</p>`, rows = (p) => `<div class="g-rows">${PAGES[p][1].map(([k, t, s]) => `<div><span>${k}</span><p><b>${t}</b>${s ? `<small>${s}</small>` : ''}</p></div>`).join('')}</div>`;
   U.rows = (p) => rows(p) + COMMON;
@@ -30,23 +30,54 @@
   // 처음 한 번 띄우는 창의 속. 띄운 것으로 적어 둔다
   U.first = (p) => { seen[p] = 1; save('keys.' + p, '1'); return `<h2>${p === 'drive' ? '운전 키' : '화재진압 키'}</h2><p class="g-sub">시간은 멈춰 있다. 다 봤으면 시작을 누른다.</p>${U.board(p)}`; };
   U.how = function (box, at) { // 탭 세 개. at은 처음에 펼칠 곳
-    let pic = false; const show = (p, focus) => { box.innerHTML = `<div class="g-tabs">${Object.keys(PAGES).map((q) => `<button type="button" data-p="${q}" aria-pressed="${q === p}">${PAGES[q][0]}</button>`).join('')}</div>${USED[p] ? `<button type="button" class="g-swap">${pic ? '설명으로 보기' : '키보드 그림으로 보기'}</button>` : ''}${pic && USED[p] ? U.board(p) : rows(p) + COMMON}`; const sw = box.querySelector('.g-swap'); if (sw) sw.onclick = () => { pic = !pic; show(p); box.querySelector('.g-swap').focus(); }; box.querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => show(b.dataset.p, true); if (focus && b.dataset.p === p) b.focus(); }); }; show(at || 'walk');
+    let pic = false; const show = (p, focus) => { box.innerHTML = `<div class="g-tabs">${Object.keys(PAGES).map((q) => `<button type="button" data-p="${q}" aria-pressed="${q === p}">${PAGES[q][0]}</button>`).join('')}</div>${USED[p] ? `<button type="button" class="g-swap">${pic ? '설명으로 보기' : '키보드 그림으로 보기'}</button>` : ''}${pic && USED[p] ? U.board(p) : rows(p) + COMMON}${p === 'floor' ? '<button type="button" class="g-swap" id="g-tour">화점층 안내 그림으로 보기</button>' : ''}`; if (p === 'floor') box.querySelector('#g-tour').onclick = () => U.tour(box, () => show('floor', true), '조작법으로'); const sw = box.querySelector('.g-swap'); if (sw) sw.onclick = () => { pic = !pic; show(p); box.querySelector('.g-swap').focus(); }; box.querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => show(b.dataset.p, true); if (focus && b.dataset.p === p) b.focus(); }); }; show(at || 'walk');
+  };
+
+  // ---- 할 일: 다 늘어놓지 않고 지금 할 것 하나만 크게 보여 준다. 끝내면 줄을 긋고 잠깐 뒤에 다음 것으로 바뀐다
+  // l: [글, 끝났는지, 덧붙임, 머리글인지, 어떻게, 그림], cur: 지금 할 것, foot: 아래에 작게 적을 것
+  const PIC = { fire: ['assets/fx/fire1.webp', '불'], man: ['assets/new/carry.webp', '사람을 업고 나가는 대원'] }, pic = (k) => (PIC[k] ? `<img class="${k}" src="${PIC[k][0]}" alt="${PIC[k][1]}">` : '');
+  let step = null; U.steps = function (box, l, cur, foot) {
+    if (cur < 0) { if (step !== '') { step = ''; box.innerHTML = '<li class="head">할 일을 다 했다</li>'; } return; } const q = l[cur]; let h = cur; while (h >= 0 && !l[h][3]) h--; let n = 0, k = 1; if (h >= 0) for (let i = h + 1; i < l.length && !l[i][3]; i++) { n++; if (l[i][1]) k++; }
+    if (step !== q[0]) { const was = step && l.find((r) => r[0] === step && r[1]); step = q[0]; box.innerHTML = `<li class="head"></li>${was ? `<li class="was">${was[0]}</li>` : ''}<li class="cur">${pic(q[5])}<span><b>${q[0]}</b><small></small><i></i></span></li><li class="foot"></li>`; }
+    const put = (s, t) => { const e = box.querySelector(s); if (e.textContent !== t) e.textContent = t; }; put('.head', h < 0 ? '지금 할 일' : `${l[h][0]} ${k}/${n}`); put('.cur small', q[2] || ''); put('.cur i', q[4] || ''); put('.foot', (foot || []).join('\n'));
+  };
+  U.clear = () => { step = null; };
+  // 건물에 들어가기 전에 목표를 그림으로 잠깐 보여 준다. 시간은 멈추지 않는다
+  U.goal2 = (n) => `<h2>못 나온 사람 ${n}명을 구해라</h2><div><figure>${pic('man')}<figcaption><b>사람 구하기</b>건물 안 구조대상자 ${n}명</figcaption></figure></div>`; // 완진하고 인원을 확인한 뒤
+  U.goal = (where) => `<h2>불을 끄고 사람을 구출해라</h2><div><figure>${pic('fire')}<figcaption><b>불 끄기</b>${where}</figcaption></figure><figure>${pic('man')}<figcaption><b>사람 구하기</b>임시응급의료소까지</figcaption></figure></div>`;
+
+  // ---- 화점층 안내: 화점층에 처음 들어설 때 시간을 멈추고 그림으로 알려 준다. 그림은 이 게임 화면을 잘라 둔 것이다(assets/guide)
+  // [제목, [[그림, 그림 설명, 넓은 그림이면 그 위에 붙일 이름표 [글, 왼쪽%, 위%]]], 설명]
+  const shot = (n) => `assets/guide/${n}.jpg`, TOUR = [
+    ['불을 찾아 끈다', [['assets/fx/fire1.webp', '이 불을 찾는다'], [shot('jet'), `${mouse('l')} 직사`]], '왼쪽 단추로 <b>불 밑동</b>을 겨누고 끊어 쏜다. 빨갛게 남은 불씨까지 적셔야 다시 붙지 않는다.'],
+    ['분무로 연기층을 안정시킨다', [[shot('fog'), `${mouse('r')} 분무`]], '오른쪽 단추로 <b>짧게</b> 쏘면 연기층이 떠서 앞이 보인다. 계속 쏘면 거꾸로 연기가 내려앉는다.'],
+    ['안 보이면 낮춘다', [[shot('stand'), '서 있을 때'], [shot('low'), `${key('Shift')} 낮췄을 때`]], '연기는 위에서부터 찬다. <b>기어가면</b> 연기 밑으로 앞이 보이고 덜 뜨겁다.'],
+    ['불이 가까우면 이렇게 보인다', [[shot('glow'), '', [['붉은 불빛', 9, 78], ['밀려오는 연기', 42, 78]]]], '<b>붉은 불빛</b>이 비치고, <b>연기</b>가 짙게 밀려오고, <b>타는 소리</b>가 커지는 쪽에 불이 있다.'],
+    ['문은 온도부터 본다', [[shot('door'), '뜨거운 문'], [shot('open'), '열면 화염이 나온다']], `문 앞에서 ${key('E')}를 꾹 누르면 손을 대 본다. <b>뜨거우면 바로 안쪽이 불이다.</b> 문 옆에 낮게 붙어 화염이 지나간 뒤 들어간다.`],
+    ['공기가 떨어지면 나온다', [[shot('air'), '왼쪽 위 공기 경고'], [shot('tank'), '1층 정문 밖 공기통']], '2분 남으면 경보가 울리고 왼쪽 위가 <b>빨갛게</b> 바뀐다. 1층 정문 밖에서 공기통을 갈고 <b>다시 들어간다.</b>'],
+    ['쓰러진 사람을 구한다', [[shot('down'), '쓰러진 사람'], ['assets/new/carry.webp', '구급대까지 옮긴다', null, 'man']], `가까이 가서 ${key('E')}를 꾹 누른다. 불을 끄는 동안에는 <b>진압 3과 4</b>에게 맡기고, 다 끄면 직접 정문 밖 구급대까지 옮긴다.`],
+  ];
+  U.tourFresh = () => U.on && !seen.tour && read('tour') !== '1';
+  // done: 다 보거나 건너뛸 때. last: 마지막 단추에 적을 말
+  U.tour = function (box, done, last) {
+    seen.tour = 1; save('tour', '1'); let i = 0; TOUR.forEach((q) => q[1].forEach((f) => { new Image().src = f[0]; }));
+    const show = () => { const [t, figs, text] = TOUR[i], end = i === TOUR.length - 1; box.innerHTML = `<div class="g-tour"><p class="g-count">${TOUR.map((q, k) => `<i class="${k === i ? 'on' : k < i ? 'was' : ''}"></i>`).join('')}<span>${i + 1} / ${TOUR.length}</span></p><h2>${t}</h2><div class="g-figs${figs.length < 2 ? ' one' : ''}">${figs.map(([src, cap, tags, c]) => `<figure><div><img class="${c || ''}" src="${src}" alt="">${(tags || []).map(([s, x, y]) => `<em style="left:${x}%;top:${y}%">${s}</em>`).join('')}</div>${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`).join('')}</div><p class="g-say">${text}</p><div class="row"><button type="button" class="btn red" data-t="next">${end ? last : '다음'}</button>${i ? '<button type="button" class="btn" data-t="prev">이전</button>' : ''}${end ? '' : '<button type="button" class="btn g-skip" data-t="skip">건너뛰기</button>'}</div></div>`; box.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { const w = b.dataset.t; if (w === 'skip' || w === 'next' && end) { done(); return; } i += w === 'next' ? 1 : -1; show(); }; }); box.querySelector('[data-t="next"]').focus(); }; show();
   };
 
   // ---- 환경설정
   U.on = read('coach') !== '0';
   U.settings = function (box, changed) {
     const pick = (name, id, now, list, more) => `<div class="g-set" role="group" aria-label="${name}"><b>${name}</b><span>${list.map(([v, t]) => `<button type="button" data-s="${id}" data-v="${v}" aria-pressed="${v === now}">${t}</button>`).join('')}</span><small>${more}</small></div>`;
-    box.innerHTML = pick('소리', 'snd', D.sound.on ? '1' : '0', [['1', '켜기'], ['0', '끄기']], '게임 안에서는 N으로도 바꾼다') + pick('조작 안내', 'coach', U.on ? '1' : '0', [['1', '켜기'], ['0', '끄기']], '게임 안에서 필요한 키를 그때그때 알려 준다') + `<div class="g-set"><b></b><span><button type="button" data-s="again">안내 처음부터 다시 보기</button></span></div>` + pick('운전 화면', 'turn', read('turn') === '0' ? '0' : '1', [['1', '차를 따라 돌기'], ['0', '돌지 않기']], '어지러우면 돌지 않기. 늘 북쪽이 위다');
+    box.innerHTML = pick('소리', 'snd', D.sound.on ? '1' : '0', [['1', '켜기'], ['0', '끄기']], '게임 안에서는 N으로도 바꾼다') + pick('조작 안내', 'coach', U.on ? '1' : '0', [['1', '켜기'], ['0', '끄기']], '게임 안에서 필요한 키를 그때그때 알려 준다') + `<div class="g-set"><b></b><span><button type="button" data-s="again">안내 처음부터 다시 보기</button></span></div>` + pick('운전 화면', 'turn', read('turn') === '0' ? '0' : '1', [['1', '차를 따라 돌기'], ['0', '돌지 않기']], '어지러우면 돌지 않기. 늘 북쪽이 위다') + pick('화면 품질', 'look', D.quality.low ? 'low' : 'high', [['low', '저사양'], ['high', '높음']], '컴퓨터 성능이 좋으면 높음. 버벅이면 저사양');
     box.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => {
-      const s = b.dataset.s, v = b.dataset.v; if (s === 'snd' && (v === '1') !== D.sound.on) D.sound.toggle(); if (s === 'coach') { U.on = v === '1'; save('coach', v); if (!U.on) hide(); } if (s === 'turn') { save('turn', v === '0' ? '0' : null); turn(); } if (s === 'again') { U.reset(); U.on = true; save('coach', '1'); }
+      const s = b.dataset.s, v = b.dataset.v; if (s === 'snd' && (v === '1') !== D.sound.on) D.sound.toggle(); if (s === 'coach') { U.on = v === '1'; save('coach', v); if (!U.on) hide(); } if (s === 'look') D.quality.set(v === 'low'); if (s === 'turn') { save('turn', v === '0' ? '0' : null); turn(); } if (s === 'again') { U.reset(); U.on = true; save('coach', '1'); }
       if (changed) changed(); U.settings(box, changed); const q = box.querySelector(`[data-s="${s}"]${v ? `[data-v="${v}"]` : ''}`); if (s === 'again') q.textContent = '다시 보여 준다'; q.focus();
     }; });
   };
 
   // ---- 게임 안 안내: 필요한 때에 한 가지씩 띄우고, 해 보면 사라진다. 한번 해 본 것은 이 브라우저에 적어 두고 다시 띄우지 않는다
   let known = {}, skip = {}, cur = null, hold = 0, shown = 0, rest = 0, scan = 0, went = 0, last = null, area = '', fire = false, el = null; try { (JSON.parse(read('learn')) || []).forEach((k) => { known[k] = 1; }); } catch (e) { /* 깨진 기록은 버린다 */ }
-  U.reset = () => { known = {}; skip = {}; save('learn', null); Object.keys(USED).forEach((p) => { seen[p] = 0; save('keys.' + p, null); }); hide(); }; U.known = () => Object.keys(known); U.now = () => cur && cur.id;
+  U.reset = () => { known = {}; skip = {}; save('learn', null); seen.tour = 0; save('tour', null); Object.keys(USED).forEach((p) => { seen[p] = 0; save('keys.' + p, null); }); hide(); }; U.known = () => Object.keys(known); U.now = () => cur && cur.id;
   function hide() { cur = null; hold = shown = 0; if (el) el.hidden = true; }
   U.start = () => { skip = {}; rest = 0.8; went = 0; last = null; hide(); };
   const nearFire = (Z) => { const p = Z.me, W = globalThis.G.W, H = globalThis.G.H, F = Z.fireL.fire, px = Math.floor(p.x), py = Math.floor(p.y); if (p.f !== Z.ff) return false; for (let y = Math.max(0, py - 7); y <= Math.min(H - 1, py + 7); y++) for (let x = Math.max(0, px - 7); x <= Math.min(W - 1, px + 7); x++) { if (F[y * W + x] < 0.2) continue; const d = Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y); if (d > 7) continue; let ok = true; for (let i = 1; i < d * 2 && ok; i++) ok = !!Z.open[Math.floor(p.y + (y + 0.5 - p.y) * i / d / 2) * W + Math.floor(p.x + (x + 0.5 - p.x) * i / d / 2)]; if (ok) return true; } return false; };

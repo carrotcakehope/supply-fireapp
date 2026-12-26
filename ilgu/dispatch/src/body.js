@@ -19,8 +19,8 @@
   // 깎기. what은 화면에 뜰 자리
   D.hurt = function (G, id, n) {
     const B = G.body; if (!B || B.dead || n <= 0) return; B.z[id] += n; B.hp = Math.max(0, B.hp - n); B.sub = (G.time - B.at < 0.9 && B.last === id ? B.sub : 0) + n; B.last = id; B.at = G.time;
-    if (B.hp <= 0) { B.dead = 0.001; G.ev.push({ n: 'say', who: '조수석', text: '차가 퍼졌어요! 더는 못 갑니다!', voice: 'mate' }); }
-    else if (B.hp < 35 && !B.told) { B.told = true; G.ev.push({ n: 'say', who: '조수석', text: '차가 많이 상했어요. 더 부딪치면 퍼져요!', voice: 'mate' }); }
+    if (B.hp <= 0) { B.dead = 0.001; G.ev.push({ n: 'say', who: '조수석', text: '차가 퍼졌다! 더는 못 가겠다!', voice: 'mate' }); }
+    else if (B.hp < 35 && !B.told) { B.told = true; G.ev.push({ n: 'say', who: '조수석', text: '차가 많이 상했다. 더 부딪치면 퍼지겠어!', voice: 'mate' }); }
   };
   // 연기: 얼마 안 남으면 앞에서 새고, 퍼지면 뭉게뭉게 난다 (0~1)
   D.bodySmoke = (G) => { const B = G.body; return !B ? 0 : B.dead ? 1 : B.hp < 35 ? 0.25 + (35 - B.hp) / 35 * 0.4 : 0; };
