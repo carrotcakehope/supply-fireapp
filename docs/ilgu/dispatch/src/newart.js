@@ -2,6 +2,7 @@
 Object.assign((window.G = window.G || {}).ART, {
   acunit: 'assets/new/acunit.webp',
   airrack: 'assets/new/airrack.webp',
+  anne: 'assets/new/anne.webp',
   bench: 'assets/new/bench.webp',
   boots: 'assets/new/boots.webp',
   carry: 'assets/new/carry.webp',

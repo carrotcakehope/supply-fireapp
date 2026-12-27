@@ -1,19 +1,19 @@
-// 녹음한 목소리 (2D판만). 녹음이 있는 말은 녹음으로, 없는 말은 전처럼 컴퓨터 목소리로 나온다
+// 녹음한 목소리 (2D판만). 녹음이 있는 말은 녹음으로, 없는 말은 글자만 나온다
 // 무전 소리는 파일에 이미 입혀 두었다. 대사를 바꾸면 여기 글도 같이 바꾸고 다시 녹음해야 한다 (tests/voice.js가 확인)
 (function (D) {
   'use strict';
   // 방 이름은 너무 많아 글자로만 보여 주고 소리에서는 뺀다
   D.spoken = (s) => s.replace(/ (지하 1층|\d층) (왼쪽|가운데|오른쪽) .+에 있다던/, ' $1 $2에 있다던').replace(/^(지하 1층|\d층) (왼쪽|가운데|오른쪽) .+에 있다던/, '$1 $2에 있다던');
   // 한 사람이 읽은 목소리: 화면에 뜨는 이름 → voice/ 안의 묶음. 여기 없는 이름은 다른 팀이다
-  const CAST = D.CAST = { 팀장: 'chief', 조수석: 'chief', '진압 2': 'mate', '진압 3': 'mate2', '진압 4': 'mate2', 지휘대: 'command', 기관원: 'pump', 구급대: 'medic', 나: 'me' }, OWN = ['상황실', '내비', '신고자', '안에 있는 사람'];
-  D.clipOf = (who, text, kind) => { const C = D.CLIP || {}, k = OWN.includes(who) ? who : CAST[who] || 'crew', t = D.spoken(text); return (kind === 'radio' && C[k + ' 무전|' + t]) || C[k + '|' + t] || C[k + ' 무전|' + t]; };
+  const CAST = D.CAST = { 팀장: 'chief', 조수석: 'chief', '진압 2': 'mate', '진압 3': 'mate2', '진압 4': 'mate2', 기관원: 'pump', 구급대: 'medic', 나: 'me' }, OWN = ['상황실', '내비', '신고자', '안에 있는 사람'];
+  D.clipOf = (who, text, kind, man) => { const C = D.CLIP || {}, k = who === '안에 있는 사람' ? (man ? 'man' : 'woman') : OWN.includes(who) ? who : CAST[who] || 'crew', t = D.spoken(text); return (kind === 'radio' && C[k + ' 무전|' + t]) || C[k + '|' + t] || C[k + ' 무전|' + t]; };
   const S = D.sound; if (!S || typeof Audio === 'undefined') return;
-  const robot = S.say, hush = S.hushVoice, talking = () => !!(window.speechSynthesis && speechSynthesis.speaking); let au = null, next = null, wait = 0, waiting = false;
+  const hush = S.hushVoice, talking = () => !!(window.speechSynthesis && speechSynthesis.speaking); let au = null, next = null, wait = 0, waiting = false;
   // 말이 겹치지 않게 한다: 녹음이 나오는 동안 들어온 말은 마지막 것 하나만 이어서 한다
   const after = () => { au = null; const q = next; next = null; if (q && S.now() - q.t < 5000) S.say(...q.a); };
   function play(src, vol) { const a = au = new Audio(src); a.volume = vol || 0.95; a.onended = a.onerror = () => { if (au === a) after(); }; a.play().catch(() => { if (au === a && !S.held) after(); }); }
-  S.say = function (text, kind, vol, who) {
-    const src = D.clipOf(who, text, kind); if (au) { next = { a: [text, kind, vol, who], t: S.now() }; return; } if (!src) { robot(text.replace(/화점/g, '화쩜') /* 글은 화점, 소리는 화쩜 */, kind, vol); return; } if (!S.on) return;
+  S.say = function (text, kind, vol, who, man) {
+    const src = D.clipOf(who, text, kind, man); if (au) { next = { a: [text, kind, vol, who, man], t: S.now() }; return; } if (!src) return; /* 녹음이 없으면 기계음 대신 글자만 (2026-12-27, 사용자가 정함) */ if (!S.on) return;
     clearInterval(wait); if (!talking()) { play(src, vol); return; }
     const t0 = S.now(); waiting = true; wait = setInterval(() => { if (S.held || talking() && S.now() - t0 < 2500) return; clearInterval(wait); waiting = false; hush(); if (!au) play(src, vol); }, 80); // 앞사람 말이 끝나기를 잠깐 기다린다
   };

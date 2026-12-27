@@ -15,4 +15,9 @@
     if (layer === 'body') put(p.body); else p.arm.forEach((e, i) => { const d = i ? 1 : -1, sx = AX + d * (AX - SX); c.save(); c.translate(AX, CY); c.rotate(turn || 0); c.translate(-AX, -CY); c.translate(sx, SY); if (back) { c.rotate(d * 0.05); c.scale(1, -1.3); } else c.rotate(-d * 0.2); c.translate(-sx, -SY); put(e); c.restore(); });
     c.restore(); return true;
   };
+  // 도움 부르기: 두 팔을 크게 흔들거나(far가 아니면), 한 손으로 어깨 무전기를 쥔다. t: 시작한 뒤 지난 초, len: 몸짓 길이
+  A.waver = function (c, who, t, len, far) {
+    const p = parts(who); if (!p) return false; const k = Math.min(1, t / 0.18, (len - t) / 0.25), put = (e) => A.blit(c, e, 0, 0, p.w, p.h); c.save(); c.imageSmoothingQuality = 'high'; c.scale(K, K); c.translate(-AX, -CY); put(p.body);
+    p.arm.forEach((e, i) => { const d = i ? 1 : -1, sx = AX + d * (AX - SX); c.save(); c.translate(sx, SY); if (far) { if (i) { c.rotate(-0.75 * k); c.scale(1, 1 - 0.42 * k); } } else { c.rotate(d * (0.3 + 0.5 * Math.sin(t * 13)) * k); c.scale(1, 1 + 0.18 * k); } c.translate(-sx, -SY); put(e); c.restore(); }); c.restore(); return true;
+  };
 })(globalThis.G.art);

@@ -37,7 +37,7 @@
     const wrong = road === 'main' && Math.abs(tc) > 0.7 && F.q * tc < 0.75, before = wrong && (X - tx) * Math.sign(tc) > -6 && (X - tx) * Math.sign(tc) < 120; // 역주행으로 사거리에 다가가는 중
     // 차고 앞: 소방차가 정말 나오는 동안만 큰길 차를 세운다. 그 전에는 평소처럼 다닌다
     F.outSignal = !!(loud && G.time < 30 && ty > 5 && Math.abs(tx) < 14 && (Math.abs(t.v) > 0.3 || ty < 24));
-    const exits = {}; for (const c of F.cars) { const to = TO[c.lane.id]; if (to && c.s > c.lane.at[7] + 3 && !(c.crash > 0)) { c.lane = lanes[to[0]]; c.home = to[0]; c.s = to[1](c); } const d = c.s - c.len / 2 - c.lane.stop; c.box = c.s + c.len / 2 > c.lane.stop + 0.4 && d < K.stop * 2 + OUT; c.core = c.box && d < K.stop * 2 - 6; if (c.box) exits[c.lane.id[0]] = Math.min(exits[c.lane.id[0]] || 1e9, c.s); }
+    const exits = {}; for (const c of F.cars) { const to = TO[c.lane.id]; if (to && c.s > c.lane.at[7] + 3 && !(c.crash > 0)) { c.lane = lanes[to[0]]; c.home = to[0]; c.s = to[1](c); } const d = c.s - c.len / 2 - c.lane.stop; c.box = c.s + c.len / 2 > c.lane.stop + 0.4 && d < K.stop * 2 + OUT && !c.line; /* line: 빨간불에 비켜서느라 정지선을 조금 넘은 차. 사거리에 들어선 것이 아니다 */ c.core = c.box && d < K.stop * 2 - 6; if (c.box) exits[c.lane.id[0]] = Math.min(exits[c.lane.id[0]] || 1e9, c.s); }
 
     let pace = 0;
     for (const c of F.cars) {
@@ -62,7 +62,7 @@
 
       let want = 0, facing = false, mode = '';
       if (t && road) {
-        const [ux, uy] = DIR[L.id[0]], m = mid(L), ex = tx - c.x, ey = ty - c.y, dx = ex * ux + ey * uy, dy = -ex * uy + ey * ux, same = tc * ux + ts * uy, on = L.axis === road && !(L.turn && toStop < 6);
+        const [ux, uy] = DIR[L.id[0]], m = mid(L), ex = tx - c.x, ey = ty - c.y, dx = ex * ux + ey * uy, dy = -ex * uy + ey * ux, same = tc * ux + ts * uy, on = L.axis === road && !(L.turn && toStop < -0.6); /* 정지선에 선 우회전 차도 사이렌을 듣는다 */
         const behind = on && same > 0.4 && dx < 0 && dx > -80 && Math.abs(dy) < 9, beside = same > 0.4 && dx >= 0 && dx < 9 && Math.abs(dy) < 6;
         // 마주 오는 차: 소방차가 이쪽 차로로 넘어와 있으면 멀리서부터 알아챈다
         const mine = on && takes(F, m), both = on && takes(F, m) && takes(F, Math.sign(m) * (L.inner ? 4.95 : 1.75)), ours = on && (mine || takes(F, Math.sign(m) * (L.inner ? 4.95 : 1.75)));
@@ -88,6 +88,9 @@
         // 역주행으로 사거리에 다가오면 그 차로로 들어올 차는 정지선에서 기다린다
         if (before && loud && toStop > 0 && stoppable && (L.axis === 'main' ? same < 0 : L.turn && L.id[0] === (tc > 0 ? 'S' : 'N'))) halt = true;
       }
+      // 비켜 주려는 우회전 차는 빨간불이어도 돌아 나간다. 들어갈 길로 오는 차가 없을 때만
+      if (c.yield && L.turn && halt && sig === 'r' && toStop < 14 && !(c.froze > 0)) { const id = TO[L.id] && TO[L.id][0]; if (id && !F.cars.some((o) => o !== c && !(o.crash > 0) && (o.core && o.lane.id[0] !== L.id[0] || o.lane.id[0] === id[0] && !o.lane.inner && o.s > o.lane.stop - 4 - o.v * 2.5 && o.v > 0.5 && o.s < o.lane.stop + K.stop * 2 + 2))) halt = false; }
+      c.line = halt && toStop > -0.6 && c.v < 3;
       if (F.outSignal && L.axis === 'main') { const line = L.id[0] === 'E' ? -17 - K.x0 : K.x1 - 30, g = line - c.s - half; if (g > 0 && c.v * c.v / 2 / 4.5 < g) see(g + 1.4, 0); }
       if (c.yield) { if (blast) c.wide = true; c.held = t && Math.abs(t.v) < 1.5 ? (c.held || 0) + dt : Math.max(0, (c.held || 0) - dt); } else c.wide = c.held = 0; if (!c.yield) c.ask = false;
 

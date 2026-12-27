@@ -1,4 +1,4 @@
-// 도시 도면: 큰길(중앙로) 하나, 신호 교차로 하나, 교차 도로에서 들어가는 빌라 골목 하나. 그림은 없고 치수만 있다
+// 도시 도면: 큰길(행복로) 하나, 신호 교차로 하나, 교차 도로에서 들어가는 빌라 골목 하나. 그림은 없고 치수만 있다
 // 처음에는 fire-dispatch/src/city.js를 복사해 썼다. 사거리를 가깝게 당기고 골목을 더 꺾으면서 이 폴더 것이 되었다
 (function (D) {
   'use strict';
@@ -117,9 +117,9 @@
     C.route = D.path([[0, 30], [0, 9], [6, 3.4], [X - 9.4, 3.4], [X - 3.4, 9.4], [X - 3.4, ey - 6], [X + 3, ey], [mx - 3, ey], [mx, ey + 3], [mx, my - 3], [mx + 3, my], [nx - 3, my], [nx, my + 3], [nx, 120 + DY]]);
     const at = (x, y) => C.route.near(x, y).s;
     C.turns = [
-      { s: at(2, 6), turn: 1, text: '우회전', road: '중앙로' }, { s: at(X - 6, 6), turn: 1, text: '우회전', road: '시장사거리', cross: true, far: '우회전입니다.' },
-      { s: at(X - 1, ey - 2), turn: -1, text: '좌회전', road: '중앙로12길', near: '잠시 후 좌회전입니다. 맞은편 차를 살피세요.', in: 45 }, { s: at(mx - 1, ey + 1), turn: 1, text: '우회전', road: '골목 안', near: '골목 끝에서 우회전입니다.', in: 24 }, { s: at(mx + 1, my - 1), turn: -1, text: '좌회전', road: '골목 안', near: '골목 끝에서 좌회전입니다.', in: 24 },
-      { s: at(nx - 1, my + 1), turn: 1, text: '우회전', road: '골목 안', near: '골목 끝에서 우회전입니다.', in: 24 }, { s: C.route.len, turn: 2, text: '도착', road: '한빛빌딩', near: '목적지 부근입니다.', in: 34 },
+      { s: at(2, 6), turn: 1, text: '우회전', road: '행복로' }, { s: at(X - 6, 6), turn: 1, text: '우회전', road: '시장사거리', cross: true, far: '우회전입니다.' },
+      { s: at(X - 1, ey - 2), turn: -1, text: '좌회전', road: '행복로12길', near: '잠시 후 좌회전입니다. 맞은편 차를 살피세요.', in: 45 }, { s: at(mx - 1, ey + 1), turn: 1, text: '우회전', road: '골목 안', near: '골목 끝에서 우회전입니다.', in: 24 }, { s: at(mx + 1, my - 1), turn: -1, text: '좌회전', road: '골목 안', near: '골목 끝에서 좌회전입니다.', in: 24 },
+      { s: at(nx - 1, my + 1), turn: 1, text: '우회전', road: '골목 안', near: '골목 끝에서 우회전입니다.', in: 24 }, { s: C.route.len, turn: 2, text: '도착', road: '불꽃빌딩', near: '목적지 부근입니다.', in: 34 },
     ];
     C.start = D.STATION.truck;
 

@@ -32,27 +32,59 @@
   // 사무실에서 일하던 진압 4: 벨이 울리면 출동 스위치부터 누르고(to), 차고로 뛰어가 옷을 입고 탄다
   const SW = D.SWITCH; CREW.push({ job: '진압 4', slot: 10.45, stop: -0.5, put: 1.7, wait: 2.7, v: 3.5, dress: 3.6, look: 9, at: [7.05, 41.22, PI / 2], act: 'desk', to: [[6.1, 40.5], [SW.x + 0.05, SW.y + 0.62]], path: [[2, 40.1], [1.9, 37.5], [8.6, 37.5], [8.75, 35.2], [10.45, 27.5]], out: [[6, 31.3], [3.2, 31.3], [2.3, 29.9], [1.95, 27.7]] });
   // 구급대: 체력단련실에서 역기 드는 한 명, 마네킹으로 심폐소생술 훈련 두 명. hat: 헬멧을 쓰는 자리의 y
-  const DOLL = D.DOLL = [-9.3, 31.85], AID = [
+  D.CHEST = -9.3 - 0.43; /* 애니인형 가슴 한가운데 x */ const DOLL = D.DOLL = [-9.3, 31.85], AID = [
     { job: '구급 1', stop: 0.3, put: 2, wait: 4, v: 3.4, at: [-6.6, 41.9, -PI / 2], act: 'lift', hat: 28.6, path: [[-7.85, 40.4], [-7.8, 37.3], [8.5, 37], [8.7, 35.3], [1.6, 32.6], [-4.4, 32.3], [-9.6, 30.4], [-11.7, 28.6]], out: [[-9.4, 29.35], [-6.8, 29.2]] },
-    { job: '구급 2', stop: 0, put: 2.7, wait: 3.8, v: 3.15, at: [DOLL[0], DOLL[1] + 0.44, -PI / 2], act: 'press', hat: 27.8, path: [[-8.2, 31.2], [-9.6, 30.2], [-11.7, 27.8]], out: [[-9.4, 29.35], [-5.4, 29.35], [-5.45, 25]] },
+    { job: '구급 2', stop: 0, put: 2.7, wait: 3.8, v: 3.15, at: [D.CHEST, DOLL[1] + 0.44, -PI / 2], act: 'press', hat: 27.8, path: [[-8.2, 31.2], [-9.6, 30.2], [-11.7, 27.8]], out: [[-9.4, 29.35], [-5.4, 29.35], [-5.45, 25]] },
     { job: '구급 3', stop: -0.2, put: 2.3, wait: 3.6, v: 3.15, at: [DOLL[0] - 1.45, DOLL[1], 0], act: 'bag', hat: 27, path: [[-11.2, 30], [-11.7, 27]], out: [[-9, 25.8], [-8.12, 25]] },
   ];
 
+  // 너무 빨리 다 준비한다고 해서 모두 조금씩 늦춘다: 뛰는 빠르기 0.9배, 방화복 입는 시간 1.2배, 구급대 헬멧 쓰는 시간 1.9초(전에는 1.5초). 목표 0:30 안에 출발할 수는 있어야 한다 (2026-12-27, 사용자가 정함)
+  const HAT = 1.9; [...CREW, ...AID].forEach((c) => { c.v *= 0.9; if (c.dress) c.dress *= 1.2; });
+
+  // 출동마다 직원들이 하던 일이 다르다: 0 훈련, 1 쉬는 시간, 2 장비 점검, 3 청소, 4 회의와 운동. 자리와 하던 일과 뛰는 길만 바뀌고, 옷 입고 타는 순서는 같다 (2026-12-27, 사용자가 정함)
+  // up: 앉았다가 일어서는 자리. 자는 사람은 두지 않는다(침대를 뺀 것과 같은 까닭). 진압 4는 스위치를 눌러야 해서 늘 사무실에 있다
+  const HALL = [8.6, 37.3], BAY = [8.75, 35.2], REST_OUT = [[-2.65, 40.4], [-2.75, 37.6], HALL, BAY], GYM_OUT = [[-7.85, 40.2], [-7.8, 37.5], HALL, BAY], WEST = [[1.6, 32.6], [-4.4, 32.3], [-9.6, 30.4]], AMB = [[-5.2, 29.7], [-9.6, 30]], sit = (y) => ({ at: [REST[2] - 0.28, y, PI], act: 'sit', prop: 'phone', up: [REST[2] - 0.85, y] });
+  const PLANS = D.PLANS = [
+    {},
+    { '진압 1': Object.assign(sit(41.6), { path: [...REST_OUT, [9.6, 27.5]] }), '진압 2': Object.assign(sit(42.7), { prop: 'cup', path: [...REST_OUT, [11.2, 27.5]] }), '진압 4': { at: [5.2, 45.2, -PI / 2], act: 'sit', prop: 'cup', up: [5.2, 44.55], put: 1.4, wait: 2.3, to: [[5.4, 43.4], [5.5, 40.6], [SW.x + 0.05, SW.y + 0.62]] }, '구급 1': Object.assign(sit(43.8), { path: [...REST_OUT, ...WEST, [-11.7, 28.6]] }), '구급 2': { at: [1.2, 42.8, PI / 2], act: 'stand', prop: 'cup', path: [[1.9, 40.2], [1.9, 37.5], HALL, BAY, ...WEST, [-11.7, 27.8]] }, '구급 3': { at: [RUN[2], 44.3, PI / 2], act: 'run', path: [[RUN[2], 43.1], ...GYM_OUT, ...WEST, [-11.7, 27]] } },
+    { '팀장': { at: [1.78, 25.4, PI], act: 'check', prop: 'board', path: [[2.2, 27.6], [6.4, 27.5]] }, '진압 1': { at: [11.6, 31, 0], act: 'check', v: 2.7, dress: 5.6, path: [[10.2, 28.6], [9.6, 27.5]] }, '진압 2': { at: [-11.5, 34, PI], act: 'check', dress: 4.6, path: [[-7, 32.4], [1.9, 32.6], [5, 29.6], [11.2, 27.5]] }, '구급 1': { at: [-5.4, 26, PI], act: 'check', v: 2.6, prop: 'board', path: [...AMB, [-11.7, 28.6]] }, '구급 2': { at: [-6.8, 29.1, -PI / 2], act: 'check', v: 2.6, path: [[-9.6, 29.7], [-11.7, 27.8]] }, '구급 3': { at: [-11.5, 30.9, PI], act: 'check', v: 2.6, path: [[-11.2, 29.6], [-11.7, 27]] } },
+    { '팀장': { at: [11.55, 40.1, 0], act: 'check', path: [[1.95, 40.15], [1.9, 37.4], [8.7, 37.4], BAY, [6.4, 27.5]] }, '진압 1': { at: [6.6, 32, -PI / 2], act: 'mop', v: 2.7, dress: 5.6, path: [[9.6, 27.5]] }, '진압 2': { at: [1.76, 28.4, PI], act: 'wash', v: 2.7, dress: 6, path: [[3, 28.8], [11.2, 27.5]] }, '진압 4': { at: [3.7, 41.9, -PI / 2], act: 'mop' }, '구급 1': { at: [-5.36, 26, PI], act: 'wash', path: [...AMB, [-11.7, 28.6]] }, '구급 2': { at: [-8.2, 42.6, -PI / 2], act: 'mop', path: [...GYM_OUT, ...WEST, [-11.7, 27.8]] }, '구급 3': Object.assign(sit(42.6), { path: [...REST_OUT, ...WEST, [-11.7, 27]] }) },
+    { '팀장': { at: [1.2, 45.1, -PI / 2], act: 'stand', prop: 'board', path: [[2.8, 45], [2.8, 42.6], [1.95, 40.2], [1.9, 37.4], [8.7, 37.4], BAY, [6.4, 27.5]] }, '진압 1': { at: [0.8, 42.8, PI / 2], act: 'stand', path: [[1.9, 40.2], [1.9, 37.5], HALL, BAY, [9.6, 27.5]] }, '진압 4': { at: [2.75, 43.7, PI], act: 'stand', put: 1.4, wait: 2.3 }, '구급 2': { at: [-9.6, 42, -PI / 2], act: 'stretch', path: [...GYM_OUT, ...WEST, [-11.7, 27.8]] }, '구급 3': Object.assign(sit(42.6), { path: [...REST_OUT, ...WEST, [-11.7, 27]] }) },
+  ];
+  // 판마다 따로 적은 빠르기와 옷 입는 시간도 똑같이 늦춘다
+  PLANS.forEach((p) => Object.values(p).forEach((c) => { if (c.v) c.v *= 0.9; if (c.dress) c.dress *= 1.2; }));
+  // 다음 판에 할 일: 바로 앞 판과는 겹치지 않는다
+  let last = -1; D.nextPlan = (seed) => { let k = Math.floor(D.rng(seed + 911)() * (last < 0 ? PLANS.length : PLANS.length - 1)); if (last >= 0 && k >= last) k++; return (last = k); };
+
+  // 내가 시작하는 자리: 사무실, 화장실(손 씻기), 대기실(옷장 앞), 체력단련실(비어 있는 러닝머신). 출동마다 바뀌고 바로 앞 판과 안 겹친다 (2026-12-27, 사용자가 정함)
+  // 하던 모습일 뿐이라 시키는 일은 없다. 움직이는 키를 누르거나 벨이 울리면 그만둔다
+  const STARTS = D.STARTS = [null, { name: '화장실', at: [-10.3, 37.18, -PI / 2], act: 'wash' }, { name: '대기실', at: [-3.4, 43.3, PI], act: 'locker' }, { name: '체력단련실', at: [RUN[0], 44.3, PI / 2], act: 'run' }];
+  let lastAt = -1; D.nextStart = (seed) => { let k = Math.floor(D.rng(seed + 613)() * (lastAt < 0 ? STARTS.length : STARTS.length - 1)); if (lastAt >= 0 && k >= lastAt) k++; return (lastAt = k); };
+  function idle(S, inp, dt) { const w = S.mine, p = S.me; if (!w) return; if (inp.go || inp.side || S.t >= BELL) { S.mine = null; return; } [p.x, p.y, p.a] = w.at; p.vx = p.vy = p.v = 0; const t = S.clk; w.run = w.act === 'run'; if (w.run) p.step += dt * 2.5; w.reach = w.run ? 0 : w.act === 'wash' ? 0.75 + Math.sin(t * 9) * 0.12 : 0.6 + Math.sin(t * 1.7) * 0.3; }
+
   const new0 = D.newStation, step0 = D.stepStation, todo0 = D.stationTodo;
-  D.newStation = function (seed) {
-    const S = new0(seed); S.t = BELL - 6.5 - D.rng(seed + 57)() * 2; /* 시작부터 첫 지령(1.6초)까지 9~11초. 전에는 14~17초라 너무 길었다(3분의 2로 줄임) */ S.clk = 0;
-    S.crew = CREW.map((c) => ({ c: Object.assign({}, c, c.to ? { wait: Infinity } : {}), from: c.wait, v: c.v, /* 스위치를 누를 때까지는 station.js가 움직이지 않는다 */ x: c.at[0], y: c.at[1], a: c.at[2], i: 0, stage: 'run', step: 0, t: 0, dressed: 0, moving: false }));
-    S.aid = AID.map((c) => ({ c: Object.assign({}, c), from: c.wait, v: c.v, x: c.at[0], y: c.at[1], a: c.at[2], i: 0, stage: 'run', step: 0, hat: 0, moving: false })); return S;
+  D.newStation = function (seed, plan, start) {
+    const S = new0(seed), P = PLANS[S.plan = plan || 0]; S.t = BELL - 6.5 - D.rng(seed + 57)() * 2; /* 시작부터 첫 지령(1.6초)까지 9~11초. 전에는 14~17초라 너무 길었다(3분의 2로 줄임) */ S.clk = 0;
+    S.crew = CREW.map((c) => Object.assign({}, c, P[c.job])).map((c) => ({ c: Object.assign({}, c, c.to ? { wait: Infinity } : {}), prop: c.prop, from: c.wait, v: c.v, /* 스위치를 누를 때까지는 station.js가 움직이지 않는다 */ x: c.at[0], y: c.at[1], a: c.at[2], i: 0, stage: 'run', step: 0, t: 0, dressed: 0, moving: false }));
+    S.aid = AID.map((c) => Object.assign({}, c, P[c.job])).map((c) => ({ c, prop: c.prop, from: c.wait, v: c.v, x: c.at[0], y: c.at[1], a: c.at[2], i: 0, stage: 'run', step: 0, hat: 0, moving: false })); if (![...S.crew, ...S.aid].some((m) => m.c.act === 'run')) S.belt = 0; [...S.crew, ...S.aid].forEach((m) => { if (m.c.act !== 'hose') work(S, m, 0); }); /* 첫 장면부터 하던 자리에 있다 */ if (STARTS[start || 0]) { S.mine = Object.assign({}, STARTS[start]); idle(S, {}, 0); } return S;
   };
   D.resting = (S) => S.t < BELL; D.itemOf = (S) => (S.target ? M.items[S.target] : null);
   // 여러 번 하는 사람은 기다리지 않게 벨을 바로 울릴 수 있다
   D.ringNow = (S) => { if (S.t < BELL - 0.02) S.t = BELL - 0.02; };
+  // 복도에서는 모두 같은 활동복 차림이라 방화복 말을 하면 구급대원이 한 말처럼 보인다. 방화복을 실제로 입는 대원이 걸이 앞에서 입기 시작할 때 말한다 (2026-12-27, 사용자가 정함)
+  const DRESS = '방화복부터 입겠습니다!';
   const NOSHEET = '지령서 안 가져왔어? 사무실에서 챙겨 와!';
+  // 지령이 떨어진 뒤 지령서 없이 차고에 들어서면 혼잣말로 깨닫는다. 한 판에 한 번 (2026-12-27, 사용자가 정함)
+  const FORGOT = '아 맞다 지령서 안 챙겼다', inBay = (p) => p.y < M.rooms.bay[3];
+  // 벨이 울린 뒤 내가 뛰는 빠르기. station.js 값(초당 4.5m, 방화복을 입으면 4.0m)에 곱한다. 동료보다 혼자 너무 빨랐다 (2026-12-27, 사용자가 정함)
+  const PACE = D.MYPACE = 0.8;
   D.stepStation = function (S, inp, dt) {
-    S.clk += dt; [...S.crew, ...S.aid].forEach((m) => { pace(S, m); if (S.t + dt >= BELL && S.t >= m.from) m.reach = 0; });
+    const was = inBay(S.me); S.clk += dt; [...S.crew, ...S.aid].forEach((m) => { pace(S, m); if (S.t + dt >= BELL && S.t >= m.from) m.reach = 0; });
     // 지령서가 없으면 운전석에 못 탄다. 옷을 덜 입었을 때 하는 말은 station.js에 있다
     if (S.state === 'walk' && S.target === 'door' && S.has.helmet && !S.has.sheet && inp.use) { if (S.t > (S.deny || 0)) { S.deny = S.t + 4; S.ev.push({ n: 'deny', text: NOSHEET }); } inp = Object.assign({}, inp, { use: false }); }
-    step0(S, inp, dt); [...S.crew, ...S.aid].forEach((m) => { if (S.t < m.from) before(S, m, dt); }); S.aid.forEach((m) => aid(S, m, dt)); S.crew.forEach((m) => { if (m.c.to) toSwitch(S, m, dt); }); S.me.bare = S.state === 'walk' && D.barefoot(S.me);
+    if (S.state === 'walk' && S.t >= 0) { const k = PACE / Math.max(1, Math.hypot(inp.go, inp.side)); inp = Object.assign({}, inp, { go: inp.go * k, side: inp.side * k }); }
+    step0(S, inp, dt); idle(S, inp, dt); if (S.t > 0 && !was && inBay(S.me)) S.entered = true; if (S.entered && !S.forgot && S.state === 'walk' && !S.has.sheet && D.sheetReady(S) && inBay(S.me)) { S.forgot = true; S.ev.push({ n: 'think', text: FORGOT }); }
+    [...S.crew, ...S.aid].forEach((m) => { if (S.t < m.from) before(S, m, dt); }); S.aid.forEach((m) => aid(S, m, dt)); S.crew.forEach((m) => { if (!m.c.to) return; toSwitch(S, m, dt); if (m.stage === 'dress' && !m.told) { m.told = true; if (S.pickChat % 2 === 0) S.ev.push({ n: 'chat', who: m.c.job, m, text: DRESS }); } }); S.me.bare = S.state === 'walk' && D.barefoot(S.me); [...S.crew, ...S.aid].forEach((m) => { m.bare = m.stage === 'run' && D.barefoot(m); if (S.t >= m.from) { m.pose = null; if (m.prop && !m.drop) { m.drop = m.prop; m.prop = null; } } });
     if (S.state === 'walk') S.aid.forEach((m) => { if (m.stage === 'in') return; const p = S.me, dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy); if (d < 0.5 && d > 0.01) { p.x += dx / d * (0.5 - d) * 0.5; p.y += dy / d * (0.5 - d) * 0.5; D.keepOut(p, 0.27); } });
   };
 
@@ -67,14 +99,25 @@
   // hear: 고개를 들고 듣는 정도, k: 내려놓은 정도(0~1)
   function settle(S, m, dt) {
     const c = m.c, w = c.act, h = m.held, k = ease((S.t - c.put) / (m.from - 0.25 - c.put)), hear = ease((S.t - c.stop) / 0.5) * (1 - k), hand = Math.sin(k * PI); m.moving = false; const turn = (d) => { m.a = h.a + d * hear; };
-    if (w === 'desk') { turn(c.to ? 0.5 : -0.45); m.reach = lerp(h.reach, 0.35, hear) * (1 - k) + hand * 0.95; /* 서류를 밀어 놓고 일어선다 */ }
+    if (w === 'sit') { const up = ease(k * 1.6 - 0.6); m.pose = k < 0.55 ? 'sit' : null; m.x = lerp(h.x, c.up[0], up); m.y = lerp(h.y, c.up[1], up); turn(0.4); m.reach = lerp(h.reach, 0.25, hear) * (1 - k); if (k > 0.35) stow(m); /* 화면을 끄거나 잔을 놓고 일어선다 */ }
+    else if (NEAR.includes(w)) { turn(0.6); m.reach = lerp(h.reach, 0.3, hear) * (1 - k) + hand * 0.8; if (k > 0.5) stow(m); /* 들고 있던 것을 내려놓는다 */ }
+    else if (w === 'desk') { turn(c.to ? 0.5 : -0.45); m.reach = lerp(h.reach, 0.35, hear) * (1 - k) + hand * 0.95; /* 서류를 밀어 놓고 일어선다 */ }
     else if (w === 'hose') { turn(0.55); m.reach = Math.max(h.reach * (1 - ease((S.t - c.stop) / 0.5)) + 0.45 * hear, hand); m.x = h.x + 0.2 * ease(k * 2 - 1); /* 말던 호스를 바닥에 놓고 물러선다 */ }
     else if (w === 'run') { S.belt = 1 - ease((S.t - c.stop) / 1.7); if (S.belt > 0.03) { m.moving = true; m.step += dt * 2.5 * S.belt; } m.reach = hand * 0.9; /* 정지 단추를 누르고 발판이 서면 내려선다 */ }
     else if (w === 'lift') { m.lift = lerp(h.lift, 0.12, ease((S.t - c.stop) / 0.8)) * (1 - ease(k * 1.5)); m.reach = 1 - ease((k - 0.65) / 0.35); }
     else if (w === 'press') { m.y = lerp(h.y, c.at[1], ease((S.t - c.stop) / 0.3)); turn(0.6); m.reach = lerp(h.reach, 0.4, hear) * (1 - k); S.dip = 0; }
     else { turn(-0.5); m.reach = 0.9 * (1 - ease((k - 0.5) / 0.5)); }
   }
+  // 앉아 있거나 닦거나 살펴보는 일. 손에 든 것(prop)은 그림에서 붙인다
+  const NEAR = ['stand', 'check', 'mop', 'wash', 'stretch'], stow = (m) => { if (m.prop) { m.drop = m.prop; m.prop = null; m.put = [m.x, m.y, m.a]; } };
   function work(S, m, dt) {
+    { const w = m.c.act, [x, y, a] = m.c.at, t = S.clk + m.c.at[1] * 3; m.moving = false;
+      if (w === 'sit') { m.pose = w; m.reach = m.c.prop === 'cup' ? 0.45 + 0.35 * ease(Math.sin(t * 0.9) * 3 - 1.6) : 0.6 + Math.sin(t * 2.3) * 0.04; }
+      else if (w === 'stand') { m.a = a + Math.sin(t * 0.7) * 0.22; m.reach = m.c.prop === 'board' ? 0.7 : m.c.prop ? 0.45 + 0.35 * ease(Math.sin(t * 0.9) * 3 - 1.6) : 0.12; }
+      else if (w === 'check') { const s = Math.sin(t * 0.55) * 0.55, v = Math.cos(t * 0.55); m.x = x - Math.sin(a) * s; m.y = y + Math.cos(a) * s; m.moving = Math.abs(v) > 0.35; m.step += dt * Math.abs(v) * 0.8; m.a = a + Math.sin(t * 1.3) * 0.2; m.reach = 0.6 + Math.sin(t * 2) * 0.3; }
+      else if (w === 'mop') { const s = Math.sin(t * 0.4) * 0.8; m.prop = 'mop'; m.x = x + s; m.moving = Math.abs(Math.cos(t * 0.4)) > 0.3; m.step += dt * 0.7; m.a = a + Math.sin(t * 3) * 0.28; m.reach = 0.75 + Math.sin(t * 3) * 0.2; }
+      else if (w === 'wash') { const s = Math.sin(t * 0.35) * 0.9; m.prop = 'sponge'; m.x = x; m.y = y + s; m.a = a + Math.sin(t * 5) * 0.16; m.reach = 0.85 + Math.sin(t * 5) * 0.15; m.moving = Math.abs(Math.cos(t * 0.35)) > 0.5; m.step += dt * 0.6; }
+      else if (w === 'stretch') { m.a = a + Math.sin(t * 1.6) * 0.7; m.reach = 0.5 + 0.5 * Math.sin(t * 0.8); } }
     { const w = m.c.act, t = S.clk; if (w === 'desk') m.reach = typing(t, m); else if (w === 'run') { S.belt = 1; m.moving = true; m.step += dt * 2.5; } else if (w === 'hose') { const k = S.hisRoll = roll(t); m.x = rollAt(k) + 0.58; m.reach = 0.85 + Math.sin(t * 7) * 0.15; } else if (w === 'lift') { m.reach = 1; m.lift = 0.5 - Math.cos(t * 2.2) * 0.5; } else if (w === 'press') { m.reach = 1; S.dip = Math.max(0, Math.sin(t * 11.5)); m.y = m.c.at[1] - S.dip * 0.07; /* 1분에 110번 */ } else if (w === 'bag') { m.reach = 0.9; m.x = m.c.at[0] + Math.max(0, Math.sin(t * 1.3)) * 0.04; } }
   }
   // 길을 따라 한 걸음. 다 왔으면 true. 내가 앞을 막으면 잠깐 기다린다
@@ -93,7 +136,7 @@
   // 구급대: 헬멧 걸이까지 뛰어가 흰 헬멧을 쓰고 구급차에 탄다
   function aid(S, m, dt) {
     const c = m.c; if (S.t < BELL) return; m.moving = false; if (m.stage === 'in' || S.t < c.wait) return;
-    if (m.stage === 'hat') { m.a = D.angle(m.a + D.angle(PI - m.a) * Math.min(1, dt * 9)); m.hat = Math.min(1, m.hat + dt / 1.5); m.reach = m.hat < 0.5 ? 1 : 0; if (m.hat >= 1) { m.stage = 'out'; m.i = 0; } return; }
+    if (m.stage === 'hat') { m.a = D.angle(m.a + D.angle(PI - m.a) * Math.min(1, dt * 9)); m.hat = Math.min(1, m.hat + dt / HAT); m.reach = m.hat < 0.5 ? 1 : 0; if (m.hat >= 1) { m.stage = 'out'; m.i = 0; } return; }
     if (go(S, m, m.stage === 'run' ? c.path : c.out, c.v, dt)) { m.stage = m.stage === 'run' ? 'hat' : 'in'; if (m.stage === 'in') S.ev.push({ n: 'board', job: c.job }); }
   }
   D.aidReady = (S) => S.aid.every((m) => m.stage === 'in');
@@ -103,23 +146,43 @@
   // 바닥에 놓인 것과 돌아가는 발판. 사람보다 먼저 그린다
   const READY = D.ready = {};
   READY.floor = function (c, S) {
+    const all = [...S.crew, ...S.aid];
     // 호스: 아직 안 만 쪽은 납작하게 누워 있고, 만 쪽은 둥글게 커진다
-    { const y = HOSE.y, k = S.hisRoll || 0, x = rollAt(k), r = 0.13 + 0.17 * Math.sqrt(k), end = HOSE.x1 - 0.5; c.lineCap = 'butt'; [['rgba(0,0,0,.35)', 0.15, 0.04], ['#a89a6c', 0.13, 0], ['#ddd1a6', 0.09, 0]].forEach(([f, w, o]) => { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.moveTo(x, y + o); c.lineTo(end, y + o); c.stroke(); }); box(c, end - 0.14, y - 0.07, 0.17, 0.14, 0.03, '#8b9296'); box(c, end - 0.2, y - 0.055, 0.07, 0.11, 0.02, '#c9ced0');
+    if (S.crew.some((m) => m.c.act === 'hose')) { const y = HOSE.y, k = S.hisRoll || 0, x = rollAt(k), r = 0.13 + 0.17 * Math.sqrt(k), end = HOSE.x1 - 0.5; c.lineCap = 'butt'; [['rgba(0,0,0,.35)', 0.15, 0.04], ['#a89a6c', 0.13, 0], ['#ddd1a6', 0.09, 0]].forEach(([f, w, o]) => { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.moveTo(x, y + o); c.lineTo(end, y + o); c.stroke(); }); box(c, end - 0.14, y - 0.07, 0.17, 0.14, 0.03, '#8b9296'); box(c, end - 0.2, y - 0.055, 0.07, 0.11, 0.02, '#c9ced0');
       const im = A.img.hoseroll; c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(x + 0.03, y + 0.05, r, 0, 7); c.fill(); if (im) { c.save(); c.translate(x, y); c.rotate(-k * 14); c.imageSmoothingQuality = 'high'; c.drawImage(im, -r * 1.12, -r * 1.08, r * 2.24, r * 2.16); c.restore(); } else { c.fillStyle = '#ddd1a6'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } }
     // 러닝머신 발판이 흘러가는 줄
-    S.belt = S.belt === undefined ? 1 : S.belt; S.flow = (S.flow || 0) + S.belt * Math.max(0, S.clk - (S.clk0 === undefined ? S.clk : S.clk0)); S.clk0 = S.clk; if (S.belt > 0.01) { const x = RUN[1], y0 = 43.55, y1 = 45.13; c.save(); c.beginPath(); c.rect(x - 0.27, y0, 0.54, y1 - y0); c.clip(); c.fillStyle = 'rgba(255,255,255,.13)'; for (let y = y0 - (S.flow * 2.6 % 0.3); y < y1; y += 0.3) c.fillRect(x - 0.27, y, 0.54, 0.05); c.restore(); }
+    S.belt = S.belt === undefined ? 1 : S.belt; S.flow = (S.flow || 0) + S.belt * Math.max(0, S.clk - (S.clk0 === undefined ? S.clk : S.clk0)); S.clk0 = S.clk; if (S.belt > 0.01) for (const m of all) { if (m.c.act !== 'run') continue; const x = m.c.at[0], y0 = 43.55, y1 = 45.13; c.save(); c.beginPath(); c.rect(x - 0.27, y0, 0.54, y1 - y0); c.clip(); c.fillStyle = 'rgba(255,255,255,.13)'; for (let y = y0 - (S.flow * 2.6 % 0.3); y < y1; y += 0.3) c.fillRect(x - 0.27, y, 0.54, 0.05); c.restore(); }
+    if (S.mine && S.mine.run) { const x = S.mine.at[0], y0 = 43.55, y1 = 45.13; c.save(); c.beginPath(); c.rect(x - 0.27, y0, 0.54, y1 - y0); c.clip(); c.fillStyle = 'rgba(255,255,255,.13)'; for (let y = y0 - (S.clk * 2.6 % 0.3); y < y1; y += 0.3) c.fillRect(x - 0.27, y, 0.54, 0.05); c.restore(); } // 내가 뛰는 러닝머신
     // 심폐소생술 마네킹과 매트
     const [x, y] = DOLL, dip = S.dip || 0; box(c, x - 1.12, y - 0.4, 2.06, 0.84, 0.05, 'rgba(0,0,0,.35)'); box(c, x - 1.16, y - 0.44, 2.06, 0.84, 0.05, '#2f5f86'); c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 0.02; c.strokeRect(x - 1.1, y - 0.38, 1.94, 0.72);
+    // 애니인형: 회색과 자주색 지퍼 윗옷, 남색 바지, 맨발 (2026-12-27, 사용자가 정함. 사진을 보고 제미나이로 그림). 누를 때 가슴이 눌려 어두워진다. 그림이 없으면 아래 옛 그림이 나온다
+    const anne = A.img.anne; if (anne) { const w = 1.78, h = w * anne.height / anne.width, X = x - 1.04, Y = y - 0.02 - h / 2; c.save(); c.imageSmoothingQuality = 'high'; c.filter = 'brightness(0) opacity(.35)'; c.drawImage(anne, X + 0.03, Y + 0.045, w, h); c.filter = 'none'; c.drawImage(anne, X, Y, w, h); const g = c.createRadialGradient(D.CHEST, y - 0.02, 0.02, D.CHEST, y - 0.02, 0.17); g.addColorStop(0, `rgba(10,14,20,${dip * 0.55})`); g.addColorStop(1, 'rgba(10,14,20,0)'); c.fillStyle = g; c.fillRect(D.CHEST - 0.2, y - 0.22, 0.4, 0.4); c.restore(); } else {
     box(c, x - 0.5, y - 0.26, 0.9, 0.52, 0.16, '#1c2a38'); box(c, x - 0.52, y - 0.28, 0.9, 0.52, 0.16, '#c9d3da'); box(c, x - 0.14, y - 0.12, 0.24, 0.2, 0.06, `rgba(60,80,96,${0.25 + dip * 0.4})`); c.strokeStyle = '#8fa0ab'; c.lineWidth = 0.02; c.beginPath(); c.moveTo(x - 0.3, y - 0.02); c.lineTo(x + 0.34, y - 0.02); c.stroke();
-    c.fillStyle = '#3b2c22'; c.beginPath(); c.ellipse(x - 0.78, y - 0.02, 0.15, 0.13, 0, 0, 7); c.fill(); c.fillStyle = '#e4b795'; c.beginPath(); c.ellipse(x - 0.72, y - 0.02, 0.15, 0.115, 0, 0, 7); c.fill(); box(c, x - 0.74, y - 0.07, 0.12, 0.1, 0.03, 'rgba(120,190,210,.85)');
+    c.fillStyle = '#3b2c22'; c.beginPath(); c.ellipse(x - 0.78, y - 0.02, 0.15, 0.13, 0, 0, 7); c.fill(); c.fillStyle = '#e4b795'; c.beginPath(); c.ellipse(x - 0.72, y - 0.02, 0.15, 0.115, 0, 0, 7); c.fill(); box(c, x - 0.74, y - 0.07, 0.12, 0.1, 0.03, 'rgba(120,190,210,.85)'); }
     // 벗어 둔 내 신발. 방화복 바지를 입었으면 방화신발이다
-    if (S.state === 'walk' && D.barefoot(S.me)) { const [x, y] = [-2.75, SILL - 0.42], w = S.has.pants; [-0.1, 0.1].forEach((d) => { c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x + d + 0.02, y + 0.03, 0.07, 0.15, 0, 0, 7); c.fill(); c.fillStyle = w ? '#2a2724' : '#15161a'; c.beginPath(); c.ellipse(x + d, y, 0.07, 0.15, 0, 0, 7); c.fill(); c.fillStyle = w ? '#d8d24a' : '#3b3d44'; c.beginPath(); c.ellipse(x + d, y + 0.05, 0.04, 0.06, 0, 0, 7); c.fill(); }); }
+    const shoes = (x, w) => { const y = SILL - 0.42; [-0.1, 0.1].forEach((d) => { c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x + d + 0.02, y + 0.03, 0.07, 0.15, 0, 0, 7); c.fill(); c.fillStyle = w ? '#2a2724' : '#15161a'; c.beginPath(); c.ellipse(x + d, y, 0.07, 0.15, 0, 0, 7); c.fill(); c.fillStyle = w ? '#d8d24a' : '#3b3d44'; c.beginPath(); c.ellipse(x + d, y + 0.05, 0.04, 0.06, 0, 0, 7); c.fill(); }); }; if (S.state === 'walk' && D.barefoot(S.me)) shoes(-2.75, S.has.pants); all.filter((m) => m.c.act === 'sit').forEach((m, i) => { if (m.bare) shoes([-3.2, -2.32, -3.62][i % 3], false); });
+    all.forEach((m) => left(c, S, m));
     // 걸이에 남은 흰 헬멧
     S.aid.forEach((m) => { if (m.hat < 0.5) A.whiteHat(c, -12.36, m.c.hat, 0.34, PI); });
   };
+  // 물통, 벨이 울려 놓고 간 것. 사람보다 먼저 그린다
+  const line = (c, a, b, w, f) => { c.strokeStyle = f; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); }, disc = (c, x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+  const TOOL = {
+    phone(c) { box(c, -0.045, -0.47, 0.09, 0.16, 0.02, '#101216'); box(c, -0.035, -0.455, 0.07, 0.13, 0.01, '#9fd0f2'); },
+    cup(c) { disc(c, 0.02, -0.4, 0.055, '#f4f1ea'); disc(c, 0.02, -0.4, 0.038, '#6b4327'); },
+    board(c) { box(c, -0.12, -0.53, 0.24, 0.3, 0.02, '#7a5632'); box(c, -0.1, -0.5, 0.2, 0.25, 0.01, '#f3f3ec'); for (let i = 0; i < 4; i++) box(c, -0.075, -0.46 + i * 0.05, 0.15, 0.012, 0, '#9aa2a8'); },
+    mop(c) { line(c, [0.16, -0.12], [0, -1], 0.035, '#b98b4e'); for (let i = -3; i <= 3; i++) line(c, [0, -0.98], [i * 0.055, -1.17], 0.05, i % 2 ? '#d9dcd8' : '#f0f1ec'); },
+    sponge(c) { box(c, -0.02, -0.5, 0.18, 0.11, 0.03, '#f2c838'); [[-0.06, -0.52], [0.2, -0.5], [0.08, -0.55]].forEach(([x, y]) => disc(c, x, y, 0.035, 'rgba(255,255,255,.75)')); },
+  };
+  const held = (c, o, what) => { c.save(); c.translate(o.x !== undefined ? o.x : o[0], o.y !== undefined ? o.y : o[1]); c.rotate((o.a !== undefined ? o.a : o[2]) + PI / 2); TOOL[what](c); c.restore(); };
+  function left(c, S, m) {
+    const [x, y, a] = m.c.at, w = m.c.act; if (w === 'mop' || w === 'wash') { const bx = w === 'mop' ? x + 1.3 : x + 0.55, by = w === 'mop' ? y + 0.35 : y - 1.2; disc(c, bx + 0.03, by + 0.04, 0.2, 'rgba(0,0,0,.35)'); disc(c, bx, by, 0.19, w === 'mop' ? '#2f6fa8' : '#b5372b'); disc(c, bx, by, 0.15, '#a9cfe0'); disc(c, bx - 0.04, by - 0.05, 0.05, 'rgba(255,255,255,.6)'); }
+    if (m.drop && m.put && ['cup', 'mop', 'sponge', 'board'].includes(m.drop)) held(c, m.put, m.drop);
+  }
+  const duty0 = A.duty; A.duty = function (c, o, ...rest) { duty0(c, o, ...rest); if (o.prop) held(c, o, o.prop); };
   // 역기: 들고 있을 때는 손 앞에서 오르내리고(들면 조금 커 보인다), 벨이 울리면 바닥에 놓여 있다
   function bar(c, S) {
-    const m = S.aid.find((q) => q.c.act === 'lift'), up = S.t < m.from ? m.lift || 0 : 0, [x, y0] = m.c.at, y = y0 - 0.4, k = 1 + up * 0.13; c.save(); c.translate(x, y); [[0.04 + up * 0.1, 0.05 + up * 0.14, true], [0, 0, false]].forEach(([dx, dy, dark]) => { c.save(); c.translate(dx, dy); c.scale(k, k); box(c, -0.8, -0.022, 1.6, 0.044, 0.02, dark ? 'rgba(0,0,0,.35)' : '#c3c9cc'); [-1, 1].forEach((d) => [[0.6, 0.21], [0.68, 0.17]].forEach(([u, r]) => box(c, d * u - 0.032, -r, 0.064, r * 2, 0.025, dark ? 'rgba(0,0,0,.35)' : '#1a1c1e'))); c.restore(); }); c.restore();
+    const m = S.aid.find((q) => q.c.act === 'lift'), up = m && S.t < m.from ? m.lift || 0 : 0, [x, y0] = AID[0].at, /* 드는 사람이 없으면 바닥에 놓여 있다 */ y = y0 - 0.4, k = 1 + up * 0.13; c.save(); c.translate(x, y); [[0.04 + up * 0.1, 0.05 + up * 0.14, true], [0, 0, false]].forEach(([dx, dy, dark]) => { c.save(); c.translate(dx, dy); c.scale(k, k); box(c, -0.8, -0.022, 1.6, 0.044, 0.02, dark ? 'rgba(0,0,0,.35)' : '#c3c9cc'); [-1, 1].forEach((d) => [[0.6, 0.21], [0.68, 0.17]].forEach(([u, r]) => box(c, d * u - 0.032, -r, 0.064, r * 2, 0.025, dark ? 'rgba(0,0,0,.35)' : '#1a1c1e'))); c.restore(); }); c.restore();
   }
-  READY.people = (c, S) => { const lifted = S.t < S.aid[0].c.put; if (!lifted) bar(c, S); S.aid.forEach((m) => { if (m.stage !== 'in') A.duty(c, m, m.moving, 0, m.reach, m.hat >= 0.5); }); if (lifted) bar(c, S); };
+  READY.people = (c, S) => { const lifted = S.aid[0].c.act === 'lift' && S.t < S.aid[0].c.put; if (!lifted) bar(c, S); S.aid.forEach((m) => { if (m.stage !== 'in') A.duty(c, m, m.moving, 0, m.reach, m.hat >= 0.5); }); if (lifted) bar(c, S); };
 })(globalThis.D = globalThis.D || {});

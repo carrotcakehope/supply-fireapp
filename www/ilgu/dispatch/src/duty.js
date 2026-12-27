@@ -10,7 +10,7 @@
   // 원래 규칙(station.js)은 신고 전화가 먼저이고 지령이 10.6초라, 그쪽 말은 걸러 내고 여기 시간표로 다시 낸다
   const CALL = D.CALLS = [[1.6, '상황실', '화재출동, 화재출동. 중앙로 12, 한빛빌딩 3층. 송현펌프, 구급차 출동.', 'radio'], [9.8, '신고자', '불났어요! 3층에서 연기가 막 나와요. 안에 사람이 있어요!', 'caller'], [15.5, '상황실', '다시 알립니다. 중앙로 12, 한빛빌딩 3층 화재. 구조대상자 있음.', 'radio']];
   // 지령서가 뜨면 뛰어가는 사람들이 한마디씩 한다. 소리 없이 말풍선으로만 뜨고 차례를 기다리지 않는다. [시간, 몇 번째 사람, 이름, 말(판마다 하나)]
-  const CHAT = D.CHAT = [[4.1, 0, '팀장', ['출동이다!']], [5.9, 1, '진압 3', ['한빛빌딩 3층입니다! 뛰어요!', '화재 출동입니다! 차고로!']], [7.7, 2, '진압 2', ['방화복부터 입겠습니다!', '아 내가 왠지 오늘 조용하네 라는 말 하지 말라고 했지?']], [12.6, 1, '진압 3', ['내가 진짜 출동 걸릴줄 알았냐고!', '얼른 장비 착용하자!']], [16.6, 2, '진압 2', ['안에 사람이 있답니다! 서두르시죠!', '목소리가 엄청 급박해보여 이건 진짜 화재다!']]];
+  const CHAT = D.CHAT = [[4.1, 0, '팀장', ['출동이다!']], [5.9, 1, '진압 3', ['불꽃빌딩 3층입니다! 뛰어요!', '화재 출동입니다! 차고로!']], [7.7, 2, '진압 2', ['', '아 내가 왠지 오늘 조용하네 라는 말 하지 말라고 했지?'] /* 빈 말이 걸린 판에는 진압 4가 걸이 앞에서 옷을 입으며 말한다 (ready.js의 DRESS) */], [12.6, 1, '진압 3', ['내가 진짜 출동 걸릴줄 알았냐고!', '얼른 장비 착용하자!']], [16.6, 2, '진압 2', ['안에 사람이 있답니다! 서두르시죠!', '목소리가 엄청 급박해보여 이건 진짜 화재다!']]];
   const mine = (e) => e.n === 'print' || e.n === 'alarm' || e.n === 'say' && (e.text === '출동 예고. 신고자 통화를 연결합니다.' || e.text === '화재다! 뛰어!' || CALL.some((c) => c[2] === e.text));
   const OUT = D.SHEET = { bell: -1, print: 3.3, ready: 4, x: 4.32, y: 39.62 }, OLD = 11.8, step0 = D.stepStation, it = D.STATION.items.sheet;
   // 할 일. 지령서 없이는 못 타지만(ready.js) 미리 강조하지 않는다. 실제로는 없어도 출동하므로, 타려고 할 때 팀장이 한마디 할 뿐이다(2026-12-27, 사용자가 정함)
@@ -24,7 +24,7 @@
     return seen || !l.length ? 0 : l.sort((a, b) => a[0] - b[0])[0][1];
   }
   D.stepStation = function (S, inp, dt) {
-    const before = S.t; if (S.pickChat === undefined) S.pickChat = Math.floor(Math.random() * 1000); const aim = beside(S, inp); if (!aim) step0(S, inp, dt); else { const p = S.me, a = p.a; p.a = aim; step0(S, Object.assign({}, inp, { go: 0, side: 0 }), dt); p.a = D.angle(a + D.angle(p.a - aim)); } S.ev = S.ev.filter((e) => !mine(e)); if (before < OUT.bell && S.t >= OUT.bell) S.ev.push({ n: 'alarm' }); CALL.forEach(([t, who, text, voice]) => { if (before < t && S.t >= t) S.ev.push({ n: 'say', who, text, voice }); }); CHAT.forEach(([t, i, who, l], k) => { if (before < t && S.t >= t) S.ev.push({ n: 'chat', who, m: S.crew[i], text: l[(S.pickChat + k * 7) % l.length] }); }); if (before < OUT.print && S.t >= OUT.print) S.ev.push({ n: 'print' });
+    const before = S.t; if (S.pickChat === undefined) S.pickChat = Math.floor(Math.random() * 1000); const aim = beside(S, inp); if (!aim) step0(S, inp, dt); else { const p = S.me, a = p.a; p.a = aim; step0(S, Object.assign({}, inp, { go: 0, side: 0 }), dt); p.a = D.angle(a + D.angle(p.a - aim)); } S.ev = S.ev.filter((e) => !mine(e)); if (before < OUT.bell && S.t >= OUT.bell) S.ev.push({ n: 'alarm' }); (S.calls || CALL).forEach(([t, who, text, voice, more]) => { if (before < t && S.t >= t) S.ev.push(Object.assign({ n: 'say', who, text, voice }, more)); }); /* S.calls: 이 판의 현장에 맞춘 신고 (calls.js) */ CHAT.forEach(([t, i, who, l], k) => { const text = l[(S.pickChat + k * 7) % l.length]; if (text && before < t && S.t >= t) S.ev.push({ n: 'chat', who, m: S.crew[i], text }); }); if (before < OUT.print && S.t >= OUT.print) S.ev.push({ n: 'print' });
     if (S.state !== 'walk' || S.has.sheet || S.target || !D.sheetReady(S) || S.t > OLD) { S.early = 0; return; }
     const p = S.me, dx = it.x - p.x, dy = it.y - p.y, d = Math.hypot(dx, dy); if (d > 1.35 || (d > 0.3 && !still(inp) && (dx * Math.cos(p.a) + dy * Math.sin(p.a)) / d < 0.62)) { S.early = 0; return; }
     S.target = 'sheet'; if (!inp.use || !S.free) { S.early = 0; return; }
@@ -45,6 +45,8 @@
     const x = d * 8.6, y = 21 - f * 17, foot = y + 6; if (f < 0.55) oval(g, x + d * 0.8, foot + 3.5, 5, 8.2, d * 0.1, bare ? '#cfccc0' : bunker ? '#2a2724' : '#15161a', '#08080a', 1.2); if (f < 0.55) oval(g, x + d * 0.2, foot + 5.5, 2, 3.4, d * 0.1, 'rgba(255,255,255,.13)');
     tube(g, [[x * 0.9, 6], [x, y]], bunker ? 14 : 11.5, bunker ? '#8d7a50' : grad(g, x - 6, 0, x + 6, 0, [[0, '#15161b'], [0.45, '#33353e'], [1, '#131418']]), bunker ? '#2e2614' : '#08080a'); if (bunker) { g.lineCap = 'butt'; g.strokeStyle = '#dcd84e'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 7.4, y + 1); g.lineTo(x + 7.4, y + 1); g.stroke(); g.strokeStyle = '#e3e5e0'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 7.4, y + 1); g.lineTo(x + 7.4, y + 1); g.stroke(); }
   }
+  // 앉은 다리: 허벅지가 앞으로 나오고 무릎 아래는 짧게 보인다
+  function lap(g, d, bare) { oval(g, d * 9.5, -30, 4.8, 7.6, d * 0.12, bare ? '#cfccc0' : '#15161a', '#08080a', 1.2); tube(g, [[d * 8, 4], [d * 9.4, -23]], 12, '#2b2d35', '#08080a'); }
   // f: 1이면 앞으로, -1이면 뒤로 흔든 팔. reach: 두 손을 앞으로 내민 정도
   function arm(g, d, f, reach) {
     const mix = (a, b, c) => { const v = f > 0 ? [lerp(a[0], b[0], f), lerp(a[1], b[1], f)] : [lerp(a[0], c[0], -f), lerp(a[1], c[1], -f)]; return v; }, E0 = mix([29.5, 7], [28, -7], [30.5, 17]), H0 = mix([26, -10], [16.5, -25], [30, 3]), E = [d * lerp(E0[0], 27, reach), lerp(E0[1], -9, reach)], H = [d * lerp(H0[0], 11, reach), lerp(H0[1], -30, reach)], sh = [d * 20.5, 0];
@@ -80,7 +82,7 @@
   // k: 0 활동복, 1 방화복 바지까지 입음. reach: 물건에 손을 뻗은 정도(0~1). white: 모자 대신 흰 헬멧(구급대)
   A.duty = function (g, o, moving, k, reach, white) {
     const ph = (o.step || 0) * PI, s = moving ? Math.sin(ph) : 0, w = Math.abs(s), R = reach || 0; g.save(); g.translate(o.x, o.y); g.scale(KG, KG); oval(g, 6, 9, 29, 25, 0, 'rgba(0,0,0,.34)'); g.rotate(o.a + PI / 2); g.translate(0, -4); if (moving) g.translate(0, -w * 1.4);
-    [-1, 1].forEach((d) => leg(g, d, moving ? s * d : d * 0.12 - 0.1, k === 1, o.bare)); g.rotate(s * 0.09); [-1, 1].forEach((d) => arm(g, d, moving ? -s * d : 0, R)); body(g, k === 1); g.rotate(-s * 0.09); A.dutyHead(g, !white); if (white) A.whiteHat(g, 0, -13, 27, -PI / 2); g.restore();
+    [-1, 1].forEach((d) => o.pose === 'sit' ? lap(g, d, o.bare) : leg(g, d, moving ? s * d : d * 0.12 - 0.1, k === 1, o.bare)); g.rotate(s * 0.09); [-1, 1].forEach((d) => arm(g, d, moving ? -s * d : 0, R)); body(g, k === 1); g.rotate(-s * 0.09); A.dutyHead(g, !white); if (white) A.whiteHat(g, 0, -13, 27, -PI / 2); g.restore();
   };
   A.bareHead = function (g, o) { g.save(); g.translate(o.x, o.y); g.rotate(o.a + PI / 2); g.scale(KG, KG); g.translate(0, 9); A.dutyHead(g, false); g.restore(); };
 })(globalThis.D = globalThis.D || {});

@@ -42,6 +42,9 @@ body.play #view { cursor: crosshair; }
 /* 다른 팀 무전. 소리 없이 단면 그림 아래에 작게 */
 #radio { position: absolute; left: 16px; top: 278px; width: 230px; font-size: 12.5px; line-height: 1.45; color: #cfc9b8; word-break: keep-all; } #radio p { margin: 0 0 4px; padding: 3px 9px; background: rgba(10, 11, 12, .72); transition: opacity .5s; } #radio p.old { opacity: 0; } #radio b { color: #8fc4dc; margin-right: 6px; font-weight: 600; } body.walk #radio, body.drive #radio { display: none; }
 
+#way { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; } #way[hidden] { display: none; } #way i { width: 34px; height: 30px; background: #ffd63c; clip-path: polygon(0 28%, 52% 28%, 52% 0, 100% 50%, 52% 100%, 52% 72%, 0 72%); } #way b { padding: 2px 8px; background: rgba(14, 16, 18, .88); font-size: 13.5px; white-space: nowrap; }
+#todo .mean { margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, .14); color: #d9d2bf; line-height: 1.5; } #todo .mean b { color: #e0b44a; }
+#again { position: absolute; left: 50%; top: 38%; transform: translateX(-50%); padding: 11px 17px 11px 12px; background: rgba(14, 16, 18, .94); border-left: 3px solid var(--red); white-space: nowrap; } #again kbd { margin-right: 9px; }
 #use { position: absolute; left: 50%; bottom: 15%; transform: translateX(-50%); padding: 8px 14px 8px 9px; background: rgba(14, 16, 18, .88); white-space: nowrap; }
 #use kbd { font-size: 14px; line-height: 23px; padding: 0 8px; margin-right: 9px; } #use .line { margin-top: 6px; border: 0; height: 4px; } #use .line i { background: #e0b44a; } #use.none { padding-left: 14px; } #use.none kbd, #use.none .line, #use.joint kbd { display: none; } #use.joint { padding-left: 14px; }
 #keys { position: absolute; left: 16px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; color: #cfc9b8; } #keys span { padding: 5px 10px 5px 6px; background: rgba(14, 16, 18, .78); } #keys kbd { margin-right: 7px; } #keys .g-mouse { width: 16px; height: 22px; border-width: 1.5px; margin: 0 8px 0 3px; } #keys .g-mouse::before { height: 9px; border-width: 1px; } #keys .g-mouse::after { left: 6px; width: 1px; height: 9px; }
@@ -95,6 +98,8 @@ body.drive #says { left: 16px; top: 322px; transform: none; width: 300px; text-a
 #where { font-size: 24px; line-height: 26px; font-weight: 800; margin-bottom: 7px; color: var(--paper); }
 #banner { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); padding: 4px 26px; font-size: 34px; line-height: 1.4; font-weight: 800; background: rgba(14, 16, 18, .8); border-bottom: 4px solid #c9a24a; }
 #keys i { font-style: normal; }
+#talkie:not([hidden]) ~ #coach { visibility: hidden; } /* 고르는 동안 아래 안내를 가린다 */
+#talkie { position: absolute; left: 16px; bottom: 54px; width: min(330px, calc(100vw - 32px)); box-sizing: border-box; padding: 10px 14px 11px 12px; background: rgba(14, 16, 18, .94); border-left: 3px solid #8fc4dc; word-break: keep-all; } #talkie b { font-size: 13px; color: #8fc4dc; } #talkie p { display: flex; margin: 8px 0 0; font-size: 14px; line-height: 1.4; } #talkie kbd { flex: none; align-self: flex-start; margin: 1px 10px 0 0; } #talkie small { display: block; font-size: 12px; color: #a9a392; } #talkie .off { opacity: .45; }
 #todo li.head { margin-top: 5px; color: #e0b44a; font-weight: 700; font-size: 12.5px; } #todo li.head:first-child { margin-top: 0; }
 #padTabs { display: flex; gap: 5px; margin-bottom: 8px; pointer-events: auto; } #padTabs button { flex: 1; padding: 4px 6px; border: 1px solid #4a5157; text-align: center; line-height: 1.3; } #padTabs button:hover { background: #2a2f33; } #padTabs b { display: block; font-size: 14px; } #padTabs small { font-size: 11.5px; color: #a59f8e; } #padTabs .on { background: var(--paper); color: var(--ink); } #padTabs .on small { color: var(--dim); } #padTabs .fire { border-bottom: 4px solid #d8431f; }
 .row.col { flex-direction: column; } .title .link { display: block; margin-top: 9px; font-size: 13.5px; }
@@ -123,3 +128,11 @@ body.walk #says { width: 380px; } body.drive #drive { max-width: none; } .plus {
 #todo li.floors { margin-top: 7px; padding-top: 6px; border-top: 1px solid rgba(236, 231, 217, .14); } #todo li.floors:empty { display: none; } #todo .floors em { display: block; font-style: normal; font-size: 12.5px; font-weight: 700; color: #e0b44a; } #todo .floors span { display: flex; gap: 8px; padding: 0 5px; font-size: 13.5px; line-height: 1.65; color: #f0c98a; } #todo .floors b { flex: 1; color: #ece7d9; font-weight: 600; } #todo .floors .ok, #todo .floors .ok b { color: #5fdc92; } #todo .floors .here { background: rgba(236, 231, 217, .13); border-radius: 3px; }
 /* 도착 보고를 하는 동안에는 운전 조작 안내를 치운다 */
 body.come #drive, body.come #park { display: none !important; }
+
+/* 귀소 장면 */
+.gohome { width: 100%; height: 100%; display: flex; align-items: flex-end; background: linear-gradient(0deg, rgba(8, 9, 11, .94), rgba(8, 9, 11, .5)), url(../assets/title.jpg) center/cover no-repeat; animation: gohome .7s ease-out; } .gohome > div { padding: 0 48px 56px; } .gohome small { font-size: 14px; font-weight: 700; color: #c9a24a; } .gohome h2 { font-size: 36px; line-height: 1.3; margin: 4px 0 8px; } .gohome p { font-size: 17px; line-height: 1.6; color: #cfc9b8; } .gohome .n { margin: 14px 0 22px; } .gohome b { color: #f4efe2; margin-right: 12px; } .gohome .btn { color: #f4efe2; border-color: rgba(236, 231, 217, .5); }
+@keyframes gohome { from { opacity: 0; } }
+@media (max-width: 620px) { .gohome > div { padding: 0 24px 32px; } .gohome h2 { font-size: 26px; } }
+
+/* 세 번 출동한 뒤 종합 결과 */
+.shift { list-style: none; margin: 8px 0 18px; padding: 0; } .shift li { display: grid; grid-template-columns: 1.5fr .8fr 1.6fr 1.7fr; gap: 4px 12px; padding: 9px 12px; border-left: 4px solid var(--red); border-bottom: 1px solid var(--line); font-size: 14.5px; } .shift li.good { border-left-color: var(--green); } @media (max-width: 620px) { .shift li { grid-template-columns: 1fr 1fr; } }
