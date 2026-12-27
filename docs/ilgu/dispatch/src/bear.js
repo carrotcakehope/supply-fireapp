@@ -11,7 +11,7 @@
   }
   // 원점이 몸 가운데, 위가 앞이다. back: 팔을 뒤로, turn: 든 사람 쪽으로 팔이 돌아간 각, layer: 'body' 또는 'arm'
   A.bearer = function (c, who, back, turn, layer) {
-    const p = parts(who); if (!p) return false; const put = (e) => c.drawImage(e, 0, 0, p.w, p.h); c.save(); c.imageSmoothingQuality = 'high'; c.scale(K, K); c.translate(-AX, -CY);
+    const p = parts(who); if (!p) return false; const put = (e) => A.blit(c, e, 0, 0, p.w, p.h); c.save(); c.imageSmoothingQuality = 'high'; c.scale(K, K); c.translate(-AX, -CY);
     if (layer === 'body') put(p.body); else p.arm.forEach((e, i) => { const d = i ? 1 : -1, sx = AX + d * (AX - SX); c.save(); c.translate(AX, CY); c.rotate(turn || 0); c.translate(-AX, -CY); c.translate(sx, SY); if (back) { c.rotate(d * 0.05); c.scale(1, -1.3); } else c.rotate(-d * 0.2); c.translate(-sx, -SY); put(e); c.restore(); });
     c.restore(); return true;
   };

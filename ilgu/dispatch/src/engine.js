@@ -35,7 +35,7 @@
   S.init = function () {
     if (ac || typeof window === 'undefined') return base.init(); const N = window.AudioContext || window.webkitAudioContext, key = window.AudioContext ? 'AudioContext' : 'webkitAudioContext'; if (!N) return base.init(); const cut = {}, gains = []; let made = null;
     window[key] = function () { made = new N(); const f = made.createBiquadFilter.bind(made), g = made.createGain.bind(made), bag = []; made.createBiquadFilter = () => { const b = f(); bag.push(b); return b; }; made.createGain = () => { const b = g(); gains.push(b); return b; }; made.done = () => { delete made.createBiquadFilter; delete made.createGain; bag.forEach((b) => { if (b.type === 'lowpass') cut[Math.round(b.frequency.value)] = b; }); }; return made; };
-    try { base.init(); } finally { window[key] = N; } if (!made) return; made.done(); ac = made; out = gains[0]; build(cut);
+    try { base.init(); } finally { window[key] = N; } if (!made) return; made.done(); ac = made; out = gains[0]; if (S.decks) S.decks.push(() => ac); build(cut);
   };
   function build(cut) {
     const gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; g.connect(to); return g; }, filt = (type, f, q, to, db) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; if (db) b.gain.value = db; b.connect(to); return b; };

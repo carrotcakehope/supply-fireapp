@@ -13,18 +13,18 @@
     if (R.from === 'station') { G.S = D.newStation(G.seed); G.truck.siren = false; } mode(); V.draw(G, 0); hud(0);
   };
   R.stop = () => { R.G = null; R.over = false; D.sound.shutter(false); $('ask').hidden = true; document.body.classList.remove('walk', 'drive'); };
-  const mode = () => { const S = R.G.S; document.body.className = 'play ' + (S && S.state === 'walk' ? 'walk' : 'drive') + (S && S.state !== 'walk' ? ' sit' : ''); };
+  const mode = () => { const S = R.G.S; document.body.className = 'play ' + (S && S.state === 'walk' ? 'walk' : 'drive') + (S && S.state !== 'walk' ? ' sit' : '') + (R.G.state === 'done' ? ' come' : ''); };
 
   // ---- 한 순간
   R.input = (k, aim) => { const on = (...l) => l.some((q) => k[q]) ? 1 : 0, S = R.G.S; if (S) return { x: on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), y: on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp'), aim, use: !!(k.KeyE || k.Mouse), pick: on('Digit1', 'Numpad1') ? 1 : on('Digit2', 'Numpad2') ? 2 : on('Digit3', 'Numpad3') ? 3 : 0 }; return { gas: on('KeyW', 'ArrowUp'), brake: on('KeyS', 'ArrowDown'), blast: !!k.Space, steer: on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') }; };
   // 걷는 쪽은 화면 기준. 몸은 걷는 쪽으로 돌고, 서 있으면 마우스를 본다. 옷이나 문 앞에서는 저절로 그쪽을 본다
   function walk(S, i, dt) {
-    const p = S.me; if (i.go !== undefined) return i; const mv = i.x || i.y; let want = mv ? Math.atan2(i.y, i.x) : i.aim; const M = D.STATION.items; if (i.use || !mv) { let best = null, bd = 1.3; for (const id in M) { if (S.has[id] || id === 'coat' && !S.has.pants || id === 'helmet' && !S.has.coat || id === 'button' && S.pressed || id === 'sheet' && !D.sheetReady(S) || S.t < 0) continue; const d = Math.hypot(M[id].x - p.x, M[id].y - p.y); if (d < bd) { bd = d; best = M[id]; } } if (best) want = Math.atan2(best.y - p.y, best.x - p.x); }
+    const p = S.me; if (i.go !== undefined) return i; const mv = i.x || i.y; let want = mv ? Math.atan2(i.y, i.x) : i.aim; const M = D.STATION.items; if (i.use || !mv) { let best = null, bd = 1.3; for (const id in M) { if (S.has[id] || id === 'coat' && !S.has.pants || id === 'helmet' && !S.has.coat || id === 'sheet' && !D.sheetReady(S) || S.t < 0) continue; const d = Math.hypot(M[id].x - p.x, M[id].y - p.y); if (d < bd) { bd = d; best = M[id]; } } if (best) want = Math.atan2(best.y - p.y, best.x - p.x); }
     if (want !== null && want !== undefined) p.a = D.angle(p.a + D.clamp(D.angle(want - p.a) * 13, -11, 11) * dt); const c = Math.cos(p.a), s = Math.sin(p.a), l = Math.hypot(i.x, i.y) || 1, x = i.x / l, y = i.y / l; let go = x * c + y * s, side = -x * s + y * c; return { go, side: side / 0.8, turn: 0, use: i.use, pick: i.pick };
   }
-  function remember() { const G = R.G, S = G.S, all = [G.truck].concat(G.F.cars, G.F.peds, S ? [S.me] : [], S ? S.crew : []); past = all.map((o) => ({ o, a: o.a, v: KEYS.map((k) => o[k]) })); }
+  function remember() { const G = R.G, S = G.S, all = [G.truck].concat(G.F.cars, G.F.peds, S ? [S.me, ...S.crew, ...S.aid] : []); past = all.map((o) => ({ o, a: o.a, v: KEYS.map((k) => o[k]) })); }
   R.advance = function (sec, inp) {
-    const G = R.G; acc += Math.min(sec, 0.1); while (acc >= 1 / 60) { acc -= 1 / 60; remember(); if (G.S) { const q = Object.assign({}, inp); if (pick) { q.pick = pick; pick = 0; } inside(G, G.S, q, 1 / 60); } else { if (G.state === 'drive') D.step(G, Object.assign({}, inp, tap), 1 / 60); tap = {}; } } events(G);
+    const G = R.G; acc += Math.min(sec, 0.1); while (acc >= 1 / 60) { acc -= 1 / 60; remember(); if (G.S) { const q = Object.assign({}, inp); if (pick) { q.pick = pick; pick = 0; } inside(G, G.S, q, 1 / 60); } else { if (G.state === 'drive') D.step(G, Object.assign({}, inp, tap), 1 / 60); else if (G.state === 'done') { D.stepTraffic(G.F, G, 1 / 60); if (G.off) G.off += 1 / 60; } /* 도착 보고를 하는 동안에도 길은 살아 있다 */ tap = {}; } } events(G);
     if (endT > 0 && (endT -= sec) <= 0) { endT = 0; result(); }
   };
   // 지령서 아래 약도: 도착지 둘레의 길과 가는 길. 흑백 프린터로 찍은 것처럼 회색으로만 그린다
@@ -37,30 +37,36 @@
   function inside(G, S, inp, dt) {
     G.call = S.pressed; D.stepTraffic(G.F, G, dt); D.stepStation(S, S.state === 'walk' ? walk(S, inp, dt) : Object.assign({ go: 0, side: 0, turn: 0, use: false }, { pick: inp.pick }), dt); const ev = S.ev; S.ev = [];
     for (const e of ev) {
-      if (e.n === 'say') { e.text = local(e.text); if (!e.text) continue; if (e.who === '팀장') e.show = () => { V.talk(() => { const m = S.crew[0]; return m.stage === 'in' || !G.S ? cabSeat(G) : m; }, e.text, '팀장', 60); return () => { V.talks = V.talks.filter((q) => q.who !== '팀장'); }; }; D.app.say(e); }
+      if (e.n === 'say') { e.text = local(e.text); if (!e.text) continue; const h = S.has, t = e.text; if (e.who === '팀장') e.ok = () => (/방화복/.test(t) ? !(h.pants && h.coat && h.helmet) : /지령서 없어/.test(t) ? !!S.asked : /뛰어|운전석!|서둘러!$|빨리!$/.test(t) && !/완료/.test(t) ? S.state === 'walk' : true); /* 벌써 한 일을 재촉하지 않는다 */ if (e.who === '팀장') e.show = () => { V.talk(() => { const m = S.crew[0]; return m.stage === 'in' || !G.S ? cabSeat(G) : m; }, e.text, '팀장', 60); return () => { V.talks = V.talks.filter((q) => q.who !== '팀장'); }; }; D.app.say(e); }
       else if (e.n === 'chat') { const m = e.m, there = () => { if (m.stage === 'in' || !G.S) return null; const [x, y] = V.toScreen(m.x, m.y); return x > 0 && y > 0 && x < innerWidth && y < innerHeight ? m : null; }; if (there()) V.talk(there, local(e.text), e.who, 1.3 + e.text.length * 0.07); } // 화면 밖에 있는 사람 말은 안 띄운다
-      else if (e.n === 'alarm') { D.sound.bell(); D.app.note('출동벨', '화재출동', true); } else if (e.n === 'foot') D.sound.foot(e.run, S.me.y < 36); else if (e.n === 'print') D.sound.print(); else if (e.n === 'take') { if (e.id === 'sheet') D.sound.paper(); else if (e.id !== 'door' && e.id !== 'button') D.sound.cloth(e.id); } else if (e.n === 'press') D.sound.click(); else if (e.n === 'board') D.sound.door();
+      else if (e.n === 'deny') { const m = S.crew[0]; V.talk(() => (m.stage === 'in' || !G.S ? cabSeat(G) : m), e.text, '팀장', 3); } // 소리 없이 말풍선으로 바로 뜬다
+      else if (e.n === 'alarm') { D.sound.bell(); D.app.note('출동벨', '화재출동', true); } else if (e.n === 'foot') D.sound.foot(e.run, S.me.y < 36); else if (e.n === 'print') D.sound.print(); else if (e.n === 'take') { if (e.id === 'sheet') D.sound.paper(); else if (e.id !== 'door') D.sound.cloth(e.id); } else if (e.n === 'press') D.sound.click(); else if (e.n === 'board') D.sound.door();
       else if (e.n === 'got') { if (e.id === 'door') { D.sound.door(); mode(); } else if (e.id === 'sheet') $('paper').hidden = false; } else if (e.n === 'engine') { D.sound.start(); G.lights = true; G.hush = true; G.truck.siren = true; if (!S.has.sheet) ask(S); } else if (e.n === 'go') { leave(G, S); return; }
     }
     if (S.state === 'seat' && !S.asked) $('ask').hidden = true;
   }
   const cabSeat = (G) => { const t = G.truck; return { x: t.x + Math.cos(t.a) * 4.9, y: t.y + Math.sin(t.a) * 4.9 }; };
   function ask(S) { $('ask').innerHTML = '<b>내비에 넣을 주소</b>' + S.order.map((k, i) => `<button data-k="${i + 1}"><kbd>${i + 1}</kbd>${D.ADDRESS[k]}</button>`).join(''); $('ask').hidden = false; $('ask').querySelectorAll('button').forEach((b) => { b.onclick = () => { pick = +b.dataset.k; }; }); }
-  function leave(G, S) { G.turnout = S.t; G.missed = S.missed; G.noSheet = S.has.sheet === 'told'; G.pre = D.clamp(S.t, 0, 150); G.S = null; G.hush = false; G.time = 0; G.radio = 1; G.moved = false; D.sound.shutter(false); $('ask').hidden = $('wait').hidden = $('paper').hidden = true; mode(); G.ev.push({ n: 'say', who: '상황실', text: '송현펌프, 출동 확인. 2분 안에 도착 바랍니다.', voice: 'radio' }); }
+  function leave(G, S) { G.turnout = S.t; G.missed = S.missed; G.noSheet = S.has.sheet === 'told'; G.pre = D.clamp(S.t, 0, 150); G.was = S; /* 떠난 뒤 차고에 남은 것을 그릴 때 쓴다 */ G.S = null; G.hush = false; G.time = 0; G.radio = 1; G.moved = false; D.sound.shutter(false); $('ask').hidden = $('wait').hidden = $('paper').hidden = true; mode(); G.ev.push({ n: 'say', who: '상황실', text: '송현펌프, 출동 확인. 2분 안에 도착 바랍니다.', voice: 'radio' }); }
   function events(G) {
     const ev = G.ev; G.ev = []; ev.forEach((e) => {
-      if (e.n === 'say') { e.text = local(e.text); if (!e.text) return; D.app.say(e); } else if (e.n === 'hit') { D.sound.hit(e.grade); V.shake = Math.max(V.shake, e.grade === 1 ? 0.45 : 1); if (e.grade === 1) D.app.say({ who: '조수석', text: `${e.what}에 긁혔다!`, mute: true }); } else if (e.n === 'bump') { D.sound.bump(e.hard); if (e.hard > 0.15) V.shake = Math.max(V.shake, 0.2 + e.hard * 0.45); } else if (e.n === 'siren') D.sound.click(); else if (e.n === 'end') { R.over = true; endT = G.state === 'done' ? 1.5 : G.body && G.body.dead ? 0.5 : 0.9; }
+      if (e.n === 'say') { e.text = local(e.text); if (!e.text) return; D.app.say(e); } else if (e.n === 'hit') { D.sound.hit(e.grade); V.shake = Math.max(V.shake, e.grade === 1 ? 0.45 : 1); if (e.grade === 1) D.app.say({ who: '조수석', text: `${e.what}에 긁혔다!`, mute: true }); } else if (e.n === 'bump') { D.sound.bump(e.hard); if (e.hard > 0.15) V.shake = Math.max(V.shake, 0.2 + e.hard * 0.45); } else if (e.n === 'siren') D.sound.click(); else if (e.n === 'end') { if (G.state === 'done') { come(G); return; } R.over = true; endT = G.body && G.body.dead ? 0.5 : 0.9; }
     });
   }
-  R.key = function (code) { const G = R.G; if (!G || R.over) return; if (code === 'KeyF' && !G.S) tap.siren = true; if (code === 'KeyR') R.start(G.seed, R.from, R.id); };
+  // 도착 보고: 팀장이 차 안에서 한마디씩 외치고, "전원 하차!"가 끝나면 결과창이 뜬다. 새 말이라 녹음 없이 글자만 나온다
+  function come(G) {
+    const l = D.comeTalk(D.spent(G), D.fireFloor(G.seed, R.id), FL()); G.truck.v = 0; G.truck.siren = false; mode(); $('says').textContent = ''; D.app.turns.clear(); D.sound.hushVoice(); D.sound.radio(); endT = 14; // 말이 어쩌다 안 끝나도 결과창은 뜬다
+    l.forEach((text, i) => D.app.say({ who: '팀장', text, voice: 'mate', mute: true, wait: 14, show: () => { if (i === 2) { D.sound.door(); G.off = 0.001; } V.talk(() => cabSeat(G), text, '팀장', 60, true); return () => { V.talks = V.talks.filter((q) => q.who !== '팀장'); }; }, done: () => { if (i === 2 && R.G === G && !R.over) endT = Math.max(0.7, D.OFFTIME - G.off); /* 다섯이 다 내려선 모습을 잠깐 보여 주고 */ } }));
+  }
+  R.key = function (code) { const G = R.G; if (!G || R.over) return; if (code === 'Space' && G.S) D.ringNow(G.S); if (code === 'KeyF' && !G.S) tap.siren = true; if (code === 'KeyR') R.start(G.seed, R.from, R.id); };
 
   // ---- 화면 글자
   function hud(dt) {
     const G = R.G, S = G.S; if (S) {
-      const l = D.stationTodo(S), key = JSON.stringify(l); if (key !== todo) { todo = key; const cur = l.findIndex((q, i) => !q[1] && !q[3] && !(q[2] && l.slice(i + 1).some((r) => r[1]))); /* 위에서부터. 안 챙겨도 되는 지령서는 건너뛰고 옷을 입었으면 다음 일로 넘어간다 */ D.guide.steps($('todo'), l, cur); }
-      $('todo').hidden = S.t < 0 || S.state !== 'walk'; const q = S.state === 'walk' && S.target && D.STATION.items[S.target]; $('use').hidden = !q; if (q) { $('useText').textContent = q.name; $('useBar').style.width = Math.min(100, S.hold / q.hold * 100) + '%'; }
+      const l = D.stationTodo(S), key = JSON.stringify(l); if (key !== todo) { todo = key; const cur = l.findIndex((q) => !q[1] && !q[3]); D.guide.steps($('todo'), l, cur); }
+      $('todo').hidden = S.t < 0 || S.state !== 'walk'; const q = S.state === 'walk' && D.itemOf(S); $('use').hidden = !q; if (q) { $('useText').textContent = q.name; $('useBar').style.width = Math.min(100, S.hold / q.hold * 100) + '%'; }
       const w = S.state === 'seat' && S.seat > 1.4 && !S.asked; $('wait').hidden = !w; if (w) $('wait').textContent = S.delay ? '상황실에 주소 다시 확인 중' : !S.all ? '동료 탑승을 기다리는 중' : '셔터가 열리는 중';
-      const t = Math.max(0, S.t); $('tName').textContent = S.t < 0 ? '새벽 2시 14분, 출동 대기 중' : '지령 뒤 지난 시간'; $('clock').textContent = S.t < 0 ? '' : D.clock(t); $('goal').textContent = `목표 ${D.clock(D.TURNOUT)} 안에 차고 출발`; $('timeFill').style.width = Math.min(100, t / D.TURNOUT * 100) + '%'; $('time').className = t > D.TURNOUT ? 'gauge bad' : t > D.TURNOUT - 8 ? 'gauge mid' : 'gauge';
+      const t = Math.max(0, S.t); $('tName').textContent = S.t < 0 ? '새벽 2시 14분, 출동 대기 중' : '지령 뒤 지난 시간'; $('clock').textContent = S.t < 0 ? '' : D.clock(t); $('goal').textContent = D.resting(S) ? '스페이스바: 바로 벨 울리기' : `목표 ${D.clock(D.TURNOUT)} 안에 차고 출발`; $('timeFill').style.width = Math.min(100, t / D.TURNOUT * 100) + '%'; $('time').className = t > D.TURNOUT ? 'gauge bad' : t > D.TURNOUT - 8 ? 'gauge mid' : 'gauge';
     } else {
       $('todo').hidden = $('use').hidden = true; const t = G.truck; const T = D.spent(G), plus = G.plus && G.time - G.plusAt < 2.5; $('tName').textContent = plus ? `시간 +${G.plus}초` : '출동 시간'; $('tName').className = plus ? 'plus' : ''; $('clock').textContent = D.clock(T); $('goal').textContent = T <= D.GOAL ? '2분 안이면 불이 거의 없음' : T < D.LATE ? '불길이 커지는 중, 3분이면 다 번짐' : `다 번졌다. ${Math.ceil(D.LIMIT - T)}초 남음`; $('timeFill').style.width = Math.min(100, T / D.LIMIT * 100) + '%'; $('time').className = T >= D.LATE ? 'gauge bad' : T > D.GOAL ? 'gauge mid' : 'gauge';
       $('speed').textContent = Math.round(Math.abs(t.v) * 3.6); $('gear').textContent = (t.rev ? 'R' : 'D') + (G.slope > 0.03 ? ' 오르막' : ''); $('gear').className = t.rev ? 'rev' : ''; D.showBody(G); $('k-blast').className = t.blast ? 'on' : G.stuck > 1 ? 'ask' : ''; $('k-siren').className = t.siren ? 'on' : '';
@@ -76,7 +82,7 @@
 
   // ---- 도착
   function result() {
-    const G = R.G, ok = G.state === 'done', t = G.time, T = D.spent(G), hit = (g) => { const m = {}; G.hits.filter((h) => Math.min(h.grade, 2) === g).forEach((h) => { m[h.what] = (m[h.what] || 0) + 1; }); return Object.entries(m).map(([k, v]) => `${k} ${v}번`).join(', ') || '없음'; }, SCR = $('screen');
+    R.over = true; const G = R.G, ok = G.state === 'done', t = G.time, T = D.spent(G), hit = (g) => { const m = {}; G.hits.filter((h) => Math.min(h.grade, 2) === g).forEach((h) => { m[h.what] = (m[h.what] || 0) + 1; }); return Object.entries(m).map(([k, v]) => `${k} ${v}번`).join(', ') || '없음'; }, SCR = $('screen');
     const P = D.place(R.id), ff = D.fireFloor(G.seed, R.id), n = FL(), fire = D.fireWord(T, n), notes = [];
     if (G.turnout) notes.push(G.turnout <= D.TURNOUT ? ['good', `지령 뒤 ${Math.round(G.turnout)}초 만에 차고를 나섰다.`] : ['bad', `차고 출발이 목표보다 ${Math.round(G.turnout - D.TURNOUT)}초 늦었다.`]); if (G.missed) notes.push(['bad', '주소를 잘못 알아 상황실에 다시 물었다. 지령서를 챙기면 바로 안다.']); if (G.thumps) notes.push(['bad', `방지턱을 ${G.thumps}번 너무 빨리 넘었다.`]); if (G.extra) notes.push(['bad', `부딪혀서 ${G.extra}초가 더해졌다.`]); const hp = Math.ceil(G.body.hp); if (hp < 100) notes.push([hp > 75 ? 'good' : 'bad', `소방차 내구도 ${hp} 남음. ${D.bodyWord(G.body)}.`]); if (ok && !G.hits.length) notes.push(['good', '한 번도 긁지 않고 왔다.']); if (!ok) notes.push(['bad', `${G.why}. 현장까지 ${Math.round(G.left || 0)}m가 남아 있었다.`]);
     document.body.className = ''; $('hud').hidden = true; D.sound.hushVoice(); SCR.hidden = false; SCR.className = '';

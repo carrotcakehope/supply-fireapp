@@ -8,7 +8,7 @@
 
   // ---- 조작법: [키, 하는 일, 덧붙이는 말]
   const PAGES = {
-    walk: ['소방서', [[WASD, '뛰기', ''], [key('E'), '입기, 챙기기, 타기', '글자가 뜨면 꾹 누른다']]],
+    walk: ['소방서', [[WASD, '뛰기', ''], [key('E'), '입기, 챙기기, 타기', '글자가 뜨면 꾹 누른다'], [key('Space'), '바로 벨 울리기', '출동 대기 중에만']]],
     drive: ['운전', [[key('W') + key('S'), '가속, 브레이크', '멈춘 뒤 S는 후진'], [key('A') + key('D'), '핸들', ''], [wide('스페이스바'), '엔진사이렌', '누르는 동안 앞차가 비켜 준다'], [key('F'), '전자사이렌', '']]],
     floor: ['건물 안', [[WASD, '걷기', '보는 쪽은 마우스'], [key('E'), '문, 창문, 사람, 면체', '글자가 뜨면 꾹 누른다'], [mouse('l'), '직사', '멀리 닿는다. 불 밑동에 끊어 쏜다'], [mouse('r'), '분무', '가까이. 짧게 쏘면 연기가 뜨고, 오래 쏘면 내려앉는다'], [key('Shift'), '낮추기', '덜 뜨겁고 더 보인다. C는 눌러 두기'], [key('R'), '관창 내려놓기, 다시 잡기', ''], [key('Q'), '도움 부르기', '관창을 놓았으면 오른쪽 단추도 된다']]],
   };
@@ -38,9 +38,11 @@
   const PIC = { fire: ['assets/fx/fire1.webp', '불'], man: ['assets/new/carry.webp', '사람을 업고 나가는 대원'] }, pic = (k) => (PIC[k] ? `<img class="${k}" src="${PIC[k][0]}" alt="${PIC[k][1]}">` : '');
   let step = null; U.steps = function (box, l, cur, foot) {
     if (cur < 0) { if (step !== '') { step = ''; box.innerHTML = '<li class="head">할 일을 다 했다</li>'; } return; } const q = l[cur]; let h = cur; while (h >= 0 && !l[h][3]) h--; let n = 0, k = 1; if (h >= 0) for (let i = h + 1; i < l.length && !l[i][3]; i++) { n++; if (l[i][1]) k++; }
-    if (step !== q[0]) { const was = step && l.find((r) => r[0] === step && r[1]); step = q[0]; box.innerHTML = `<li class="head"></li>${was ? `<li class="was">${was[0]}</li>` : ''}<li class="cur">${pic(q[5])}<span><b>${q[0]}</b><small></small><i></i></span></li><li class="foot"></li>`; }
+    if (step !== q[0]) { const was = step && l.find((r) => r[0] === step && r[1]); step = q[0]; box.innerHTML = `<li class="head"></li>${was ? `<li class="was">${was[0]}</li>` : ''}<li class="cur">${pic(q[5])}<span><b>${q[0]}</b><small></small><i></i></span></li><li class="foot"></li><li class="floors"></li>`; }
     const put = (s, t) => { const e = box.querySelector(s); if (e.textContent !== t) e.textContent = t; }; put('.head', h < 0 ? '지금 할 일' : `${l[h][0]} ${k}/${n}`); put('.cur small', q[2] || ''); put('.cur i', q[4] || ''); put('.foot', (foot || []).join('\n'));
   };
+  // 층마다 수색 끝난 곳과 남은 곳 (D.floorLook)
+  U.floors = function (box, l) { const e = box.querySelector('.floors'); if (!e) return; const h = l.length ? '<em>층별 수색</em>' + l.map((q) => `<span class="${q.done ? 'ok' : ''}${q.here ? ' here' : ''}"><b>${q.name}</b>${q.done ? '수색 완료' : q.why || `남은 방 ${q.rest}곳`}</span>`).join('') : ''; if (e.now !== h) { e.now = h; e.innerHTML = h; } };
   U.clear = () => { step = null; };
   // 건물에 들어가기 전에 목표를 그림으로 잠깐 보여 준다. 시간은 멈추지 않는다
   U.goal2 = (n) => `<h2>못 나온 사람 ${n}명을 구해라</h2><div><figure>${pic('man')}<figcaption><b>사람 구하기</b>건물 안 구조대상자 ${n}명</figcaption></figure></div>`; // 완진하고 인원을 확인한 뒤
@@ -86,7 +88,7 @@
   const STEPS = {
     walk: [Object.assign({ when: (S) => !!S.target, did: (S, k) => !!S.target && !!(k.KeyE || k.Mouse), sec: 0.4 }, E), { id: 'run', k: WASD, t: '뛰기', s: '벨이 울리면 네모 표시로 간다', when: () => true, did: () => went > 3, sec: 0 }],
     drive: [{ id: 'gas', k: key('W'), t: '가속', s: '', when: () => true, did: (G) => G.truck.v > 4, sec: 0 }, { id: 'steer', k: key('A') + key('D'), t: '핸들', s: '', when: () => true, did: (G, k) => !!(k.KeyA || k.KeyD || k.ArrowLeft || k.ArrowRight), sec: 0.35 }, { id: 'brake', k: key('S'), t: '브레이크', s: '멈춘 뒤 다시 누르면 후진', when: (G) => G.truck.v > 8, did: (G, k) => !!(k.KeyS || k.ArrowDown), sec: 0.25 }, { id: 'blast', k: wide('스페이스바'), t: '엔진사이렌', s: '누르고 있으면 앞차가 비켜 준다', when: (G) => G.stuck > 0.6 || G.time > 14, did: (G) => !!G.truck.blast, sec: 0.6 }],
-    floor: [{ id: 'send', k: key('E'), t: '진압 3, 4에게 맡기기', s: '가까이 가서 꾹 누르면 데리고 나간다', when: (Z) => tg(Z) === 'send', did: (Z, k) => tg(Z) === 'send' && !!k.KeyE, sec: 0.6 }, { id: 'give', k: key('E'), t: '지나가는 대원에게 넘기기', s: '사람을 맡기고 나는 더 찾는다', when: (Z) => tg(Z) === 'give', did: (Z, k) => tg(Z) === 'give' && !!k.KeyE, sec: 0.4 }, { id: 'call', k: key('Q'), t: '다른 대원에게 맡기기', s: '이미 한 명 맡고 있을 때', when: (Z) => tg(Z) === 'full', did: (Z, k) => !!k.KeyQ, sec: 0 }, { id: 'help', k: key('Q') + mouse('r'), t: '도움 부르기', s: '가까운 대원이 이쪽으로 온다', when: (Z) => Z.hands === 'free' && !Z.help && (Z.me.load ? !Z.me.load.aide : !!Z.done), did: (Z, k) => !!k.KeyQ || !!Z.help, sec: 0 }, { id: 'pass', k: key('R'), t: '관창 내려놓기', s: '불을 다 껐으면 놓고 사람을 찾는다', when: (Z) => !!Z.done && Z.hands === 'hose', did: (Z, k) => !!Z.done && Z.hands !== 'hose', sec: 0 },
+    floor: [{ id: 'send', k: key('E'), t: '진압 3, 4에게 맡기기', s: '가까이 가서 꾹 누르면 데리고 나간다', when: (Z) => tg(Z) === 'send', did: (Z, k) => tg(Z) === 'send' && !!k.KeyE, sec: 0.6 }, { id: 'give', k: key('E'), t: '지나가는 대원에게 인계하기', s: '사람을 맡기고 나는 더 찾는다', when: (Z) => tg(Z) === 'give', did: (Z, k) => tg(Z) === 'give' && !!k.KeyE, sec: 0.4 }, { id: 'call', k: key('Q'), t: '다른 대원에게 맡기기', s: '이미 한 명 맡고 있을 때', when: (Z) => tg(Z) === 'full', did: (Z, k) => !!k.KeyQ, sec: 0 }, { id: 'help', k: key('Q') + mouse('r'), t: '도움 부르기', s: '가까운 대원이 이쪽으로 온다', when: (Z) => Z.hands === 'free' && !Z.help && (Z.me.load ? !Z.me.load.aide : !!Z.done), did: (Z, k) => !!k.KeyQ || !!Z.help, sec: 0 }, { id: 'pass', k: key('R'), t: '관창 내려놓기', s: '불을 다 껐으면 놓고 사람을 찾는다', when: (Z) => !!Z.done && Z.hands === 'hose', did: (Z, k) => !!Z.done && Z.hands !== 'hose', sec: 0 },
       Object.assign({ when: usable, did: (Z, k) => usable(Z) && !!k.KeyE, sec: 0.4 }, E), { id: 'move', k: WASD + mouse(''), t: '걷기, 둘러보기', s: '보는 쪽은 마우스', when: () => true, did: () => went > 1.6, sec: 0 },
       { id: 'jet', k: mouse('l'), t: '직사로 불 끄기', s: '불 밑동을 겨누고 끊어 쏜다', when: (Z) => !!Z.wet && Z.hands === 'hose' && fire, did: (Z) => Z.spray === 1, sec: 0.6 }, { id: 'fog', k: mouse('r'), t: '분무로 식히기', s: '가까운 열과 연기를 밀어낸다', when: (Z) => !!known.jet && !!Z.wet && Z.hands === 'hose' && fire, did: (Z) => Z.spray === 2, sec: 0.6 },
       { id: 'low', k: key('Shift'), t: '낮추기', s: '연기 밑은 덜 뜨겁고 더 보인다', when: (Z) => { const p = Z.me; return !p.crouch && !p.load && !p.aid && !p.stair && (p.smoke > 0.25 || p.heat > 0.3); }, did: (Z) => !!Z.me.crouch, sec: 0.7 }],

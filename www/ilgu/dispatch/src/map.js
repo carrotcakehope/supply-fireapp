@@ -30,7 +30,7 @@
     return c;
   }
   let bare = [], whose = null; D.planSheet = (Z, f) => { if (whose !== Z.S) { bare = []; whose = Z.S; } return bare[f] || (bare[f] = sheet(Z.S.B.floors[f], Z.wins[f])); };
-  D.drawPlan = (cv, Z, f) => { const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(D.planSheet(Z, f), 0, 0, cv.width, cv.height); };
+  D.drawPlan = (cv, Z, f) => { const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingQuality = 'high'; G.art.blit(g, D.planSheet(Z, f), 0, 0, cv.width, cv.height); };
   D.roomDone = (Z, f, r) => !!Z.searched[D.roomKey(f, r.id)] && !(f === Z.ff && r.id === Z.room.id && !Z.done);
   D.drawPad = function (cv, Z, floor) {
     const f = floor === undefined || floor === null ? Z.me.f : floor, S = Z.S, F = S.B.floors[f], on = f === Z.ff; if (who !== S) { base = []; who = S; } if (!base[f]) base[f] = plan(F); const g = cv.getContext('2d'), p = Z.me, t = Z.t, z = f === 1 ? G.BH / H : 1; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#23282d'; g.fillRect(0, 0, cv.width, cv.height); g.setTransform(z, 0, 0, z, W * K * (1 - z) / 2, 0); /* 1층은 앞마당까지 나오게 줄여 그린다 */ g.drawImage(base[f], 0, 0);

@@ -10,13 +10,15 @@
   const S = D.sound; if (!S || typeof Audio === 'undefined') return;
   const robot = S.say, hush = S.hushVoice, talking = () => !!(window.speechSynthesis && speechSynthesis.speaking); let au = null, next = null, wait = 0, waiting = false;
   // 말이 겹치지 않게 한다: 녹음이 나오는 동안 들어온 말은 마지막 것 하나만 이어서 한다
-  const after = () => { au = null; const q = next; next = null; if (q && Date.now() - q.t < 5000) S.say(...q.a); };
-  function play(src, vol) { const a = au = new Audio(src); a.volume = vol || 0.95; a.onended = a.onerror = () => { if (au === a) after(); }; a.play().catch(() => { if (au === a) after(); }); }
+  const after = () => { au = null; const q = next; next = null; if (q && S.now() - q.t < 5000) S.say(...q.a); };
+  function play(src, vol) { const a = au = new Audio(src); a.volume = vol || 0.95; a.onended = a.onerror = () => { if (au === a) after(); }; a.play().catch(() => { if (au === a && !S.held) after(); }); }
   S.say = function (text, kind, vol, who) {
-    const src = D.clipOf(who, text, kind); if (au) { next = { a: [text, kind, vol, who], t: Date.now() }; return; } if (!src) { robot(text, kind, vol); return; } if (!S.on) return;
+    const src = D.clipOf(who, text, kind); if (au) { next = { a: [text, kind, vol, who], t: S.now() }; return; } if (!src) { robot(text.replace(/화점/g, '화쩜') /* 글은 화점, 소리는 화쩜 */, kind, vol); return; } if (!S.on) return;
     clearInterval(wait); if (!talking()) { play(src, vol); return; }
-    const t0 = Date.now(); waiting = true; wait = setInterval(() => { if (talking() && Date.now() - t0 < 2500) return; clearInterval(wait); waiting = false; hush(); if (!au) play(src, vol); }, 80); // 앞사람 말이 끝나기를 잠깐 기다린다
+    const t0 = S.now(); waiting = true; wait = setInterval(() => { if (S.held || talking() && S.now() - t0 < 2500) return; clearInterval(wait); waiting = false; hush(); if (!au) play(src, vol); }, 80); // 앞사람 말이 끝나기를 잠깐 기다린다
   };
+  // 멈춤(pause.js): 녹음을 그 자리에 세웠다가 끊긴 데부터 잇는다
+  S.voiceHold = () => { if (au) au.pause(); }; S.voiceGo = () => { if (!au) return; const a = au; a.play().catch(() => { if (au === a) after(); }); };
   S.speaking = () => !!au || !!waiting || talking(); // 아직 말하는 중인지. 말하는 차례(turns.js)가 본다
   S.hushVoice = () => { waiting = false; clearInterval(wait); next = null; if (au) { const a = au; au = null; a.pause(); } hush(); };
 })(globalThis.D = globalThis.D || {});

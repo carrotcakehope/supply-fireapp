@@ -2,9 +2,9 @@
 // 1) 지령: 벨, "화재출동, 화재출동", 지령서와 주소, 신고 전화 순서로 나온다. 2) 활동복: 방화복을 입기 전 차림
 (function (D) {
   'use strict';
-  // 장비실은 실제로 따로 없다: 차고와의 사이 벽을 걷어 한 칸으로 쓴다. 뒤쪽 창고 벽과 출동 스위치가 붙은 기둥만 남긴다
+  // 장비실은 실제로 따로 없다: 차고와의 사이 벽을 걷어 한 칸으로 쓴다. 뒤쪽 창고 벽만 남긴다. 출동 스위치는 사무실 벽, 지령서PC 옆에 있다(2026-12-27, 사용자가 정함)
   // 벽 상자는 station.js의 부딪힘 계산과 같은 물건이라, 새로 만들지 않고 그 자리에서 크기만 바꾼다
-  { const M = D.STATION, wall = (y0, y1) => M.walls.find(({ b }) => b[0] === 4.4 && b[1] === y0 && b[3] === y1).b, set = (b, y0, y1) => { b[1] = y0; b[3] = y1; }; set(wall(22.5, 29.5), 22.5, 26.1); set(wall(32, 36), 28.2, 29); M.gaps = M.gaps.filter((b) => b[0] !== 4.4); M.rooms.gear[0] = 4.4; }
+  { const M = D.STATION, wall = (y0, y1) => M.walls.find(({ b }) => b[0] === 4.4 && b[1] === y0 && b[3] === y1).b, set = (b, y0, y1) => { b[1] = y0; b[3] = y1; }; set(wall(22.5, 29.5), 22.5, 26.1); { const b = wall(32, 36); M.walls = M.walls.filter((w) => w.b !== b); b.fill(-99); } /* 부딪힘 계산은 상자를 따로 쥐고 있어서 멀리 치운다 */ delete M.items.button; D.SWITCH = { x: 5.5, y: 39.12 }; /* 내가 누르지 않는다. 진압 4가 누른다(ready.js) */ M.gaps = M.gaps.filter((b) => b[0] !== 4.4); M.rooms.gear[0] = 4.4; }
   // 벨은 2.6초짜리(hear.js)라 1초 먼저 울리기 시작한다. 시계는 전처럼 0초부터 간다
   // 벨이 멎으면 상황실이 "화재출동, 화재출동"부터 부른다. 그 말이 끝날 때(3.3초쯤) 지령서가 뽑히고, 이어서 주소가 나온다. 신고 전화는 지령이 끝난 다음이다
   // 원래 규칙(station.js)은 신고 전화가 먼저이고 지령이 10.6초라, 그쪽 말은 걸러 내고 여기 시간표로 다시 낸다
@@ -13,13 +13,13 @@
   const CHAT = D.CHAT = [[4.1, 0, '팀장', ['출동이다!']], [5.9, 1, '진압 3', ['한빛빌딩 3층입니다! 뛰어요!', '화재 출동입니다! 차고로!']], [7.7, 2, '진압 2', ['방화복부터 입겠습니다!', '아 내가 왠지 오늘 조용하네 라는 말 하지 말라고 했지?']], [12.6, 1, '진압 3', ['내가 진짜 출동 걸릴줄 알았냐고!', '얼른 장비 착용하자!']], [16.6, 2, '진압 2', ['안에 사람이 있답니다! 서두르시죠!', '목소리가 엄청 급박해보여 이건 진짜 화재다!']]];
   const mine = (e) => e.n === 'print' || e.n === 'alarm' || e.n === 'say' && (e.text === '출동 예고. 신고자 통화를 연결합니다.' || e.text === '화재다! 뛰어!' || CALL.some((c) => c[2] === e.text));
   const OUT = D.SHEET = { bell: -1, print: 3.3, ready: 4, x: 4.32, y: 39.62 }, OLD = 11.8, step0 = D.stepStation, it = D.STATION.items.sheet;
-  // 할 일. 출동 스위치는 팀장이 누르기도 해서 목록에 넣지 않는다
-  D.stationTodo = (S) => { const h = S.has; return [['해야 할 일', false, '', true], ['지령서 챙기기', !!h.sheet, '챙기면 빨라짐'], ['방화복 하의, 방화신발 신기', !!h.pants], ['방화복 상의 입기', !!h.coat], ['헬멧 쓰기', !!h.helmet], ['운전석에 탑승하기', S.state !== 'walk']]; }; D.STATION.items.pants.name = '방화복 하의, 방화신발 신기'; D.STATION.items.door.name = '운전석에 탑승하기';
+  // 할 일. 지령서 없이는 못 타지만(ready.js) 미리 강조하지 않는다. 실제로는 없어도 출동하므로, 타려고 할 때 팀장이 한마디 할 뿐이다(2026-12-27, 사용자가 정함)
+  D.stationTodo = (S) => { const h = S.has; return [['해야 할 일', false, '', true], ['지령서 챙기기', !!h.sheet], ['방화복 하의, 방화신발 신기', !!h.pants], ['방화복 상의 입기', !!h.coat], ['헬멧 쓰기', !!h.helmet], ['운전석에 탑승하기', S.state !== 'walk']]; }; D.STATION.items.pants.name = '방화복 하의, 방화신발 신기'; D.STATION.items.door.name = '운전석에 탑승하기';
   D.sheetReady = (S) => S.t > OUT.ready;
   // 물건 곁에 서 있거나 E를 누르면 어디를 보고 있든 챙길 수 있다. station.js는 바라보는 것만 고르므로, 바라보는 것이 없을 때 가장 가까운 것 쪽을 본 셈 친다
   const still = (inp) => !!inp.use || !inp.go && !inp.side;
   function beside(S, inp) {
-    if (S.state !== 'walk' || !still(inp) || S.t <= 0) return 0; const p = S.me, h = S.has, M = D.STATION.items, can = { sheet: S.t > OLD, pants: true, coat: h.pants, helmet: h.coat, button: !S.pressed, door: h.helmet }, l = []; let seen = false;
+    if (S.state !== 'walk' || !still(inp) || S.t <= 0) return 0; const p = S.me, h = S.has, M = D.STATION.items, can = { sheet: S.t > OLD, pants: true, coat: h.pants, helmet: h.coat, door: h.helmet }, l = []; let seen = false;
     for (const id in M) { if (h[id] || !can[id]) continue; const dx = M[id].x - p.x, dy = M[id].y - p.y, d = Math.hypot(dx, dy); if (d > (id === 'door' ? 1.5 : 1.35)) continue; if (d < 0.3 || (dx * Math.cos(p.a) + dy * Math.sin(p.a)) / d > 0.62) seen = true; l.push([d - (id === S.target ? 1 : 0), Math.atan2(dy, dx) || 1e-9]); }
     return seen || !l.length ? 0 : l.sort((a, b) => a[0] - b[0])[0][1];
   }
@@ -41,8 +41,8 @@
   const oval = (g, x, y, rx, ry, a, fill, line, w) => { g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line; g.lineWidth = w || 1.3; g.stroke(); } };
   const tube = (g, pts, w, col, ink) => { const go = (lw, c) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(...pts[0]); pts.length > 3 ? g.bezierCurveTo(...pts[1], ...pts[2], ...pts[3]) : pts.length > 2 ? g.quadraticCurveTo(...pts[1], ...pts[2]) : g.lineTo(...pts[1]); g.stroke(); }; g.lineCap = 'round'; g.lineJoin = 'round'; go(w + 2.6, ink || INK); go(w, col); };
   // f: 앞으로 나간 정도(-1~1). 뒤로 뻗은 다리는 몸 뒤로 길게 보이고, 앞으로 나간 다리는 몸에 가린다
-  function leg(g, d, f, bunker) {
-    const x = d * 8.6, y = 21 - f * 17, foot = y + 6; if (f < 0.55) oval(g, x + d * 0.8, foot + 3.5, 5, 8.2, d * 0.1, bunker ? '#2a2724' : '#15161a', '#08080a', 1.2); if (f < 0.55) oval(g, x + d * 0.2, foot + 5.5, 2, 3.4, d * 0.1, 'rgba(255,255,255,.13)');
+  function leg(g, d, f, bunker, bare) { // bare: 신발을 벗은 양말 발
+    const x = d * 8.6, y = 21 - f * 17, foot = y + 6; if (f < 0.55) oval(g, x + d * 0.8, foot + 3.5, 5, 8.2, d * 0.1, bare ? '#cfccc0' : bunker ? '#2a2724' : '#15161a', '#08080a', 1.2); if (f < 0.55) oval(g, x + d * 0.2, foot + 5.5, 2, 3.4, d * 0.1, 'rgba(255,255,255,.13)');
     tube(g, [[x * 0.9, 6], [x, y]], bunker ? 14 : 11.5, bunker ? '#8d7a50' : grad(g, x - 6, 0, x + 6, 0, [[0, '#15161b'], [0.45, '#33353e'], [1, '#131418']]), bunker ? '#2e2614' : '#08080a'); if (bunker) { g.lineCap = 'butt'; g.strokeStyle = '#dcd84e'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 7.4, y + 1); g.lineTo(x + 7.4, y + 1); g.stroke(); g.strokeStyle = '#e3e5e0'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 7.4, y + 1); g.lineTo(x + 7.4, y + 1); g.stroke(); }
   }
   // f: 1이면 앞으로, -1이면 뒤로 흔든 팔. reach: 두 손을 앞으로 내민 정도
@@ -77,10 +77,10 @@
     path(g, 'M0-24.6C1-23.8 1.5-23.2 1.6-22.4C3.4-23.6 5.6-23.8 7.4-23C6-22 4.6-20.6 2.2-20.4L1.2-18.4H-1.2L-2.2-20.4C-4.6-20.6-6-22-7.4-23C-5.6-23.8-3.4-23.6-1.6-22.4C-1.5-23.2-1-23.8 0-24.6Z', grad(g, 0, -25, 0, -18, [[0, '#ffe08a'], [0.55, '#e2ab33'], [1, '#a5761a']]), '#5b3f0a', 0.6); // 금색 표지
   };
   const KG = 0.0118; // 1cm를 화면 자로. 방화복 입은 대원과 덩치가 맞게 조금 키웠다
-  // k: 0 활동복, 1 방화복 바지까지 입음. reach: 물건에 손을 뻗은 정도(0~1)
-  A.duty = function (g, o, moving, k, reach) {
+  // k: 0 활동복, 1 방화복 바지까지 입음. reach: 물건에 손을 뻗은 정도(0~1). white: 모자 대신 흰 헬멧(구급대)
+  A.duty = function (g, o, moving, k, reach, white) {
     const ph = (o.step || 0) * PI, s = moving ? Math.sin(ph) : 0, w = Math.abs(s), R = reach || 0; g.save(); g.translate(o.x, o.y); g.scale(KG, KG); oval(g, 6, 9, 29, 25, 0, 'rgba(0,0,0,.34)'); g.rotate(o.a + PI / 2); g.translate(0, -4); if (moving) g.translate(0, -w * 1.4);
-    [-1, 1].forEach((d) => leg(g, d, moving ? s * d : d * 0.12 - 0.1, k === 1)); g.rotate(s * 0.09); [-1, 1].forEach((d) => arm(g, d, moving ? -s * d : 0, R)); body(g, k === 1); g.rotate(-s * 0.09); A.dutyHead(g, true); g.restore();
+    [-1, 1].forEach((d) => leg(g, d, moving ? s * d : d * 0.12 - 0.1, k === 1, o.bare)); g.rotate(s * 0.09); [-1, 1].forEach((d) => arm(g, d, moving ? -s * d : 0, R)); body(g, k === 1); g.rotate(-s * 0.09); A.dutyHead(g, !white); if (white) A.whiteHat(g, 0, -13, 27, -PI / 2); g.restore();
   };
   A.bareHead = function (g, o) { g.save(); g.translate(o.x, o.y); g.rotate(o.a + PI / 2); g.scale(KG, KG); g.translate(0, 9); A.dutyHead(g, false); g.restore(); };
 })(globalThis.D = globalThis.D || {});

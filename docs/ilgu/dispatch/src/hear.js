@@ -19,7 +19,7 @@
     const G = globalThis.G, B = Z.S.B.floors[p.f], r = B && G.roomAt(B, p.x, p.y), hall = !r || r.type === 'hall' || !r.doors, open = hall || r.doors.some(([x, y]) => { const o = G.doorAt(Z.S, p.f, x, y); return !o || o.open || o.gone; }); return hall ? [v, 5200] : open ? [v * 0.75, 3400] : [v * 0.45, 1500];
   };
   function start() {
-    const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; ac = new C(); const out = ac.createGain(), side = ac.createStereoPanner(), noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = noise.getChannelData(0); out.gain.value = 0; for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; side.connect(out); out.connect(ac.destination);
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; ac = new C(); if (D.sound.decks) D.sound.decks.push(() => ac); const out = ac.createGain(), side = ac.createStereoPanner(), noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = noise.getChannelData(0); out.gain.value = 0; for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; side.connect(out); out.connect(ac.destination);
     const loop = (type, f, q) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(side); s.start(0, Math.random()); return g.gain; };
     const bell = ac.createGain(), soft = ac.createBiquadFilter(), gong = ac.createBufferSource(), rate = 24000, tape = ac.createBuffer(1, rate * 2, rate); tape.getChannelData(0).set(D.gong(rate, 2)); gong.buffer = tape; gong.loop = true; soft.type = 'lowpass'; soft.frequency.value = 5200; bell.gain.value = 0; gong.connect(soft); soft.connect(bell); bell.connect(ac.destination); gong.start(); h = { bell, soft: soft.frequency, out: out.gain, side, noise, deep: loop('lowpass', 210, 0.6), low: loop('bandpass', 560, 0.5) }; return true;
   }
@@ -32,10 +32,10 @@
     const wave = {}; for (const k in NOTE) { const l = NOTE[k][1]; wave[k] = C.createPeriodicWave(new Float32Array(l.length + 1), new Float32Array([0, ...l])); }
     [0, 1.67].forEach((r) => TUNE.forEach(([k, t0, l0]) => { const t = (r + t0) * FAST, len = l0 * FAST; const o = C.createOscillator(), g = C.createGain(), a = at + t; o.setPeriodicWave(wave[k]); o.frequency.value = NOTE[k][0]; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(1, a + 0.012); const low = t0 > 1 ? 0.45 : 0.75; g.gain.linearRampToValueAtTime(low, a + len - 0.03); /* 끝 음은 여리게 사라진다 */ g.gain.linearRampToValueAtTime(0, a + len + 0.02); o.connect(g); g.connect(mix); o.start(a); o.stop(a + len + 0.05); }));
   };
-  D.sound.bell = () => { if (!D.sound.on || !ac && !start()) return; if (ac.state === 'suspended') ac.resume(); D.chime(ac, ac.destination, ac.currentTime + 0.03); };
+  D.sound.bell = () => { if (!D.sound.on || !ac && !start()) return; if (ac.state === 'suspended') ac.resume(); const to = ac.createGain(); to.connect(ac.destination); D.sound.bellOff = () => to.disconnect(); /* 벨이 울리다 멈춘 채로 처음부터 다시 하면 남은 벨을 버린다 */ D.chime(ac, to, ac.currentTime + 0.03); };
   // 말이 나오는 동안인가. 녹음이든 기계음이든 글 길이로 어림하고, 기계음은 끝날 때까지 본다
-  const say = D.sound.say; D.sound.say = function (text) { until = Math.max(until, performance.now() + 700 + String(text).length * 130); return say.apply(D.sound, arguments); };
-  D.talking = () => performance.now() < until || !!(D.sound.on && D.sound.speaking && D.sound.speaking()) || !!(window.speechSynthesis && speechSynthesis.speaking);
+  const say = D.sound.say; D.sound.say = function (text) { until = Math.max(until, D.sound.now() + 700 + String(text).length * 130); return say.apply(D.sound, arguments); };
+  D.talking = () => D.sound.now() < until || !!(D.sound.on && D.sound.speaking && D.sound.speaking()) || !!(window.speechSynthesis && speechSynthesis.speaking);
   // 들리는 크기(0~1)와 좌우(-1~1). 화면에서 왼쪽에 있으면 왼쪽에서 들린다
   D.hear = (Z) => { const w = Z && Z.draft; if (!w || !(Z.fires > 0)) return [0, 0]; const k = Math.floor(Z.me.y) * globalThis.G.W + Math.floor(Z.me.x), d = w.d[k]; return d > 900 ? [0, 0] : [Math.exp(-d / 9) * Math.min(1, 0.45 + Z.fires / 30), -w.x[k] * 0.9]; };
   D.sound.floor = function (Z, dt, live) {

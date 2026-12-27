@@ -16,14 +16,14 @@
     const start = (q) => { wipe(); cur = q; q.age = 0; q.close = show(q.e); if (T.log) T.log(q, t); if (!q.e.mute) speak(q.e); };
     T.add = function (e) {
       if (D.silent && D.silent(e.text)) e.mute = true; const r = D.turnOf(e); if (!r) { quiet(e); if (e.done) e.done(true); return; } const key = e.who + '|' + e.text; if (cur && cur.key === key || side && side.key === key || wait.some((q) => q.key === key)) return;
-      if (cur && (r[0] === 0 && cur.r > 0 || e.answers && cur.e.ok && !cur.e.ok())) end(true); /* 이미 한 일을 시키던 말은 끊는다 */ wait.push({ e, key, r: r[0], t0: t, until: t + r[1] }); wait.sort((a, b) => a.r - b.r || a.t0 - b.t0); if (!cur) next(); whisper();
+      if (cur && (r[0] === 0 && cur.r > 0 || cur.r === 5 && cur.e.mute /* 소리 없는 혼잣말은 다음 말을 기다리게 하지 않는다 */ || e.answers && cur.e.ok && !cur.e.ok())) end(true); /* 이미 한 일을 시키던 말은 끊는다 */ wait.push({ e, key, r: r[0], t0: t, until: t + r[1] }); wait.sort((a, b) => a.r - b.r || a.t0 - b.t0); if (!cur) next(); whisper();
     };
     const whisper = () => {
       if (!aside || side || !cur || cur.e.mute || cur.e.who === '나' || !busy()) return; const i = wait.findIndex((q) => q.r > 0 && q.e.who !== cur.e.who && !(q.e.done && q.e.who !== '나') && t <= q.until && (!q.e.ok || q.e.ok()) && aside(q.e)); if (i < 0) return;
       side = wait.splice(i, 1)[0]; side.close = show(side.e) || (() => {}); side.at = t + read(side.e.text) + 0.6; if (T.log) T.log(side, t, true);
     };
     const next = () => { const late = hold && hold(); while (!cur && wait.length) { if (late && wait[0].r > 2 && t <= wait[0].until || side && side.e.who === wait[0].e.who && wait[0].r > 0) break; /* 같은 사람의 말풍선이 떠 있으면 다 읽을 때까지 */ const q = wait.shift(); if (t > q.until || q.e.ok && !q.e.ok()) { if (T.lost) T.lost(q, t); if (q.e.done) q.e.done(false); } else start(q); } };
-    T.step = function (dt) { t += dt; if (cur) { cur.age += dt; const n = cur.e.text.length; if (cur.age >= read(cur.e.text) && (cur.e.mute || !busy() || cur.age > 3 + n * 0.28)) end(cur.age > 3 + n * 0.28); } if (old && t > old.at) wipe(); if (side && t > side.at) { const q = side; side = null; q.close(); if (q.e.done) q.e.done(true); } next(); whisper(); };
+    T.step = function (dt) { t += dt; if (cur && cur.e.gone && cur.e.gone()) end(true); /* 부르다가 기절하면 말이 끊긴다 */ if (side && side.e.gone && side.e.gone()) side.at = 0; if (cur) { cur.age += dt; const n = cur.e.text.length; if (cur.age >= read(cur.e.text) && (cur.e.mute || !busy() || cur.age > 3 + n * 0.28)) end(cur.age > 3 + n * 0.28); } if (old && t > old.at) wipe(); if (side && t > side.at) { const q = side; side = null; q.close(); if (q.e.done) q.e.done(true); } next(); whisper(); };
     T.clear = () => { if (cur && cur.close) cur.close(); if (side) side.close(); wipe(); cur = side = null; wait = []; }; T.idle = () => !cur && !side && !wait.length; T.now = () => cur && cur.e; return T;
   };
 })(globalThis.D = globalThis.D || {});

@@ -17,7 +17,7 @@
   // 원점이 몸 가운데, 위가 앞이다. s는 걸음(-1~1)
   A.crawler = function (c, n, s, moving, who) {
     if (!A.img[n] || !A.img.crewfree) return false; const p = parts(n, who), f = p.f, k = f.k, u = CFG.crewfree.k, m = moving ? s : 0.3, hem = (f.cut + (f.hem - 22 - f.cut) * LONG - f.y0) * k; c.save(); c.imageSmoothingQuality = 'high'; c.rotate(moving ? s * 0.05 : 0);
-    [-1, 1].forEach((d) => { const g = leg(), fwd = m * d * 4; c.save(); c.translate(d * 6.6, hem - 7 - fwd); c.rotate(-d * (0.1 + (fwd > 0 ? fwd * 0.02 : 0))); c.scale(-d, 1); c.drawImage(g, -22 * u, 0, 44 * u, 96 * u); c.restore(); });
-    p.arms.forEach((g, i) => { const d = p.arms.length > 1 ? (i ? 1 : -1) : 0; c.drawImage(g, -f.ax * k, -f.y0 * k + m * d * 3.4, p.w * k, p.L * k); }); c.drawImage(p.body, -f.ax * k, -f.y0 * k, p.w * k, p.L * k); c.restore(); return true;
+    [-1, 1].forEach((d) => { const g = leg(), fwd = m * d * 4; c.save(); c.translate(d * 6.6, hem - 7 - fwd); c.rotate(-d * (0.1 + (fwd > 0 ? fwd * 0.02 : 0))); c.scale(-d, 1); A.blit(c, g, -22 * u, 0, 44 * u, 96 * u); c.restore(); });
+    p.arms.forEach((g, i) => { const d = p.arms.length > 1 ? (i ? 1 : -1) : 0; A.blit(c, g, -f.ax * k, -f.y0 * k + m * d * 3.4, p.w * k, p.L * k); }); A.blit(c, p.body, -f.ax * k, -f.y0 * k, p.w * k, p.L * k); c.restore(); return true;
   };
 })(globalThis.G.art);

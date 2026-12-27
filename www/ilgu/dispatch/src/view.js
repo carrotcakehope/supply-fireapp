@@ -4,7 +4,7 @@
 (function (D) {
   'use strict';
   const G = globalThis.G, { W, H, T, TS, at, dist } = G, N = W * H, A = G.art, E = D.ENTER, C = D.CELL, { clamp, lerp } = D, PI = Math.PI;
-  const V = D.view = { cam: null, shake: 0, reveal: false, talks: [] }, cv = document.getElementById('view'), main = cv.getContext('2d'), LOW = D.quality; let c = main; // 저사양이면 c는 작은 그림이다 (quality.js)
+  const V = D.view = { cam: null, shake: 0, reveal: false, talks: [] }, cv = document.getElementById('view'), main = cv.getContext('2d'), LOW = D.quality; let c = main; // 저사양이면 불, 연기, 어둠을 그리는 동안 c는 작은 그림이다 (quality.js)
   const FONT = '"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif', MS = 0.5; // 어둠은 절반 크기로 그려 가장자리가 부드럽다
   const mask = A.canvas(4, 4), mc = mask.getContext('2d'), flow = A.canvas(4, 4), fc = flow.getContext('2d'), smokeC = A.canvas(W, H), sc = smokeC.getContext('2d'), sImg = sc.createImageData(W, H);
   let VP = 6, vw = 0, vh = 0, dpr = 1, zoom = 1, floors = [], onF = -1, parts = [], owe = {}, Z = null, x0 = 0, x1 = 0, y0 = 0, y1 = 0;
@@ -16,7 +16,8 @@
 
   // ---- 미리 만들어 두는 그림
   const glow = (r, g, b) => { const k = A.canvas(64, 64), x = k.getContext('2d'), q = x.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, `rgba(${r},${g},${b},1)`); q.addColorStop(0.35, `rgba(${r},${g},${b},.5)`); q.addColorStop(1, `rgba(${r},${g},${b},0)`); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return k; };
-  const GL = { orange: glow(255, 138, 30), red: glow(226, 70, 16), green: glow(40, 210, 120), dust: glow(210, 214, 206) };
+  const GL = { orange: glow(255, 138, 30), red: glow(226, 70, 16), green: glow(40, 210, 120), dust: glow(210, 214, 206), neon0: glow(40, 210, 120), neon1: glow(255, 70, 190), neon2: glow(60, 170, 255) };
+  const NEON = ['176,236,100', '255,120,214', '110,200,255']; // 라이트라인 색: 처음 것은 연두, 새 통은 형광 분홍, 그다음은 형광 하늘색
   const cloud = (n, lo, hi, al) => { const r = G.rng(n * 91), e = A.canvas(128, 128), q = e.getContext('2d'); for (let i = 0; i < 34; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 36, s = 10 + r() * 17, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, g = q.createRadialGradient(x, y, 0, x, y, s), v = lo + Math.floor(r() * (hi - lo)); g.addColorStop(0, `rgba(${v},${v - 3},${v - 7},${al})`); g.addColorStop(1, `rgba(${v},${v - 3},${v - 7},0)`); q.fillStyle = g; q.fillRect(0, 0, 128, 128); } return e; };
   const STEAM = [1, 2, 3, 4].map((n) => cloud(n, 205, 240, 0.26)), SOOT = [5, 6, 7, 8].map((n) => cloud(n, 26, 74, 0.34));
   // 뭉게연기 한 송이: 부드러운 공이 뭉친 모양. 왼쪽 위 공일수록 밝다. 같은 모양을 그늘(검은 연기), 랜턴에 비친 쪽, 불빛에 물든 쪽 셋으로 만들어 겹친다. 비친 쪽과 물든 쪽은 밝은 공만 남겨 틈이 어둡게 보인다
@@ -59,15 +60,18 @@
   // ---- 한 장면
   V.draw = function (z, dt) {
     Z = z; const { S, F, L } = Z, p = Z.me, t = Z.t; if (!floors[p.f]) { G.H = G.BH; floors[p.f] = A.floor(F); G.H = H; } /* 건물 그림은 앞마당을 뺀 28줄만 */ if (onF !== p.f) { if (V.cam && V.was) { V.cam.x += (p.x - V.was[0]) * TS; V.cam.y += (p.y - V.was[1]) * TS; } /* 계단 끝에서 다음 층 계단 앞으로 옮겨 설 때 화면이 미끄러지지 않게 같이 옮긴다 */ onF = p.f; parts = []; redT = -9; Z.steam.length = 0; V.veil = 1; } V.was = [p.x, p.y]; V.veil = Math.max(0, (V.veil || 0) - dt * 3.2);
-    c = LOW.low ? LOW.scene(vw, vh) : main; dpr = LOW.scale(vw, vh); const look = Z.spray === 1 ? 3 : 2, tx = (p.x + Math.cos(p.a) * look) * TS, ty = (p.y + Math.sin(p.a) * look * 0.72) * TS, k = 1 - Math.exp(-dt * 5); if (!V.cam) V.cam = { x: tx, y: ty }; V.cam.x += (tx - V.cam.x) * k; V.cam.y += (ty - V.cam.y) * k;
+    const low = LOW.low; c = main; dpr = LOW.full(); const look = Z.spray === 1 ? 3 : 2, tx = (p.x + Math.cos(p.a) * look) * TS, ty = (p.y + Math.sin(p.a) * look * 0.72) * TS, k = 1 - Math.exp(-dt * 5); if (!V.cam) V.cam = { x: tx, y: ty }; V.cam.x += (tx - V.cam.x) * k; V.cam.y += (ty - V.cam.y) * k;
     V.shake = Math.max(0, V.shake - dt * 2.2); const jig = (Z.spray === 1 ? 0.9 : 0) + V.shake * 6, sx = (Math.random() - 0.5) * jig, sy = (Math.random() - 0.5) * jig;
     const base = (q, m) => q.setTransform(dpr * zoom * m, 0, 0, dpr * zoom * m, (vw / 2 - (V.cam.x + sx) * zoom) * dpr * m, (vh / 2 - (V.cam.y + sy) * zoom) * dpr * m);
     const [ax, ay] = V.toWorld(0, 0), [bx, by] = V.toWorld(vw, vh); x0 = Math.max(0, Math.floor(ax) - 1); x1 = Math.min(W - 1, Math.ceil(bx) + 1); y0 = Math.max(0, Math.floor(ay) - 1); y1 = Math.min(H - 1, Math.ceil(by) + 1);
     const eye = eyeOf(); for (let i = 0; i < N; i++) eff[i] = Z.open[i] ? veil(i, eye) : 0; cast();
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = '#08090a'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); base(c, 1); c.drawImage(floors[p.f], 0, 0); Z.wins[p.f].forEach((w) => glass(w, t)); if (p.f === 1) D.camp.ground(c, t, Z);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = low ? 'low' : 'high'; if (ax < 0.1 || ay < 0.1 || bx > W - 0.1 || by > (p.f === 1 ? H : G.BH) - 0.1) { c.fillStyle = '#08090a'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); } /* 바닥 그림이 화면을 다 덮으면 지울 필요가 없다 */ base(c, 1); c.drawImage(floors[p.f], 0, 0); Z.wins[p.f].forEach((w) => glass(w, t)); if (p.f === 1) { D.camp.ground(c, t, Z); if (!low) D.camp.lights(c, t); } c.imageSmoothingQuality = 'high';
 
     ground(t); F.guides.forEach((g) => guide(g, false)); F.doors.forEach(door); [...F.ext, ...F.descent, F.plan0].forEach((h) => A.fixture(c, h, S.taken[h.id])); F.hydrants.forEach((h) => A.fixture(c, h, false));
-    hose(); if (p.f === 1) D.camp.people(c, Z, dt, borne); people(t); feed(dt); flames(t, null); step(dt, 0); smoke(t);
+    hose(); if (p.f === 1) D.camp.people(c, Z, dt, borne); people(t); feed(dt);
+    // 여기부터 불, 연기, 어둠. 저사양은 비워 둔 작은 그림에 그려서 끝에 한꺼번에 얹는다
+    if (low) { c = LOW.scene(vw, vh); dpr = LOW.scale(vw, vh); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, c.canvas.width, c.canvas.height); base(c, 1); if (p.f === 1) D.camp.lights(c, t); }
+    flames(t, null); step(dt, 0); smoke(t);
 
     // 눈에 보이는 불: 가까운 것부터 추린다. 불빛은 연기를 뚫고 어른거린다
     const lit = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const h = L.fire[at(x, y)]; if (h < 0.12) continue; const d = dist(x + 0.5, y + 0.5, p.x, p.y); lit.push({ x, y, h, d }); } lit.sort((a, b) => a.d - b.d); lit.length = Math.min(lit.length, 90);
@@ -90,7 +94,7 @@
       if (V.veil > 0) { c.fillStyle = `rgba(3,4,5,${V.veil * 0.85})`; c.fillRect(0, 0, vw, vh); }
       if (hot > 0.01) edge('168,46,8', hot * (0.85 + Math.sin(t * 6) * 0.15), 0.55 - hot * 0.3); if (low > 0.3) edge('4,2,2', (low - 0.3) * 1.2 * (0.85 + Math.sin(t * 7) * 0.15), 0.6 - low * 0.35);
     };
-    if (LOW.low) { state(); LOW.show(cv, main); c = main; dpr = LOW.full(); base(c, 1); tags(); voices(dt); } else { tags(); voices(dt); state(); }
+    if (low) { state(); LOW.show(cv, main, true); c = main; dpr = LOW.full(); base(c, 1); tags(); voices(dt); } else { tags(); voices(dt); state(); }
   };
 
   // ---- 바닥: 물기, 탄 자국
@@ -159,17 +163,29 @@
     return { i, j, draw(o) { const rx = X + side * (w + 19), far = row(0); c.lineTo(P[1] * TS + o, P[2] * TS + o); if (v0) c.lineTo(v0[0] + o, v0[1] + o); c.quadraticCurveTo(rx + o, (v0 ? v0[1] : P[2] * TS) + o, rx + o, ey + o); c.lineTo(rx + o, far + near * 7 + o); c.quadraticCurveTo(rx + o, far + o, X + side * w + o, far + o); for (let k = 0; k <= n; k++) { const s = (k % 2 ? 1 : -1) * side, y = row(k), y2 = row(k + 1); c.lineTo(X + s * w + o, y + o); if (k < n) c.bezierCurveTo(X + s * (w + 11) + o, y + o, X + s * (w + 11) + o, y2 + o, X + s * w + o, y2 + o); } const t = v1 || [J[1] * TS, J[2] * TS]; c.bezierCurveTo(ex + end * 26 + o, ey + o, lerp(ex + end * 20, t[0], 0.5) + o, t[1] + o, t[0] + o, t[1] + o); if (v1) c.lineTo(J[1] * TS + o, J[2] * TS + o); } };
   }
   function line(l, p, noz, wet) {
-    const w = wet ? 7.5 : 8.5, cq = coil(l), tail = p.f === E.f && (noz ? [p.x - Math.cos(p.a) * 0.3, p.y - Math.sin(p.a) * 0.3] : [p.x - Math.cos(p.a) * 0.42 - Math.sin(p.a) * 0.26, p.y - Math.sin(p.a) * 0.42 + Math.cos(p.a) * 0.26]); if (tail && shut(Math.floor(tail[0]), Math.floor(tail[1]))) { tail[0] = p.x; tail[1] = p.y; } // 벽에 붙어 서도 호스 끝이 벽 속으로 들어가지 않게
+    const w = wet ? 7.5 : 8.5, cq = coil(l), tail = p.f === E.f && (noz ? [p.x - Math.cos(p.a) * 0.24, p.y - Math.sin(p.a) * 0.24] : [p.x - Math.cos(p.a) * 0.42 - Math.sin(p.a) * 0.26, p.y - Math.sin(p.a) * 0.42 + Math.cos(p.a) * 0.26]); if (tail && shut(Math.floor(tail[0]), Math.floor(tail[1]))) { tail[0] = p.x; tail[1] = p.y; } // 벽에 붙어 서도 호스 끝이 벽 속으로 들어가지 않게
     const run = (col, lw, o) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); let on = false; l.forEach(([f, x, y], k) => { if (f !== E.f) { on = false; return; } if (cq && k > cq.i && k < cq.j) return; c[on ? 'lineTo' : 'moveTo'](x * TS + o, y * TS + o); on = true; if (cq && k === cq.i) cq.draw(o); }); if (tail && on) c.lineTo(tail[0] * TS + o, tail[1] * TS + o); c.stroke(); }; c.lineJoin = c.lineCap = 'round';
     run('rgba(0,0,0,.4)', w + 2.5, 3); run(wet ? '#8c7f5e' : '#77705c', w + 1, 0); run(wet ? '#dcd2ae' : '#a89f86', w - 1, 0); run(wet ? 'rgba(255,252,235,.55)' : 'rgba(70,62,46,.45)', 1.5, wet ? -1.2 : 0); if (noz && p.f === E.f) { c.save(); c.translate(p.x * TS, p.y * TS); c.rotate(p.a); c.translate(-29, 0); tip(); c.restore(); }
   }
   // 라이트라인: 진압 2가 정문에서부터 끌고 오는 야광 줄(Z.lite). 어둠과 연기 위에 희미하게 그린다. 처음 구조한 자리에 내려놓으면 나가는 길이라 더 밝아지고, 끝에 감긴 줄이 빛난다. 놓아둔 관창 둘레도 빛난다
   function lightline() {
-    if (V.reveal) return; const n = Z.nozzle, p = Z.me, l = Z.lite ? Z.lite.pts : [], done = Z.lite && Z.lite.end, on = [p, ...Z.pals].filter((o) => o.f === E.f && !o.stair), g = c.createRadialGradient(p.x * TS, p.y * TS, 1.5 * TS, p.x * TS, p.y * TS, 9.5 * TS); g.addColorStop(0, 'rgba(176,236,100,.4)'); g.addColorStop(1, 'rgba(176,236,100,.15)');
+    if (V.reveal) return; (Z.lites || []).forEach((q) => glowline(q)); glowline(Z.lite); lone();
+    const q = Z.spool; if (q && q.f === E.f) { const C = NEON[q.col], X = q.x * TS, Y = q.y * TS; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.4; c.drawImage(GL['neon' + q.col], X - 44, Y - 44, 88, 88); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.95; c.fillStyle = '#17191c'; c.beginPath(); c.arc(X, Y, 11, 0, 7); c.fill(); c.strokeStyle = `rgb(${C})`; c.lineWidth = 2.4; for (const r of [5, 8, 11]) { c.beginPath(); c.arc(X, Y, r, 0, 7); c.stroke(); } c.beginPath(); c.moveTo(X + 11, Y); c.quadraticCurveTo(X + 17, Y + 2, X + 16, Y + 9); c.stroke(); c.restore(); }
+  }
+  // 사람 몸 위에는 그리지 않는다
+  const offBody = () => { [Z.me, ...Z.pals, ...Z.team, ...Z.S.npcs].forEach((o) => { if (o.f !== E.f || o.stair || o.off || o.gone) return; c.beginPath(); c.rect(-1e4, -1e4, 3e4, 3e4); c.arc(o.x * TS, o.y * TS, 17, 0, 7); c.clip('evenodd'); }); };
+  // 놓아둔 관창: 어둠 속에서도 찾게 둘레가 빛나고, 이어진 호스도 4칸쯤 같이 떠올라 멀수록 옅어진다. 관창만 떠 있으면 이상하다고 함 (2026-12-27)
+  function lone() {
+    const n = Z.nozzle, L = Z.trail; if (!n || n.f !== E.f) return; const cq = coil(L), X = n.x * TS, Y = n.y * TS, R = 4.2 * TS, pts = [[n.x - Math.cos(n.a) * 0.24, n.y - Math.sin(n.a) * 0.24]]; let far = 0; for (let i = L.length - 1; i >= 0 && far < 5 && L[i][0] === n.f && !(cq && i < cq.j); i--) { const e = pts[pts.length - 1]; far += dist(e[0], e[1], L[i][1], L[i][2]); pts.push([L[i][1], L[i][2]]); }
+    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.36; c.drawImage(GL.green, X - 40, Y - 40, 80, 80); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; offBody(); c.lineCap = c.lineJoin = 'round';
+    const run = (rgb, v, w) => { const g = c.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, `rgba(${rgb},${v})`); g.addColorStop(0.3, `rgba(${rgb},${v * 0.7})`); g.addColorStop(1, `rgba(${rgb},0)`); c.strokeStyle = g; c.lineWidth = w; c.beginPath(); pts.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x * TS, y * TS)); c.stroke(); }; run('58,54,42', 0.9, 8.5); run(Z.wet ? '176,168,138' : '134,127,107', 0.8, 6);
+    c.globalAlpha = 0.8; c.translate(X, Y); c.rotate(n.a); c.translate(-29, 0); tip(); c.restore();
+  }
+  function glowline(Q) {
+    const p = Z.me, l = Q ? Q.pts : [], done = Q && Q.end, C = NEON[Q && Q.col || 0], on = [p, ...Z.pals].filter((o) => o.f === E.f && !o.stair), g = c.createRadialGradient(p.x * TS, p.y * TS, 1.5 * TS, p.x * TS, p.y * TS, 9.5 * TS); g.addColorStop(0, `rgba(${C},.4)`); g.addColorStop(1, `rgba(${C},.15)`);
     c.save(); c.lineCap = c.lineJoin = 'round'; c.globalCompositeOperation = 'lighter'; c.beginPath(); let pen = false; const to = (f, x, y) => { if (f !== E.f || on.some((o) => dist(o.x, o.y, x, y) < 0.5)) { pen = false; return; } c[pen ? 'lineTo' : 'moveTo'](x * TS + 4, y * TS + 4); pen = true; }; // 사람 몸 위로는 긋지 않는다
     for (let i = 0; i < l.length; i++) to(...l[i]); c.strokeStyle = g; c.globalAlpha = done ? 0.5 : 0.3; c.lineWidth = done ? 11 : 9; c.stroke(); c.globalAlpha = 1; c.lineWidth = done ? 3 : 2.2; c.stroke();
-    if (done && done[0] === E.f) { const X = done[1] * TS + 4, Y = done[2] * TS + 4; c.globalAlpha = 0.4; c.drawImage(GL.green, X - 40, Y - 40, 80, 80); c.globalAlpha = 0.85; c.strokeStyle = '#b0ec64'; c.lineWidth = 2; for (const r of [4, 7, 10]) { c.beginPath(); c.arc(X, Y, r, 0, 7); c.stroke(); } }
-    if (n && n.f === E.f) { c.globalAlpha = 0.36; c.drawImage(GL.green, n.x * TS - 40, n.y * TS - 40, 80, 80); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.7; c.translate(n.x * TS, n.y * TS); c.rotate(n.a); c.translate(-29, 0); tip(); }
+    if (done && done[0] === E.f) { const X = done[1] * TS + 4, Y = done[2] * TS + 4; c.globalAlpha = 0.4; c.drawImage(GL['neon' + (Q.col || 0)], X - 40, Y - 40, 80, 80); c.globalAlpha = 0.85; c.strokeStyle = `rgb(${C})`; c.lineWidth = 2; for (const r of [4, 7, 10]) { c.beginPath(); c.arc(X, Y, r, 0, 7); c.stroke(); } }
     c.restore();
   }
   // 계단의 축광 표시: 연기가 바닥 글씨를 가릴수록 디딤판 끝 띠와 층 이름이 옅게 떠오른다. 가까이 있고 벽에 안 가릴 때만 보인다
@@ -203,7 +219,7 @@
     // 기는 자세는 crawl.js가 따로 그린다. 낮추는 동안에는 선 그림 위로 서서히 겹쳐 바뀐다
     const flat = clamp((low - 0.35) / 0.3, 0, 1), crawl = k.free && A.img.crewfree ? 'crewfree' : k.hose ? 'crew0' : 'crew1';
     if (k.me && k.hose) { c.strokeStyle = '#8c7f5e'; c.lineWidth = 7.5; c.beginPath(); c.moveTo(-16, 10); c.quadraticCurveTo(6, 13, 21, 2); c.stroke(); c.strokeStyle = Z.wet ? '#dcd2ae' : '#a89f86'; c.lineWidth = 5.5; c.stroke(); }
-    if (im && flat < 1) { const w = k.free && A.img.crewfree ? 37 : k.hose ? 34 : 45, h = w * im.height / im.width; c.save(); c.rotate(PI / 2 + (k.moving ? s * 0.1 : 0)); c.drawImage(im, -w / 2, -h * (k.free ? 0.5 : 0.56), w, h); c.restore(); } else if (!im) { c.fillStyle = '#8b7750'; c.beginPath(); c.ellipse(-1, 0, 9, 16, 0, 0, 7); c.fill(); c.fillStyle = '#e0a51e'; c.beginPath(); c.arc(3, 0, 8.5, 0, 7); c.fill(); }
+    if (im && flat < 1) { const w = k.free && A.img.crewfree ? 37 : k.hose ? 34 : 45, h = w * im.height / im.width; c.save(); c.rotate(PI / 2 + s * (o.gait === undefined ? k.moving ? 1 : 0 : o.gait) * (k.hose && !k.me ? 0.035 : 0.1)); /* 호스를 쥔 관창보조는 두 손이 호스에 있어 몸을 거의 흔들지 않는다 */ A.blit(c, im, -w / 2, -h * (k.free ? 0.5 : 0.56), w, h); c.restore(); } else if (!im) { c.fillStyle = '#8b7750'; c.beginPath(); c.ellipse(-1, 0, 9, 16, 0, 0, 7); c.fill(); c.fillStyle = '#e0a51e'; c.beginPath(); c.arc(3, 0, 8.5, 0, 7); c.fill(); }
     if (flat > 0) { const al = c.globalAlpha; c.save(); c.globalAlpha = al * flat; c.rotate(PI / 2); A.crawler(c, crawl, s, k.moving, k.me ? 'nozzle' : A.hatOf(k.job)); c.restore(); }
     if ((k.me || k.tip) && k.hose) tip(); if (br > 0.1) arm(3, -14, 17, -14, 14, 1); if (Z.br && Z.br.reach && o === Z.br.m) arm(3, 12, 14, 14, 27, 4);
     if (k.gear === 'axe') { c.save(); c.translate(9, 15); c.rotate(-0.12); c.fillStyle = '#b98a4e'; c.fillRect(-16, -1.8, 36, 3.6); c.fillStyle = '#b0301f'; c.beginPath(); c.moveTo(14, -3); c.lineTo(21, -3); c.lineTo(23, 9); c.quadraticCurveTo(17.5, 12, 12, 9); c.closePath(); c.fill(); c.fillStyle = '#dfe4e2'; c.fillRect(12.4, 8, 10.4, 2); c.restore(); }
@@ -211,7 +227,7 @@
   }
   // 옮기는 사람: 자기 모습 그대로 하늘을 보고 눕는다. 머리가 앞사람 쪽이고 보조마스크를 썼다. 앞뒤에서 두 대원이 든다
   function borne(n, x, y, a, big) { // x, y, a를 주면 그 자리에 눕힌다. big이 없으면 들것에 맞춘 크기
-    const im = A.img['up' + (1 + n.look % 8)]; if (!im) { A.person(c, x || n.x, y || n.y, x ? a : n.a, 0, 1 + n.look % 8, { down: true, hood: true }); return; } const h = TS * (big || !x ? 1.85 : 1.42), w = h * im.width / im.height; c.save(); c.translate((x || n.x) * TS, (y || n.y) * TS); if (!x) a = n.a; c.fillStyle = 'rgba(0,0,0,.34)'; c.save(); c.rotate(a); c.beginPath(); c.ellipse(-3, 4, h * 0.48, w * 0.42, 0, 0, 7); c.fill(); c.restore(); c.rotate(a + PI / 2); c.imageSmoothingQuality = LOW.low ? 'low' : 'high'; c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();
+    const im = A.img['up' + (1 + n.look % 8)]; if (!im) { A.person(c, x || n.x, y || n.y, x ? a : n.a, 0, 1 + n.look % 8, { down: true, hood: true }); return; } const h = TS * (big || !x ? 1.85 : 1.42), w = h * im.width / im.height; c.save(); c.translate((x || n.x) * TS, (y || n.y) * TS); if (!x) a = n.a; c.fillStyle = 'rgba(0,0,0,.34)'; c.save(); c.rotate(a); c.beginPath(); c.ellipse(-3, 4, h * 0.48, w * 0.42, 0, 0, 7); c.fill(); c.restore(); c.rotate(a + PI / 2); c.imageSmoothingQuality = 'high'; c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();
   }
   // 둘이 드는 모습: 앞사람, 든 사람, 뒷사람이 한 줄이다(bear.js). 앞사람이 고개를 돌려도 몸은 조금만 따라 돌고 손은 든 사람을 놓지 않는다
   // 순서가 있다: 앞사람 몸, 든 사람, 앞사람 팔, 뒷사람. 그래서 뒷사람도 앞사람 차례에 같이 그린다
@@ -226,9 +242,20 @@
     return true;
   }
   const NOZZLE = 1.0; // 관창 끝까지의 거리(칸)
+  // 구석에 웅크려 숨은 사람: 무릎을 안고 떨다가, 부를 때는 한 팔을 들어 흔든다. 숨이 모자라면 팔이 처지고 기침한다
+  const SKIN = '#d0a585';
+  function huddle(n, t) {
+    const weak = n.air < 30 ? 2 : n.air < 65 ? 1 : 0, call = Z.t - (n.cryAt === undefined ? -9 : n.cryAt) < 3.2, s = t * (weak ? 5 : 9) + n.id, shake = Math.sin(s * 2.3) * (weak ? 0.9 : 0.5), cough = weak && Math.sin(t * 2.1 + n.id) > 0.75 ? Math.sin(t * 26) * 2 : 0;
+    c.save(); c.translate(n.x * TS, n.y * TS); c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(3, 4, 18, 16, 0, 0, 7); c.fill(); c.rotate(n.a); c.translate(shake + cough, 0);
+    c.lineCap = 'round'; [-1, 1].forEach((k) => { c.strokeStyle = '#2c3440'; c.lineWidth = 9; c.beginPath(); c.moveTo(-1, k * 7); c.quadraticCurveTo(13, k * 9, 15, k * 3.5); c.stroke(); c.fillStyle = '#1d2126'; c.beginPath(); c.ellipse(18, k * 4, 4.5, 3, 0, 0, 7); c.fill(); });
+    c.restore(); c.save(); c.translate(n.x * TS, n.y * TS); c.scale(0.84, 0.84); c.translate((-Math.cos(n.a) * 3 + Math.cos(n.a) * cough), (-Math.sin(n.a) * 3 + Math.sin(n.a) * cough)); A.person(c, 0, 0, n.a + shake * 0.02, 0, 1 + n.look % 8, {}); c.restore();
+    c.save(); c.translate(n.x * TS, n.y * TS); c.rotate(n.a); const w = call ? 0.55 + Math.sin(t * (weak ? 5 : 10)) * (weak ? 0.2 : 0.42) : 0.2, r = call ? weak ? 15 : 21 : 11, X = 3 + Math.cos(w) * r, Y = 10 + Math.sin(w) * r; /* 얼굴을 가리지 않게 어깨 바깥쪽에서 흔든다 */ c.lineCap = 'round'; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 8; c.beginPath(); c.moveTo(3, 13); c.lineTo(X + 1, Y + 2); c.stroke(); c.strokeStyle = SKIN; c.lineWidth = 5.5; c.beginPath(); c.moveTo(2, 11); c.lineTo(X, Y); c.stroke(); c.fillStyle = SKIN; c.beginPath(); c.arc(X, Y, 3.8, 0, 7); c.fill();
+    if (!call || weak) { c.fillStyle = SKIN; c.beginPath(); c.arc(9, -2, 3.6, 0, 7); c.fill(); } c.restore();
+    if (call) { c.save(); c.translate(n.x * TS, n.y * TS); c.strokeStyle = 'rgba(255,236,170,.8)'; c.lineWidth = 2.4; for (let i = 0; i < 2 - (weak > 1 ? 1 : 0); i++) { const u = (t * 1.1 + i * 0.5) % 1; c.globalAlpha = (1 - u) * (weak ? 0.45 : 0.85); c.beginPath(); c.arc(0, 0, 20 + u * 22, n.a - 0.6, n.a + 0.6); c.stroke(); } c.restore(); }
+  }
   function people(t) {
     const S = Z.S, f = E.f, dead = (n) => n.state === 'down' || (n.state === 'sleep' && !n.awake);
-    S.npcs.forEach((n) => { if (n.stair && n.state === 'go') { const q = G.onStair(n, f); if (q) A.person(c, q[0], q[1], q[2], n.step + (G.C.stair - n.stair.t) * 2.2, 1 + n.look % 8, { moving: true, hood: n.hood }); return; } if (n.f !== f || n.state === 'out' || n.gone || n.stair || n.carried) return; const lie = dead(n); A.person(c, n.x, n.y, n.a, n.step, 1 + n.look % 8, { down: lie, mat: lie && n.state === 'sleep', moving: n.state === 'go' && !n.stuck, crouch: n.state === 'go' && !n.guide && Z.L.smoke[at(Math.floor(n.x), Math.floor(n.y))] > 0.35, hood: n.hood }); });
+    S.npcs.forEach((n) => { if (n.stair && n.state === 'go') { const q = G.onStair(n, f); if (q) A.person(c, q[0], q[1], q[2], n.step + (G.C.stair - n.stair.t) * 2.2, 1 + n.look % 8, { moving: true, hood: n.hood }); return; } if (n.f !== f || n.state === 'out' || n.gone || n.stair || n.carried) return; const lie = dead(n); if (!lie && n.trapped && n.state === 'sleep') { huddle(n, t); return; } A.person(c, n.x, n.y, n.a, n.step, 1 + n.look % 8, { down: lie, mat: lie && n.state === 'sleep', moving: n.state === 'go' && !n.stuck, crouch: n.state === 'go' && !n.guide && Z.L.smoke[at(Math.floor(n.x), Math.floor(n.y))] > 0.35, hood: n.hood }); });
     // 보조마스크 줄: 대원 한 명에 한 줄
     [Z.me, ...Z.pals, ...Z.team].forEach((o) => { const n = o.led || (o.tow && o.tow.who[0]); if (!n || o.f !== f || o.stair || n.f !== f || !n.hood || dist(n.x, n.y, o.x, o.y) > 3.2) return; const X = (n.x + Math.cos(n.a) * 0.36) * TS, Y = (n.y + Math.sin(n.a) * 0.36) * TS; [['rgba(0,0,0,.4)', 5], ['#1d2023', 3], ['#5b6268', 1]].forEach(([col, lw]) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(X, Y); c.quadraticCurveTo((X + o.x * TS) / 2 + Math.sin(n.a) * 7, (Y + o.y * TS) / 2 - Math.cos(n.a) * 7, o.x * TS, o.y * TS); c.stroke(); }); });
     [Z.me, ...Z.pals, ...Z.team].forEach((o) => { if (o.load && !o.off && o.load.f === f && (o.f !== f || o.stair || !A.img.crewfree)) borne(o.load); }); // 옮기는 대원이 이 층에 있으면 haul이 같이 그린다
