@@ -2,7 +2,7 @@
 (function (D) {
   'use strict';
   const U = D.guide = {}, read = (k) => { try { return localStorage.getItem('dispatch.' + k); } catch (e) { return null; } }, save = (k, v) => { try { if (v === null) localStorage.removeItem('dispatch.' + k); else localStorage.setItem('dispatch.' + k, v); } catch (e) { /* 저장 못 해도 그대로 쓴다 */ } };
-  U.read = read; U.save = save; const turn = () => { if (D.town) D.town.north = read('turn') === '0'; }; turn();
+  U.read = read; U.save = save;
   const key = (t) => `<b class="g-key">${t}</b>`, wide = (t) => `<b class="g-key wide">${t}</b>`, mouse = (s) => `<i class="g-mouse ${s}"></i>`;
   const WASD = `<span class="g-pad">${['W', 'A', 'S', 'D'].map(key).join('')}</span>`;
 
@@ -28,7 +28,7 @@
   U.board = (p) => { const u = USED[p](); return `<div class="g-board"><div class="g-keys">${BOARD.map((l) => `<div>${l.map((q) => { const [t, n] = Array.isArray(q) ? q : [q, 1], m = u[t]; return `<span style="--w:${n}"${m ? ` class="${m[1]}"` : ''}>${t}${m ? `<small>${m[0]}</small>` : ''}</span>`; }).join('')}</div>`).join('')}</div>${p === 'floor' ? MOUSE : ''}</div><p class="g-tip">${TIP[p]} WASD 대신 화살표 키도 된다.</p>`; };
   const seen = {}; U.fresh = (p) => U.on && !!USED[p] && !seen[p] && read('keys.' + p) !== '1';
   // 처음 한 번 띄우는 창의 속. 띄운 것으로 적어 둔다
-  U.first = (p) => { seen[p] = 1; save('keys.' + p, '1'); return `<h2>${p === 'drive' ? '운전 키' : '화재진압 키'}</h2><p class="g-sub">시간은 멈춰 있다. 다 봤으면 시작을 누른다.</p>${U.board(p)}`; };
+  U.first = (p) => { undo = null; seen[p] = 1; save('keys.' + p, '1'); return `<h2>${p === 'drive' ? '운전 키' : '화재진압 키'}</h2><p class="g-sub">시간은 멈춰 있다. 다 봤으면 시작을 누른다.</p>${U.board(p)}`; };
   U.how = function (box, at) { // 탭 세 개. at은 처음에 펼칠 곳
     let pic = false; const show = (p, focus) => { box.innerHTML = `<div class="g-tabs">${Object.keys(PAGES).map((q) => `<button type="button" data-p="${q}" aria-pressed="${q === p}">${PAGES[q][0]}</button>`).join('')}</div>${USED[p] ? `<button type="button" class="g-swap">${pic ? '설명으로 보기' : '키보드 그림으로 보기'}</button>` : ''}${pic && USED[p] ? U.board(p) : rows(p) + COMMON}${p === 'floor' ? '<button type="button" class="g-swap" id="g-tour">화점층 안내 그림으로 보기</button>' : ''}`; if (p === 'floor') box.querySelector('#g-tour').onclick = () => U.tour(box, () => show('floor', true), '조작법으로'); const sw = box.querySelector('.g-swap'); if (sw) sw.onclick = () => { pic = !pic; show(p); box.querySelector('.g-swap').focus(); }; box.querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => show(b.dataset.p, true); if (focus && b.dataset.p === p) b.focus(); }); }; show(at || 'walk');
   };
@@ -82,12 +82,14 @@
 
   // ---- 환경설정
   U.on = read('coach') !== '0';
+  // 안내 처음부터 다시 보기: 한 번 더 누르면 본 기록을 그대로 되살려 취소한다. 게임을 시작하면 취소할 수 없다 (2026-12-28, 사용자가 찾음)
+  let undo = null; U.again = () => { if (undo) { undo(); undo = null; return; } const names = ['learn', 'words', 'tour', 'coach', ...Object.keys(USED).map((p) => 'keys.' + p)], old = names.map((n) => [n, read(n)]), was = [U.on, known, Object.assign({}, seen)]; U.reset(); U.on = true; save('coach', '1'); undo = () => { old.forEach(([n, v]) => save(n, v)); U.on = was[0]; known = was[1]; Object.assign(seen, was[2]); if (!U.on) hide(); }; }; U.undoing = () => !!undo;
   U.settings = function (box, changed) {
     const pick = (name, id, now, list, more) => `<div class="g-set" role="group" aria-label="${name}"><b>${name}</b><span>${list.map(([v, t]) => `<button type="button" data-s="${id}" data-v="${v}" aria-pressed="${v === now}">${t}</button>`).join('')}</span><small>${more}</small></div>`;
-    box.innerHTML = pick('소리', 'snd', D.sound.on ? '1' : '0', [['1', '켜기'], ['0', '끄기']], '게임 안에서는 N으로도 바꾼다') + pick('조작 안내', 'coach', U.on ? '1' : '0', [['1', '켜기'], ['0', '끄기']], '게임 안에서 필요한 키를 그때그때 알려 준다') + `<div class="g-set"><b></b><span><button type="button" data-s="again">안내 처음부터 다시 보기</button></span></div>` + pick('운전 화면', 'turn', read('turn') === '0' ? '0' : '1', [['1', '차를 따라 돌기'], ['0', '돌지 않기']], '어지러우면 돌지 않기. 늘 북쪽이 위다') + pick('화면 품질', 'look', D.quality.low ? 'low' : 'high', [['low', '저사양'], ['high', '높음']], '컴퓨터 성능이 좋으면 높음. 버벅이면 저사양');
+    box.innerHTML = pick('소리', 'snd', D.sound.on ? '1' : '0', [['1', '켜기'], ['0', '끄기']], '게임 안에서는 N으로도 바꾼다') + pick('조작 안내', 'coach', U.on ? '1' : '0', [['1', '켜기'], ['0', '끄기']], '게임 안에서 필요한 키를 그때그때 알려 준다') + `<div class="g-set"><b></b><span><button type="button" data-s="again" aria-pressed="${!!undo}">${undo ? '처음부터 다시 보여 준다' : '안내 처음부터 다시 보기'}</button></span></div>` + pick('화면 품질', 'look', D.quality.low ? 'low' : 'high', [['low', '저사양'], ['high', '높음']], '컴퓨터 성능이 좋으면 높음. 버벅이면 저사양');
     box.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => {
-      const s = b.dataset.s, v = b.dataset.v; if (s === 'snd' && (v === '1') !== D.sound.on) D.sound.toggle(); if (s === 'coach') { U.on = v === '1'; save('coach', v); if (!U.on) hide(); } if (s === 'look') D.quality.set(v === 'low'); if (s === 'turn') { save('turn', v === '0' ? '0' : null); turn(); } if (s === 'again') { U.reset(); U.on = true; save('coach', '1'); }
-      if (changed) changed(); U.settings(box, changed); const q = box.querySelector(`[data-s="${s}"]${v ? `[data-v="${v}"]` : ''}`); if (s === 'again') q.textContent = '다시 보여 준다'; q.focus();
+      const s = b.dataset.s, v = b.dataset.v; if (s === 'snd' && (v === '1') !== D.sound.on) D.sound.toggle(); if (s === 'coach') { U.on = v === '1'; save('coach', v); if (!U.on) hide(); } if (s === 'look') D.quality.set(v === 'low'); if (s === 'coach') undo = null; if (s === 'again') U.again();
+      if (changed) changed(); U.settings(box, changed); const q = box.querySelector(`[data-s="${s}"]${v ? `[data-v="${v}"]` : ''}`); q.focus();
     }; });
   };
 
@@ -95,7 +97,7 @@
   let known = {}, skip = {}, cur = null, hold = 0, shown = 0, rest = 0, scan = 0, went = 0, last = null, area = '', fire = false, el = null; try { (JSON.parse(read('learn')) || []).forEach((k) => { known[k] = 1; }); } catch (e) { /* 깨진 기록은 버린다 */ }
   U.reset = () => { known = {}; skip = {}; save('learn', null); save('words', null); seen.tour = 0; save('tour', null); Object.keys(USED).forEach((p) => { seen[p] = 0; save('keys.' + p, null); }); hide(); }; U.known = () => Object.keys(known); U.now = () => cur && cur.id;
   function hide() { cur = null; hold = shown = 0; if (el) el.hidden = true; }
-  U.start = () => { skip = {}; rest = 0.8; went = 0; last = null; hide(); };
+  U.start = () => { undo = null; skip = {}; rest = 0.8; went = 0; last = null; hide(); };
   const nearFire = (Z) => { const p = Z.me, W = globalThis.G.W, H = globalThis.G.H, F = Z.fireL.fire, px = Math.floor(p.x), py = Math.floor(p.y); if (p.f !== Z.ff) return false; for (let y = Math.max(0, py - 7); y <= Math.min(H - 1, py + 7); y++) for (let x = Math.max(0, px - 7); x <= Math.min(W - 1, px + 7); x++) { if (F[y * W + x] < 0.2) continue; const d = Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y); if (d > 7) continue; let ok = true; for (let i = 1; i < d * 2 && ok; i++) ok = !!Z.open[Math.floor(p.y + (y + 0.5 - p.y) * i / d / 2) * W + Math.floor(p.x + (x + 0.5 - p.x) * i / d / 2)]; if (ok) return true; } return false; };
   const E = { id: 'hold', k: key('E'), t: '꾹 누르고 있기', s: '아래에 글자가 뜨면 E로 한다' }, tg = (Z) => (Z.target ? Z.target.id : ''), usable = (Z) => !!Z.target && !Z.target.none;
   // when: 띄울 때, did: 하고 있는지(sec초 동안 하면 배운 것으로 친다)

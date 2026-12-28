@@ -96,11 +96,11 @@
   V.talk = (of, text, who, sec, big) => { V.talks = V.talks.filter((q) => q.who !== who); V.talks.push({ of, text, who, big, t: 0, len: sec || 2.4 + text.length * 0.075 }); };
 
   // 카메라. 걸을 때는 북쪽이 위, 차에 타면 차가 가는 쪽이 위다
-  // 길은 모두 가로세로다. 차가 길에서 16도 안쪽으로 비틀린 동안은 화면을 세워 두고, 정말 꺾을 때만 1초에 20도까지 천천히 돈다. V.north면 아예 돌지 않는다
-  const TURN = 0.35, STILL = 0.28; V.north = false; const ahead = [0, 0];
+  // 길은 모두 가로세로다. 차가 길에서 16도 안쪽으로 비틀린 동안은 화면을 세워 두고, 정말 꺾을 때만 1초에 20도까지 천천히 돈다.
+  const TURN = 0.35, STILL = 0.28; 
   function follow(G, dt) {
     const S = G.S, t = G.truck, walk = S && S.state === 'walk'; let q; if (walk) q = { fx: S.me.x, fy: S.me.y, a: -PI / 2, z: 47 * unit, at: 0.5 };
-    else { const [mx, my] = D.truckMid(t), v = Math.abs(t.v), al = G.alleyK || 0; const card = Math.round(t.a / (PI / 2)) * PI / 2; q = { fx: mx, fy: my, a: V.north ? -PI / 2 : Math.abs(D.angle(t.a - card)) < STILL ? card : t.a, z: unit * (S ? 32 : lerp(lerp(17.5, 16, clamp(v / 15, 0, 1)), 23, al)), at: S ? 0.6 : V.north ? 0.5 : lerp(0.79, 0.74, al) }; if (V.north && !S) { ahead[0] = lerp(ahead[0], Math.cos(t.a) * vw * 0.2, 1 - Math.exp(-dt * 1.2)); ahead[1] = lerp(ahead[1], Math.sin(t.a) * vh * 0.2, 1 - Math.exp(-dt * 1.2)); q.fx += ahead[0] / (cam ? cam.z : q.z); q.fy += ahead[1] / (cam ? cam.z : q.z); } else ahead[0] = ahead[1] = 0; }
+    else { const [mx, my] = D.truckMid(t), v = Math.abs(t.v), al = G.alleyK || 0; const card = Math.round(t.a / (PI / 2)) * PI / 2; q = { fx: mx, fy: my, a: Math.abs(D.angle(t.a - card)) < STILL ? card : t.a, z: unit * (S ? 32 : lerp(lerp(17.5, 16, clamp(v / 15, 0, 1)), 23, al)), at: S ? 0.6 : lerp(0.79, 0.74, al) }; }
     // 도착 보고를 하는 동안: 소방차와 불난 건물이 한 화면에 들어오게 천천히 옮긴다
     if (!S && G.state === 'done') { const B = face(), k = G.look = Math.min(1, (G.look || 0) + dt / 1.8), e = k * k * (3 - 2 * k); const near = G.alight > 0 ? 1 : 0; /* 내릴 때는 펌프차로 다가간다 */ G.near = lerp(G.near || 0, near, 1 - Math.exp(-dt * 2.4)); const m = lerp(0.55, 0.22, G.near) * e; q.fx = lerp(q.fx, B.x, m); q.fy = lerp(q.fy, B.y, m); q.at = 0.52; if (near) { q.z = unit * 42; cam.z = lerp(cam.z, q.z, 1 - Math.exp(-dt * 1.6)); } }
     if (walk) { const st = D.STATION, hw = vw / 2 / q.z - 1.6, hh = vh / 2 / q.z - 1.6, keep = (v, a, b, h) => (b - a < h * 2 ? (a + b) / 2 : clamp(v, a + h, b - h)); q.fx = keep(q.fx, st.x0, st.x1, hw); q.fy = keep(q.fy, st.y0, st.y1, hh); }

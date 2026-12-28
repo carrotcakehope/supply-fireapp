@@ -9,13 +9,13 @@
   let now = null, old = null, level = 0, shut = false, last = 0;
   const make = () => { const a = new Audio('assets/music/title.mp3'); a.preload = 'auto'; a.volume = 0; return a; };
   const go = (a) => { const p = a.play(); if (p) p.catch(() => { if (a === now) shut = true; }); }; // 브라우저는 한 번 누르기 전에는 소리를 막는다. 막히면 누를 때까지 기다린다
-  M.now = () => now; M.step = function (dt) {
+  M.now = () => now; M.shut = () => shut; M.wake = () => { shut = false; M.step(0); }; M.step = function (dt) {
     const w = M.want(!!document.querySelector('#screen:not([hidden]) > .title'), D.sound.on, document.hidden); if (w === 'stop' && !now) return; if (!now) now = make();
     level = Math.max(0, Math.min(1, level + (w === 'play' ? (now.paused ? 0 : dt / M.up) : -dt / M.down))); [now, old].forEach((a) => { if (a) a.volume = level * M.vol; });
     if (w === 'play') { if (!shut) [now, old].forEach((a) => { if (a && a.paused && !a.ended) go(a); }); if (now.currentTime >= M.turn) { old = now; now = make(); now.volume = level * M.vol; go(now); } if (old && old.ended) old = null; return; }
     if (level > 0) return; [now, old].forEach((a) => { if (a && !a.paused) a.pause(); }); if (w === 'stop') now = old = null;
   };
-  ['pointerdown', 'keydown'].forEach((n) => addEventListener(n, () => { if (shut) { shut = false; M.step(0); } }, true));
+  ['pointerdown', 'click', 'keydown'].forEach((n) => addEventListener(n, () => { if (shut) M.wake(); }, true)); // 손가락으로 누를 때는 뗀 뒤(click)에야 소리가 풀린다
   document.addEventListener('visibilitychange', () => { if (document.hidden) { level = 0; M.step(0); } }); // 안 보이는 탭에서는 시계가 느려서 바로 멈춘다
   setInterval(() => { const t = performance.now(), dt = Math.min(0.2, (t - last) / 1000); last = t; M.step(dt); }, 50);
 })(globalThis.D = globalThis.D || {});

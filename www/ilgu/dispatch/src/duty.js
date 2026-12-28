@@ -42,11 +42,11 @@
   const path = (g, d, fill, line, w) => { const p = new Path2D(d); if (fill) { g.fillStyle = fill; g.fill(p); } if (line) { g.strokeStyle = line; g.lineWidth = w || 1.3; g.stroke(p); } };
   const oval = (g, x, y, rx, ry, a, fill, line, w) => { g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line; g.lineWidth = w || 1.3; g.stroke(); } };
   const tube = (g, pts, w, col, ink) => { const go = (lw, c) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(...pts[0]); pts.length > 3 ? g.bezierCurveTo(...pts[1], ...pts[2], ...pts[3]) : pts.length > 2 ? g.quadraticCurveTo(...pts[1], ...pts[2]) : g.lineTo(...pts[1]); g.stroke(); }; g.lineCap = 'round'; g.lineJoin = 'round'; go(w + 2.6, ink || INK); go(w, col); };
-  let tee = false;
+  let tee = false, wrap = false; // tee: 'jeans' 퇴근 차림, 'shirt' 샤워 뒤 티셔츠까지. wrap: 수건을 두름
   // f: 앞으로 나간 정도(-1~1). 뒤로 뻗은 다리는 몸 뒤로 길게 보이고, 앞으로 나간 다리는 몸에 가린다
   function leg(g, d, f, bunker, bare) { // bare: 신발을 벗은 양말 발
     const x = d * 8.6, y = 21 - f * 17, foot = y + 6; if (f < 0.55) oval(g, x + d * 0.8, foot + 3.5, 5, 8.2, d * 0.1, bare ? '#cfccc0' : bunker ? '#2a2724' : '#15161a', '#08080a', 1.2); if (f < 0.55) oval(g, x + d * 0.2, foot + 5.5, 2, 3.4, d * 0.1, 'rgba(255,255,255,.13)');
-    tube(g, [[x * 0.9, 6], [x, y]], bunker ? 14 : 11.5, bunker ? '#8d7a50' : grad(g, x - 6, 0, x + 6, 0, tee ? [[0, '#1f3350'], [0.45, '#3f618c'], [1, '#1b2d47']] : [[0, '#15161b'], [0.45, '#33353e'], [1, '#131418']]), bunker ? '#2e2614' : '#08080a'); if (bunker) { g.lineCap = 'butt'; g.strokeStyle = '#dcd84e'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 7.4, y + 1); g.lineTo(x + 7.4, y + 1); g.stroke(); g.strokeStyle = '#e3e5e0'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 7.4, y + 1); g.lineTo(x + 7.4, y + 1); g.stroke(); }
+    tube(g, [[x * 0.9, 6], [x, y]], bunker ? 14 : 11.5, bunker ? '#8d7a50' : grad(g, x - 6, 0, x + 6, 0, tee === 'jeans' ? [[0, '#1f3350'], [0.45, '#3f618c'], [1, '#1b2d47']] : [[0, '#15161b'], [0.45, '#33353e'], [1, '#131418']]), bunker ? '#2e2614' : '#08080a'); if (bunker) { g.lineCap = 'butt'; g.strokeStyle = '#dcd84e'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 7.4, y + 1); g.lineTo(x + 7.4, y + 1); g.stroke(); g.strokeStyle = '#e3e5e0'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 7.4, y + 1); g.lineTo(x + 7.4, y + 1); g.stroke(); }
   }
   // 앉은 다리: 허벅지가 앞으로 나오고 무릎 아래는 짧게 보인다
   function lap(g, d, bare) { oval(g, d * 9.5, -30, 4.8, 7.6, d * 0.12, bare ? '#cfccc0' : '#15161a', '#08080a', 1.2); tube(g, [[d * 8, 4], [d * 9.4, -23]], 12, '#2b2d35', '#08080a'); }
@@ -57,13 +57,14 @@
     const u = Math.atan2(H[1] - E[1], H[0] - E[0]), c = Math.cos(u), s = Math.sin(u);
     // 손: 손등과 엄지
     oval(g, H[0] + c * 3, H[1] + s * 3, 4.9, 3.9, u, '#e0ac88', INK, 1.2); oval(g, H[0] + c * 2.4 - d * -s * 3.4 * -1, H[1] + s * 2.4 - d * c * 3.4, 2.6, 1.6, u - d * 0.6, '#e0ac88', INK, 1); oval(g, H[0] + c * 3.6, H[1] + s * 3.6, 2.6, 1.7, u, '#eec1a0');
-    if (tee) { const M = [lerp(sh[0], E[0], 0.75) + d * 2, lerp(sh[1], E[1], 0.4)]; tube(g, [sh, M, [E[0] + d * 0.6, E[1]], H], 8.4, '#e0ac88'); tube(g, [sh, M, [E[0], lerp(sh[1], E[1], 0.85)]], 12, '#24262c', '#0a0a0c'); return; }
+    if (tee) { const M = [lerp(sh[0], E[0], 0.75) + d * 2, lerp(sh[1], E[1], 0.4)]; tube(g, [sh, M, [E[0] + d * 0.6, E[1]], H], 8.4, '#e0ac88'); tube(g, [sh, M, [E[0], lerp(sh[1], E[1], wrap ? 0.6 : 0.85)]], wrap ? 13 : 12, wrap ? '#e4e1d6' : '#24262c', wrap ? '#6f6c62' : '#0a0a0c'); return; }
     tube(g, [E, H], 8.6, '#1a1b20'); // 검은 끝단이 소매 밑으로 나온다
     const W = [lerp(E[0], H[0], 0.72), lerp(E[1], H[1], 0.72)], col = grad(g, d * 17, 0, d * 34, 6, [[0, '#ef7a22'], [0.5, '#f58b34'], [1, '#c4530f']]); tube(g, [sh, [lerp(sh[0], E[0], 0.75) + d * 2, lerp(sh[1], E[1], 0.4)], [E[0] + d * 0.6, E[1]], W], 11.4, col);
     g.lineCap = 'round'; g.strokeStyle = 'rgba(120,42,4,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(E[0] - d * 4.6, E[1] - 1.5); g.quadraticCurveTo(E[0] - d * 0.5, E[1] + 0.4, E[0] + d * 3.4, E[1] - 1.8); g.moveTo(E[0] - d * 4, E[1] + 2.6); g.lineTo(E[0] + d * 1.6, E[1] + 2.2); g.stroke();
     if (d < 0) { const X = lerp(sh[0], E[0], 0.62) + d * 1.6, Y = lerp(sh[1], E[1], 0.5) + 0.6; g.save(); g.translate(X, Y); g.fillStyle = '#d9dde0'; g.strokeStyle = '#1c2333'; g.lineWidth = 0.7; g.beginPath(); for (let i = 0; i < 16; i++) { const r = i % 2 ? 3.1 : 4.1, q = i * PI / 8; g.lineTo(Math.cos(q) * r, Math.sin(q) * r); } g.closePath(); g.fill(); g.stroke(); oval(g, 0, 0, 2.2, 2.2, 0, '#27365c'); oval(g, 0, 0, 0.9, 0.9, 0, '#d8402a'); g.restore(); }
   }
   function body(g, bunker) {
+    if (wrap) { path(g, 'M-10-9C-18-10-26-7-27-1C-28 8-24 16-22.5 25C-21 30-14 32 0 32S21 30 22.5 25C24 16 28 8 27-1C26-7 18-10 10-9Z', grad(g, 0, -10, 0, 32, [[0, '#f7f5ee'], [0.5, '#e6e3d9'], [1, '#c3bfb2']]), '#6f6c62', 1.4); path(g, 'M-20 24C-9 28 9 28 20 24', null, '#5f8fb4', 2.2); path(g, 'M-15-3C-12 6-13 15-11 21M13-2C10 7 12 14 9 21M-2 4C-1 11-3 16-1 21', null, 'rgba(110,105,92,.38)', 1.1); return; }
     if (tee) { path(g, 'M-9-9C-16-9-23-7-25-1C-26 6-20 13-18.5 23C-18 27-14 28.5 0 28.5S18 27 18.5 23C20 13 26 6 25-1C23-7 16-9 9-9Z', grad(g, 0, -10, 0, 29, [[0, '#3a3d45'], [0.4, '#26282e'], [1, '#15161a']]), '#0a0a0c', 1.6); path(g, 'M-15 17C-11 20.6-7 22-2 22.2M15 21C11 23.4 8 24.2 5 24', null, 'rgba(255,255,255,.12)', 1.2); g.save(); g.font = 'italic 900 15px Arial, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ff7a1f'; g.fillText('119', -0.5, 15); g.restore(); return; }
     path(g, 'M-9-9C-16-9-23-7-25-1C-26 6-20 13-18.5 23C-18 27-14 28.5 0 28.5S18 27 18.5 23C20 13 26 6 25-1C23-7 16-9 9-9Z', grad(g, 0, -10, 0, 29, [[0, '#f79642'], [0.35, '#ee7a22'], [0.8, '#d4600f'], [1, '#a9470a']]), INK, 1.6);
     [-1, 1].forEach((d) => { g.save(); g.scale(d, 1);
@@ -87,8 +88,8 @@
   const KG = 0.0118; // 1cm를 화면 자로. 방화복 입은 대원과 덩치가 맞게 조금 키웠다
   // k: 0 활동복, 1 방화복 바지까지 입음. reach: 물건에 손을 뻗은 정도(0~1). white: 모자 대신 흰 헬멧(구급대)
   A.duty = function (g, o, moving, k, reach, white) {
-    tee = !!o.tee; const ph = (o.step || 0) * PI, s = moving ? Math.sin(ph) : 0, w = Math.abs(s), R = reach || 0; g.save(); g.translate(o.x, o.y); g.scale(KG, KG); oval(g, 6, 9, 29, 25, 0, 'rgba(0,0,0,.34)'); g.rotate(o.a + PI / 2); g.translate(0, -4); if (moving) g.translate(0, -w * 1.4);
-    [-1, 1].forEach((d) => o.pose === 'sit' ? lap(g, d, o.bare) : leg(g, d, moving ? s * d : d * 0.12 - 0.1, k === 1, o.bare)); g.rotate(s * 0.09); [-1, 1].forEach((d) => arm(g, d, moving ? -s * d : 0, R)); body(g, k === 1); g.rotate(-s * 0.09); A.dutyHead(g, !white && !tee); tee = false; if (white) A.whiteHat(g, 0, -13, 27, -PI / 2); g.restore();
+    wrap = o.wear === 'towel' || o.wear === 'pants'; tee = o.tee ? 'jeans' : wrap || o.wear === 'shirt' ? 'shirt' : false; const ph = (o.step || 0) * PI, s = moving ? Math.sin(ph) : 0, w = Math.abs(s), R = reach || 0; g.save(); g.translate(o.x, o.y); g.scale(KG, KG); oval(g, 6, 9, 29, 25, 0, 'rgba(0,0,0,.34)'); g.rotate(o.a + PI / 2); g.translate(0, -4); if (moving) g.translate(0, -w * 1.4);
+    if (o.wear !== 'towel') [-1, 1].forEach((d) => o.pose === 'sit' ? lap(g, d, o.bare) : leg(g, d, moving ? s * d : d * 0.12 - 0.1, k === 1, o.bare)); g.rotate(s * 0.09); [-1, 1].forEach((d) => arm(g, d, moving ? -s * d : 0, R)); body(g, k === 1); g.rotate(-s * 0.09); A.dutyHead(g, !white && !tee && o.wear !== 'coat'); tee = wrap = false; if (white) A.whiteHat(g, 0, -13, 27, -PI / 2); g.restore();
   };
   A.bareHead = function (g, o) { g.save(); g.translate(o.x, o.y); g.rotate(o.a + PI / 2); g.scale(KG, KG); g.translate(0, 9); A.dutyHead(g, false); g.restore(); };
 })(globalThis.D = globalThis.D || {});
