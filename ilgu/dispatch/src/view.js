@@ -185,13 +185,15 @@
   }
   // 바닥에 놓인 통: 둘레가 은은하게 빛나고, 어둠 속에서도 모양이 보인다
   function reelAt(i, X, Y, a) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.36; c.drawImage(GL['neon' + i], X - 52, Y - 52, 104, 104); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.95; offBody(); A.reel(c, i, X, Y, a, 46); c.restore(); }
+  // 줄 위에 선 사람: 몸이 잘 보일 때만 몸 크기로 도려낸다. 연기나 어둠에 가려 안 보이는 사람 자리까지 비우면 줄이 끊겨 보인다 (2026-12-28, 사용자가 알려 줌)
+  const under = () => { [Z.me, ...Z.pals, ...Z.team].forEach((o) => { if (o.f !== E.f || o.stair || o.off) return; const v = o === Z.me ? 1 : dist(o.x, o.y, Z.me.x, Z.me.y) < 1.5 || Math.abs(D.angle(Math.atan2(o.y - Z.me.y, o.x - Z.me.x) - Z.me.a)) < 1.2 ? V.through(o.x, o.y) : 0, r = 14 * clamp((v - 0.3) / 0.3, 0, 1); if (r < 2) return; c.beginPath(); c.rect(-1e4, -1e4, 3e4, 3e4); c.arc(o.x * TS, o.y * TS, r, 0, 7); c.clip('evenodd'); }); };
   // 줄: 그림자, 둘레 빛, 색 겉면, 밝은 심을 차례로 겹친다. 꺾이는 곳은 벽을 넘지 않을 만큼만 둥글린다
   function glowline(Q) {
-    const p = Z.me, l = Q ? Q.pts : [], done = Q && Q.end, i = Q && Q.col || 0, C = NEON[i], on = [p, ...Z.pals].filter((o) => o.f === E.f && !o.stair), runs = []; let run = null;
-    l.forEach(([f, x, y]) => { if (f !== E.f || on.some((o) => dist(o.x, o.y, x, y) < 0.5)) { run = null; return; } if (!run) runs.push(run = []); run.push([x * TS + 4, y * TS + 4]); }); // 사람 몸 위로는 긋지 않는다
+    const p = Z.me, l = Q ? Q.pts : [], done = Q && Q.end, i = Q && Q.col || 0, C = NEON[i], runs = []; let run = null;
+    l.forEach(([f, x, y]) => { if (f !== E.f) { run = null; return; } if (!run) runs.push(run = []); run.push([x * TS + 4, y * TS + 4]); }); // 줄은 끊지 않는다. 몸 밑으로 지나가 보이게 몸 자리만 도려낸다(under)
     const path = (o) => { c.beginPath(); runs.forEach((r) => r.forEach(([x, y], k) => { x += o; y += o; if (!k) { c.moveTo(x, y); return; } const n = r[k + 1]; if (!n) { c.lineTo(x, y); return; } const [ax, ay] = r[k - 1], [bx, by] = n, u = Math.hypot(ax + o - x, ay + o - y) || 1, w = Math.hypot(bx + o - x, by + o - y) || 1, q = Math.min(9, u / 2, w / 2); c.lineTo(x + (ax + o - x) / u * q, y + (ay + o - y) / u * q); c.quadraticCurveTo(x, y, x + (bx + o - x) / w * q, y + (by + o - y) / w * q); })); };
     const ink = (rgb, near, far, w, o) => { const g = c.createRadialGradient(p.x * TS, p.y * TS, 1.5 * TS, p.x * TS, p.y * TS, 9.5 * TS); g.addColorStop(0, `rgba(${rgb},${near})`); g.addColorStop(1, `rgba(${rgb},${far})`); c.strokeStyle = g; c.lineWidth = w; path(o || 0); c.stroke(); }, k = done ? 1 : 0.8;
-    c.save(); c.lineCap = c.lineJoin = 'round'; ink('0,0,0', 0.42, 0.1, 5, 2); c.globalCompositeOperation = 'lighter'; ink(C, 0.1 * k, 0.05 * k, 17); ink(C, 0.16 * k, 0.07 * k, 9); c.globalCompositeOperation = 'source-over'; ink(C, 0.85 * k, 0.34 * k, 3.6); ink('255,255,226', 0.75 * k, 0.24 * k, 1.2, -0.5); c.restore();
+    c.save(); under(); c.lineCap = c.lineJoin = 'round'; ink('0,0,0', 0.42, 0.1, 5, 2); c.globalCompositeOperation = 'lighter'; ink(C, 0.1 * k, 0.05 * k, 17); ink(C, 0.16 * k, 0.07 * k, 9); c.globalCompositeOperation = 'source-over'; ink(C, 0.85 * k, 0.34 * k, 3.6); ink('255,255,226', 0.75 * k, 0.24 * k, 1.2, -0.5); c.restore();
     if (done && done[0] === E.f) reelAt(i, done[1] * TS + 4, done[2] * TS + 4, 0.3);
   }
   // 계단의 축광 표시: 연기가 바닥 글씨를 가릴수록 디딤판 끝 띠와 층 이름이 옅게 떠오른다. 가까이 있고 벽에 안 가릴 때만 보인다

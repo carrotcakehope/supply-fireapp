@@ -24,7 +24,7 @@
   }
   function remember() { const G = R.G, S = G.S, all = [G.truck].concat(G.F.cars, G.F.peds, S ? [S.me, ...S.crew, ...S.aid] : []); past = all.map((o) => ({ o, a: o.a, v: KEYS.map((k) => o[k]) })); }
   R.advance = function (sec, inp) {
-    const G = R.G; acc += Math.min(sec, 0.1); while (acc >= 1 / 60) { acc -= 1 / 60; remember(); if (G.S) { const q = Object.assign({}, inp); if (pick) { q.pick = pick; pick = 0; } inside(G, G.S, q, 1 / 60); /* 차고를 막 나섰으면 이 장면은 여기까지. inp는 걸을 때의 조작이라 가속 값이 없어서, 남은 계산에 쓰면 차 속도가 숫자가 아니게 되고 화면이 멈춘다. 느린 컴퓨터에서만 나던 버그 (2026-12-28) */ if (!G.S) { acc = 0; break; } } else { if (G.state === 'drive') D.step(G, Object.assign({}, inp, tap), 1 / 60); else if (G.state === 'done') { D.stepTraffic(G.F, G, 1 / 60); if (G.off) G.off += 1 / 60; } /* 도착 보고를 하는 동안에도 길은 살아 있다 */ tap = {}; } } events(G);
+    const G = R.G; acc += Math.min(sec, 0.1); while (acc >= 1 / 60) { acc -= 1 / 60; remember(); if (G.S) { const q = Object.assign({}, inp); if (pick) { q.pick = pick; pick = 0; } inside(G, G.S, q, 1 / 60); /* 차고를 막 나섰으면 이 장면은 여기까지. inp는 걸을 때의 조작이라 가속 값이 없어서, 남은 계산에 쓰면 차 속도가 숫자가 아니게 되고 화면이 멈춘다. 느린 컴퓨터에서만 나던 버그 (2026-12-28) */ if (!G.S) { acc = 0; break; } } else { if (G.state === 'drive') D.step(G, Object.assign({}, inp, tap), 1 / 60); else if (G.state === 'done') { D.stepTraffic(G.F, G, 1 / 60); if (G.alight) G.alight += 1 / 60; } /* 도착 보고를 하는 동안에도 길은 살아 있다 */ tap = {}; } } events(G);
     if (endT > 0 && (endT -= sec) <= 0) { endT = 0; result(); }
   };
   // 지령서 아래 약도: 도착지 둘레의 길과 가는 길. 흑백 프린터로 찍은 것처럼 회색으로만 그린다
@@ -57,7 +57,7 @@
   // 도착 보고: 팀장이 차 안에서 한마디씩 외치고, "전원 하차!"가 끝나면 결과창이 뜬다.
   function come(G) {
     const l = D.comeTalk(D.spent(G), D.fireFloor(G.seed, R.id), FL()); G.truck.v = 0; G.truck.siren = false; mode(); $('says').textContent = ''; D.app.turns.clear(); D.sound.hushVoice(); D.sound.radio(); endT = 14; // 말이 어쩌다 안 끝나도 결과창은 뜬다
-    l.forEach((text, i) => D.app.say({ who: '팀장', text, voice: 'mate', mute: !D.clipOf('팀장', text, 'mate') /* 녹음이 없으면 기계음 대신 글자만 */, wait: 14, show: () => { if (i === 2) { D.sound.door(); G.off = 0.001; } V.talk(() => cabSeat(G), text, '팀장', 60, true); return () => { V.talks = V.talks.filter((q) => q.who !== '팀장'); }; }, done: () => { if (i === 2 && R.G === G && !R.over) endT = Math.max(0.7, D.OFFTIME - G.off); /* 다섯이 다 내려선 모습을 잠깐 보여 주고 */ } }));
+    l.forEach((text, i) => D.app.say({ who: '팀장', text, voice: 'mate', mute: !D.clipOf('팀장', text, 'mate') /* 녹음이 없으면 기계음 대신 글자만 */, wait: 14, show: () => { if (i === 2) { D.sound.door(); G.alight = 0.001; } V.talk(() => cabSeat(G), text, '팀장', 60, true); return () => { V.talks = V.talks.filter((q) => q.who !== '팀장'); }; }, done: () => { if (i === 2 && R.G === G && !R.over) endT = Math.max(0.7, D.OFFTIME - G.alight); /* 다섯이 다 내려선 모습을 잠깐 보여 주고 */ } }));
   }
   // 운전부터 다시: 소방서에서 준비한 시간과 지령서는 그대로 두고 차고를 나서는 순간으로 돌아간다 (2026-12-28, 사용자가 정함)
   // 출동한 시각: 하룻밤에 세 번 나가므로 밤 10시, 새벽 2시, 새벽 5시쯤이다. 분은 판마다 다르고, 같은 판을 다시 하면 그대로다 (2026-12-28, 사용자가 정함)

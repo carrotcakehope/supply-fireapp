@@ -66,10 +66,10 @@
   }
 
   // ---- 좌회전할 때 맞은편 차: 사이렌을 들은 차부터 멈춰서 길을 내준다. 못 듣는 차는 그냥 지나간다. 꺾어 들어갈 입구에 선 차는 앞으로 뺀다
-  function give(G) {
+  D.giveWay = give; function give(G) {
     const C = G.city, t = G.truck, L = C.left; if (C.clear) for (const c of G.F.cars) if (c.yield && C.clear(c)) c.held = 6; if (!L) return;
     const loud = t.siren || t.spin > 0.55, blast = t.spin > 0.55, onW = L.id === 'W', on = loud && (onW ? Math.abs(t.y) < 11 && t.x > L.x - 48 && t.x < L.x + 5 : Math.abs(t.x - K.cross) < 11 && t.y > L.y - 48 && t.y < L.y + 5);
-    for (const c of G.F.cars) { if (c.lane.id[0] !== L.id) continue; const d = (onW ? c.x : c.y) - c.len / 2 - L.stop; if (!on || d < 0 || d > 90 || (c.deaf && !blast)) { c.lh = c.wait = 0; continue; } c.lh = (c.lh || 0) + 1 / 60; c.wait = c.lh > c.react * 0.5 && (c.wait > 0 || c.v * c.v / 9 < d) ? Math.max(0.01, d) : 0; /* 이 앞에서 선다. 너무 가까워 못 서는 차는 그냥 지나간다 */ }
+    for (const c of G.F.cars) { if (c.lane.id[0] !== L.id) continue; const d = (onW ? c.x : c.y) - c.len / 2 - L.stop; if (on && c.yield && d < 0 && d > -36) { c.held = 6; c.froze = 0; } /* 입구를 지나던 차는 놀라서 서지 않고 앞으로 빠진다. 앞차가 서면 뒤차가 입구에 갇힌다 (2026-12-28, 사용자가 찾음) */ if (!on || d < 0 || d > 90 || (c.deaf && !blast)) { c.lh = c.wait = 0; continue; } c.lh = (c.lh || 0) + 1 / 60; c.wait = c.lh > c.react * 0.5 && (c.wait > 0 || c.v * c.v / 9 < d) ? Math.max(0.01, d) : 0; /* 이 앞에서 선다. 너무 가까워 못 서는 차는 그냥 지나간다 */ }
   }
 
   // ---- 시장 사람: 왔다 갔다 하며 짐을 나른다. 사이렌을 들으면 좌판 사이로 비켜선다. 못 들은 사람은 엔진사이렌으로 부른다

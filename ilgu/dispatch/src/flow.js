@@ -94,7 +94,7 @@
 
       if (F.outSignal && L.id[0] === 'E' && toStop > 0) top = Math.min(top, 5.5); // 소방차가 나오는 동안 앞차가 멀리 가 버리지 않게 한다
 
-      let want = 0, facing = false, mode = '';
+      let want = 0, facing = false, mode = '', skirt = false;
       if (t && road) {
         const [ux, uy] = DIR[L.id[0]], m = mid(L), ex = tx - c.x, ey = ty - c.y, dx = ex * ux + ey * uy, dy = -ex * uy + ey * ux, same = tc * ux + ts * uy, on = L.axis === road && !(L.turn && toStop < -0.6); /* 정지선에 선 우회전 차도 사이렌을 듣는다 */
         const behind = on && same > 0.4 && dx < 0 && dx > -80 && Math.abs(dy) < 9, beside = same > 0.4 && dx >= 0 && dx < 9 && Math.abs(dy) < 6;
@@ -116,6 +116,8 @@
         const hears = facing && loud || behind && ours && (blast || t.siren && c.aware && (t.v > 0.8 || dx > -45));
         if (hears) { c.hear += dt * (blast ? 2.6 : facing ? 1.5 : 1); if (c.hear > c.react) { if (!c.yield) c.froze = c.habit === 'freeze' && !facing ? (blast ? 1 : 3) : 0; c.yield = true; c.calm = 0; } }
         else if (c.yield && !(beside && ours) && !(behind && ours && dx > -55 && loud)) { c.calm = (c.calm || 0) + dt; if (c.calm > 0.9) { c.yield = false; c.hear = 0; } }
+        // 소방차가 중앙선에 조금 걸쳐 천천히 가거나 서 있으면, 마주 오던 차는 오른쪽으로 붙어 옆을 지나간다. 전에는 앞이 막힌 줄 알고 골목 입구에 선 채 꼼짝도 안 했다 (2026-12-28, 사용자가 찾음)
+        skirt = on && loud && same < -0.3 && Math.abs(t.v) < 3.5 && dy < 0 && room - c.off < 0.7 && room - c.off > -0.75 /* 비켜서기 전 자리로 잰다. 지금 자리로 재면 비켰다 돌아왔다 한다 */ && Math.abs(dx) < T.length / 2 + half + 7; if (skirt) { c.skirt = (c.skirt || 0) + dt; skirt = c.skirt > c.react * 0.4; if (skirt) { c.yield = true; c.calm = c.froze = 0; } } else c.skirt = 0;
         if (c.yield) mode = both ? 'gap' : mine ? 'leave' : ours ? 'aside' : 'gap';
         // 교차 도로 차: 소방차가 다가오면 초록불이어도 정지선에서 기다린다. 못 들은 차는 그냥 간다
         if (L.axis === 'cross' && loud && road === 'main' && !(c.deaf && (!blast || c.deep)) && toStop > 0) { const near = X - tx; if ((near > -10 && near < 75 && tc > 0) || (near < 10 && near > -75 && tc < 0)) { c.wary = (c.wary || 0) + dt; if (c.wary > c.react * 0.6 && c.v * c.v / 2 / 4.5 < toStop) halt = true; } else c.wary = 0; }
@@ -144,6 +146,7 @@
         }
       }
       if (c.yield && !facing && !c.oncoming && L.axis === 'main' && sig === 'g' && !halt && toStop > 0 && toStop < 70) { c.froze = 0; top = Math.max(top, L.turn && toStop < 14 ? 5 : 7); } // 초록불이면 비켜 붙으면서도 서지 않고 사거리를 빠져나간다. 서 버리면 소방차만 막힌다 (2026-12-28, 사용자가 찾음)
+      if (skirt && !inBox) { want = c.kind === 'bus' ? 0.6 : 0.95; top = Math.max(top, 4); s0 = Math.min(s0, 0.8); }
       if (t && c.nudge > 0) { c.nudge -= dt; want = D.clamp(c.off + c.away * 0.6, -1.15, L.inner ? 0.9 : 1.15); if (c.oncoming) want = Math.max(want, 0); top = Math.max(top, inBox || toStop < 0 || toStop > 6 ? 3 : 0.6); }
       if (L.turn && toStop < 12) want = 0; // 꺾는 동안에는 길 가장자리로 붙지 않는다
       if (c.rude && toStop > -0.6) { halt = false; top = 14; } if (halt) see(toStop + 1.4, 0); if (c.wait > 0) see(c.wait + 0.8, 0); // 앞에서 소방차가 꺾는 동안 기다린다(trip.js의 give)
