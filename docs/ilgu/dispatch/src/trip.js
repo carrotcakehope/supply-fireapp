@@ -15,7 +15,7 @@
   D.WIDE = '크게 돌아! 작게 돌면 벽에 붙는다!';
   const NAME = { house: '건물', target: '건물', station: '차고', parked: '세워 둔 차', pole: '전봇대', lamp: '가로등', tree: '가로수', sign: '표지판', stall: '좌판' };
   // 도착 시간: 2분 안이면 불길이 없고, 3분까지 커져서 완전히 번지고, 5분이면 끝난다. 부딪히면 시간이 더해진다(초)
-  D.LIMIT = 300; D.AWAY = 30; /* 시계는 지령부터 잰다. 운전부터 시작하면 차고에서 30초를 쓴 것으로 친다(운전 1분 30초면 딱 2분) */ const COST = [0, 10, 20, 30];
+  D.LIMIT = 320 /* 시계로 8분 (2026-12-28, 사용자가 정함) */; D.AWAY = 30; /* 시계는 지령부터 잰다. 운전부터 시작하면 차고에서 30초를 쓴 것으로 친다(운전 1분 30초면 딱 2분) */ const COST = [0, 10, 20, 30];
   D.spent = (G) => G.time + (G.extra || 0) + Math.max(0, G.pre || 0);
   D.fireSize = (t) => D.clamp((t - 120) / 60, 0, 1);
   D.fireWord = (t, n) => (t <= 120 ? `${n}에서 연기만 조금 나온다. 불은 거의 번지지 않았다.` : t < 180 ? `${n} 창밖으로 불길이 나오고 있다. 불이 커지는 중이다.` : `${n}이 완전히 불길에 휩싸였다.`);
@@ -47,7 +47,7 @@
     guide(G, dt); const [mx, my] = D.truckMid(t), Y = G.place === 'market' ? D.MARKET.yard : G.place === 'gosi' ? D.HILL.yard : A.yard; G.touch = Math.max(0, G.touch - dt);
     if (mx > Y[0] - 0.5 && mx < Y[2] && my > Y[1] - (G.place === 'villa' ? 3 : 0) && my < Y[3]) park(G, dt); else G.park = null; if (G.state !== 'drive') return;
     if (mx < K.x0 + 60 || mx > K.x1 - 60 || Math.abs(my) > K.cy - 30) { G.state = 'fail'; G.why = '출동 구역을 벗어났다'; G.ev.push({ n: 'end' }); return; }
-    if (D.spent(G) >= D.LIMIT) { G.state = 'fail'; G.why = '5분이 지나도록 도착하지 못했다'; G.ev.push({ n: 'end' }); }
+    if (D.spent(G) >= D.LIMIT) { G.state = 'fail'; G.why = '8분이 지나도록 도착하지 못했다'; G.ev.push({ n: 'end' }); }
   };
 
   // ---- 언덕: 앞뒤 바퀴 높이 차이만큼 뒤로 당긴다. 페달에서 발을 떼면 밀리고, 브레이크를 밟고 있으면 서 있다
@@ -98,10 +98,10 @@
   function bump(G) {
     const v0 = G.truck.v, t = G.truck, near = G.city.around(D.bounds(D.truckBox(t)), 0.1);
     const note = (o, what, person, poly) => {
-      if (!o) return; const zone = poly ? D.bodyZone(t, poly) : 'front', speed = o.hit * 3.6, grade = person || speed > 24 ? 3 : speed > 8 ? 2 : 1; if (grade === 1 && G.touch > 0) { G.touch = 0.8; G.scrape = 1; if (!person && Math.abs(v0) > 0.6) D.hurt(G, zone, Math.min(5, Math.abs(v0)) * 0.012); return; } /* 벽을 긁으며 계속 가면 조금씩 깎인다 */ G.touch = 0.8; G.scrape = 1; if (grade === 1 && Math.abs(t.v) < 0.08 && o.hit < 0.05) return;
+      if (!o) return; if (!person && !o.head && o.side && (Math.abs(v0) > 0.6 || o.hit > 0.05)) G.bang = { side: o.side < 0 ? 0 : 1, what, t: G.time, big: o.hit * 3.6 > 8 }; /* 어느 쪽 옆구리를 박았는지 */ const zone = poly ? D.bodyZone(t, poly) : 'front', speed = o.hit * 3.6, grade = person || speed > 24 ? 3 : speed > 8 ? 2 : 1; if (grade === 1 && G.touch > 0) { G.touch = 0.8; G.scrape = 1; if (!person && Math.abs(v0) > 0.6) D.hurt(G, zone, Math.min(5, Math.abs(v0)) * 0.012); return; } /* 벽을 긁으며 계속 가면 조금씩 깎인다 */ G.touch = 0.8; G.scrape = 1; if (grade === 1 && Math.abs(t.v) < 0.08 && o.hit < 0.05) return;
       if (!person && G.time < (G.safe || 0)) return; G.safe = G.time + 2.5; // 한 번 부딪힌 자리에서 거듭 세지 않는다
       if (!person) D.hurt(G, zone, D.bodyCost(speed)); const add = person ? 0 : COST[grade === 3 && what !== '건물' && what !== '차고' ? 2 : grade] * (G.ease || 1); G.extra = (G.extra || 0) + add; if (add) { G.plus = add; G.plusAt = G.time; }
-      G.hits.push({ t: G.time, what, grade, speed, add }); G.ev.push({ n: 'hit', grade, what, side: o.side }); if (grade >= 2 && !person) { t.stun = 2.5; t.v *= grade === 3 ? 0 : 0.2; say(G, '조수석', `${what}에 부딪쳤다. 잠깐, 차 좀 보자.`, 'mate'); }
+      G.hits.push({ t: G.time, what, grade, speed, add }); G.ev.push({ n: 'hit', grade, what, side: o.side, head: !!o.head }); if (grade >= 2 && !person) { t.stun = 2.5; t.v *= grade === 3 ? 0 : 0.2; say(G, '조수석', `${what}에 부딪쳤다. 잠깐, 차 좀 보자.`, 'mate'); }
       if (person) { t.v = 0; G.state = 'fail'; G.why = '사람을 치었다'; G.ev.push({ n: 'end' }); }
     };
     G.scrape = 0; for (let i = 0; i < 3; i++) near.forEach((s) => { const o = D.pushTruck(t, s.poly); if (o) note(o, NAME[s.kind] || '벽', false, s.poly); });
@@ -128,6 +128,9 @@
     const lim = alley ? 0.6 : 0.9, level = (g, l) => D.clamp((l - g) / (l - 0.1), 0, 1); G.warn = [level(G.gaps[0], lim), level(G.gaps[1], lim), level(front, alley ? 1.4 : 1)];
     const stuck = !alley && Math.abs(t.y) < 9 && !(t.spin > 0.4) && G.F.cars.some((c) => { const dx = (c.x - t.x) * ca + (c.y - t.y) * sa, dy = -(c.x - t.x) * sa + (c.y - t.y) * ca; return dx > 6 && dx < 24 && Math.abs(dy) < 2.2 && Math.cos(c.a - t.a) > 0.5 && c.v < 14; }); G.stuck = stuck ? (G.stuck || 0) + dt : 0;
     if (G.stuck > 1.6 && G.time > (G.hintAt || 0)) { G.hintAt = G.time + 16; say(G, '조수석', '앞이 막혔네. 엔진사이렌 한번 울려 줘!', 'mate', () => G.stuck > 0); }
-    if (Math.abs(t.v) > 0.2 && G.time - G.talk.gap > 5) { const [l, r] = G.gaps; if (Math.min(l, r) < 0.17) { G.talk.gap = G.time; say(G, '조수석', `${l < r ? '왼쪽' : '오른쪽'} 붙었다!`, 'mate', () => G.gaps[l < r ? 0 : 1] < 0.35); } }
+    // 옆이 붙었다는 말. 왼쪽과 오른쪽을 따로 센다. 왼쪽을 말한 뒤 5초 안에 오른쪽을 박으면 아무 말이 없어 "왼쪽 붙었다"만 들렸다. 이제 반대쪽을 박거나 반대쪽이 더 붙으면 하던 말을 끊고 그쪽을 말한다 (2026-12-28, 사용자가 찾음)
+    const N = ['왼쪽', '오른쪽'], K = G.close = G.close || { near: [-9, -9], hit: [-9, -9] }, B = G.bang, fresh = !!B && G.time - B.t < 0.05;
+    if (fresh) { if (!B.big && G.time - K.hit[B.side] > 5) G.ev.push({ n: 'say', who: '조수석', text: `${N[B.side]} 박았다! ${B.what}에 긁혔다!`, voice: 'mate', quiet: true, ok: () => G.time - B.t < 3 }); K.hit[B.side] = K.near[B.side] = G.time; }
+    if (Math.abs(t.v) > 0.2) { const [l, r] = G.gaps, k = l < r ? 0 : 1, t0 = G.time, other = () => (!!G.bang && G.bang.side !== k && G.bang.t >= t0) || (G.gaps[1 - k] < 0.17 && G.gaps[1 - k] < G.gaps[k]); if (G.gaps[k] < 0.17 && G.time - K.near[k] > 5 && !(B && B.side !== k && G.time - B.t < 1.5)) { K.near[k] = G.time; G.ev.push({ n: 'say', who: '조수석', text: `${N[k]} 붙었다!`, voice: 'mate', ok: () => G.gaps[k] < 0.35 && !other(), gone: other }); } }
   }
 })(globalThis.D = globalThis.D || {});

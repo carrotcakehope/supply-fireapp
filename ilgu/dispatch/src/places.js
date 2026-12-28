@@ -27,7 +27,7 @@
 
   const cache = {};
   D.makeTown = function (id) {
-    D.placed = true; const P = D.place(id), C = cache.C ? Object.assign({}, cache.C) : (cache.C = town(), Object.assign({}, cache.C)); C.place = P; D.GOAL = 120; D.LATE = 180; D.TURNOUT = 30;
+    D.placed = true; const P = D.place(id), C = cache.C ? Object.assign({}, cache.C) : (cache.C = town(), Object.assign({}, cache.C)); C.place = P; D.GOAL = 200 /* 골든타임: 시계로 5분 */; D.EARLY = 120; D.LATE = 180; D.TURNOUT = 30;
     C.nav = D.ROADS[P.id];
     if (P.id === 'villa') { D.PARK = PARK0; C.goal = [(A.yard[0] + A.yard[2]) / 2, A.yard[3]]; C.left = { id: 'N', y: (A.e1 + A.e2) / 2, stop: A.e2 + 6 }; C.clear = (c) => c.lane.id[0] === 'N' && c.y > A.e1 - 8 && c.y < A.e2 + 10; C.narrow = (x, y) => x > X + 9 && y > 40; return C; } // 길과 안내는 city.js에 있다
     const at = (x, y) => C.route.near(x, y).s; C.people = [];

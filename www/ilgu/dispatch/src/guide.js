@@ -9,7 +9,7 @@
   // ---- 조작법: [키, 하는 일, 덧붙이는 말]
   const PAGES = {
     walk: ['소방서', [[WASD, '뛰기', 'W 위, S 아래, A 왼쪽, D 오른쪽'], [key('E'), '입기, 챙기기, 타기', '글자가 뜨면 꾹 누른다'], [key('Space'), '바로 벨 울리기', '출동 대기 중에만']]],
-    drive: ['운전', [[key('W') + key('S'), '가속, 브레이크', '멈춘 뒤 S는 후진'], [key('A') + key('D'), '핸들', ''], [wide('스페이스바'), '엔진사이렌', '누르는 동안 앞차가 비켜 준다'], [key('F'), '전자사이렌', '']]],
+    drive: ['운전', [[key('W') + key('S'), '가속, 브레이크', '멈춘 뒤 S는 후진'], [key('A') + key('D'), '좌우', ''], [wide('스페이스바'), '엔진사이렌', '누르는 동안 앞차가 비켜 준다'], [key('F'), '전자사이렌', '']]],
     floor: ['건물 안', [[WASD, '걷기', '보는 쪽은 마우스'], [key('E'), '문, 창문, 사람, 면체', '글자가 뜨면 꾹 누른다'], [mouse('l'), '직사', '멀리 닿는다. 불 밑동에 끊어 쏜다'], [mouse('r'), '분무', '가까이. 짧게 쏘면 연기가 뜨고, 오래 쏘면 내려앉는다'], [key('Shift'), '낮추기', '한 번 누르면 낮추고, 다시 누르면 일어선다. 사람은 낮춰야 잘 보인다'], [key('R'), '관창 내려놓기, 다시 잡기', ''], [key('Q'), '무전하기', '숫자로 골라 대원을 부르거나 후착대를 재촉한다']]],
   };
   const COMMON = `<p class="g-foot">${key('Esc')} 멈춤 ${key('N')} 소리 켜고 끄기</p>`, rows = (p) => `<div class="g-rows">${PAGES[p][1].map(([k, t, s]) => `<div><span>${k}</span><p><b>${t}</b>${s ? `<small>${s}</small>` : ''}</p></div>`).join('')}</div>`;
@@ -21,7 +21,7 @@
   // 키: [하는 일, 갈래(go 움직이기, do 하는 일, etc 나머지)]
   const USED = {
     drive: () => ({ W: ['가속', 'go'], A: ['왼쪽', 'go'], S: ['브레이크', 'go'], D: ['오른쪽', 'go'], 스페이스바: ['엔진사이렌 (누르고 있기)', 'do'], F: ['사이렌', 'do'], N: ['소리', 'etc'], Esc: ['멈춤', 'etc'] }),
-    floor: () => ({ W: ['위로', 'go'], A: ['왼쪽', 'go'], S: ['아래로', 'go'], D: ['오른쪽', 'go'], Shift: ['낮추기, 일어서기', 'go'], E: ['문, 사람', 'do'], R: ['관창', 'do'], Q: ['대원', 'do'], N: ['소리', 'etc'], Esc: ['멈춤', 'etc'] }),
+    floor: () => ({ W: ['위로', 'go'], A: ['왼쪽', 'go'], S: ['아래로', 'go'], D: ['오른쪽', 'go'], Shift: ['앉기/일어서기', 'go'], E: ['문, 사람', 'do'], R: ['관창', 'do'], Q: ['대원', 'do'], N: ['소리', 'etc'], Esc: ['멈춤', 'etc'] }),
   };
   const TIP = { drive: '엔진사이렌을 누르고 있으면 앞차가 비켜 준다. 멈춘 뒤 S를 누르면 후진한다.', floor: 'E는 화면에 글자가 뜨면 꾹 누른다. 불은 밑동을 겨누고 끊어 쏜다.' };
   const MOUSE = '<div class="g-big"><svg viewBox="0 0 100 150" aria-hidden="true"><path class="l" d="M48 4v58H4V50A46 46 0 0 1 48 4z"/><path class="r" d="M52 4v58h44V50A46 46 0 0 0 52 4z"/><path class="b" d="M4 66h92v34a46 46 0 0 1-92 0z"/></svg><p><b class="l">왼쪽 단추</b>직사, 멀리</p><p><b class="r">오른쪽 단추</b>분무, 가까이</p><p><b>움직이기</b>보는 쪽</p></div>';
@@ -64,14 +64,14 @@
   // ---- 화점층 안내: 화점층에 처음 들어설 때 시간을 멈추고 그림으로 알려 준다. 그림은 이 게임 화면을 잘라 둔 것이다(assets/guide)
   // [제목, [[그림, 그림 설명, 넓은 그림이면 그 위에 붙일 이름표 [글, 왼쪽%, 위%]]], 설명]
   const shot = (n) => `assets/guide/${n}.jpg`, TOUR = [
-    ['불을 찾아 끈다', [['assets/fx/fire1.webp', '이 불을 찾는다'], [shot('jet'), `${mouse('l')} 직사`]], '왼쪽 단추로 <b>불 밑동</b>을 겨누고 끊어 쏜다. 빨갛게 남은 불씨까지 적셔야 다시 붙지 않는다.'],
+    ['불을 찾아 끈다', [['assets/fx/fire1.webp', '이 불을 찾는다'], [shot('jet'), `${mouse('l')} 직사`]], '왼쪽 단추로 <b>불 밑동</b>을 겨누고 끊어 쏜다. 불길을 다 끄면 빨간 <b>잔화</b>가 남는다. 거기에 다시 물을 뿌려 불빛이 다 꺼져야 완진이다.'],
     ['분무로 연기층을 안정시킨다', [[shot('fog'), `${mouse('r')} 분무`]], '오른쪽 단추로 <b>짧게</b> 쏘면 연기층이 떠서 앞이 보인다. 계속 쏘면 거꾸로 연기가 내려앉는다.'],
-    ['안 보이면 낮춘다', [[shot('stand'), '서 있을 때'], [shot('low'), `${key('Shift')} 낮췄을 때`]], '연기는 위에서부터 찬다. <b>기어가면</b> 연기 밑으로 앞이 보이고 덜 뜨겁다.'],
+    ['안 보이면 낮춘다', [[shot('stand'), '서 있을 때'], [shot('low'), `${key('Shift')} 낮췄을 때`]], `연기는 위에서부터 찬다. <b>기어가면</b> 연기 밑으로 앞이 보이고 덜 뜨겁다. ${key('Shift')}를 <b>한 번 누르면 앉고, 다시 누르면 일어선다.</b> 누르고 있지 않아도 된다.`],
     ['불이 가까우면 이렇게 보인다', [[shot('glow'), '', [['붉은 불빛', 9, 78], ['밀려오는 연기', 42, 78]]]], '<b>붉은 불빛</b>이 비치고, <b>연기</b>가 짙게 밀려오고, <b>타는 소리</b>가 커지는 쪽에 불이 있다.'],
     ['문은 온도부터 본다', [[shot('door'), '뜨거운 문'], [shot('open'), '열면 화염이 나온다']], `문 앞에서 ${key('E')}를 꾹 누르면 손을 대 본다. <b>뜨거우면 바로 안쪽이 불이다.</b> 문 옆에 낮게 붙어 화염이 지나간 뒤 들어간다.`],
     ['공기가 떨어지면 나온다', [[shot('air'), '왼쪽 위 공기 경고'], [shot('tank'), '1층 정문 밖 공기용기']], '2분 남으면 경보가 울리고 왼쪽 위가 <b>빨갛게</b> 바뀐다. 1층 정문 밖에서 공기용기를 갈고 <b>다시 들어간다.</b>'],
-    ['사람은 벽을 짚고, 낮춰서 찾는다', [[shot('stand'), '연기 속에 서 있으면 발에 걸려야 안다'], [shot('low'), `${key('Shift')} 낮추면 조금 떨어져도 보인다`]], `<b>벽을 짚고 한 방향으로</b> 쭉 돌면 빠뜨리는 곳이 없다. 연기 속을 서서 가면 몸이 닿아야 ${key('E')}가 뜬다. <b>낮춰야</b> 못 보고 지나치지 않는다.`],
-    ['쓰러진 사람을 구한다', [[shot('down'), '쓰러진 사람'], ['assets/new/carry.webp', '구급대까지 옮긴다', null, 'man']], `가까이 가서 ${key('E')}를 꾹 누른다. 불을 끄는 동안에는 <b>진압 3과 4</b>에게 맡기고, 다 끄면 직접 정문 밖 구급대까지 옮긴다. 옮길수록 <b>체력</b>이 줄고, 바닥나면 밖에서 30초쯤 쉬어야 다시 들어간다.`],
+    ['구조대상자는 벽을 짚고, 낮춰서 찾는다', [[shot('stand'), '연기 속에 서 있으면 발에 걸려야 안다'], [shot('low'), `${key('Shift')} 낮추면 조금 떨어져도 보인다`]], `<b>벽을 짚고 한 방향으로</b> 쭉 돌면 빠뜨리는 곳이 없다. 연기 속을 서서 가면 몸이 닿아야 구조 버튼 ${key('E')}가 뜬다. <b>낮춰야</b> 못 보고 지나치지 않는다.`],
+    ['쓰러진 사람을 구한다', [[shot('down'), '쓰러진 사람'], ['assets/new/carry.webp', '구급대까지 옮긴다', null, 'man']], `가까이 가서 구조 버튼 ${key('E')}를 꾹 누른다. 불을 끄는 동안에는 <b>진압대원 3과 진압대원 4</b>에게 맡기고, 다 끄면 직접 정문 밖 구급대까지 옮긴다. 옮길수록 <b>체력</b>이 줄고, 바닥나면 밖에서 30초쯤 쉬어야 다시 들어간다. ${key('Q')} 무전으로 다른 대원에게 <b>대신 옮겨 달라고</b> 하면 나는 계속 검색할 수 있다.`],
   ];
   U.tourFresh = () => U.on && !seen.tour && read('tour') !== '1';
   // done: 다 보거나 건너뛸 때. last: 마지막 단추에 적을 말
@@ -101,7 +101,7 @@
   // when: 띄울 때, did: 하고 있는지(sec초 동안 하면 배운 것으로 친다)
   const STEPS = {
     walk: [Object.assign({ when: (S) => !!S.target, did: (S, k) => !!S.target && !!(k.KeyE || k.Mouse), sec: 0.4 }, E), { id: 'run', k: WASD, t: '뛰기', s: 'W 위, S 아래, A 왼쪽, D 오른쪽<br>벨이 울리면 네모 표시로 간다', when: () => true, did: () => went > 3, sec: 0 }],
-    drive: [{ id: 'gas', k: key('W'), t: '가속', s: '', when: () => true, did: (G) => G.truck.v > 4, sec: 0 }, { id: 'steer', k: key('A') + key('D'), t: '핸들', s: '', when: () => true, did: (G, k) => !!(k.KeyA || k.KeyD || k.ArrowLeft || k.ArrowRight), sec: 0.35 }, { id: 'brake', k: key('S'), t: '브레이크', s: '멈춘 뒤 다시 누르면 후진', when: (G) => G.truck.v > 8, did: (G, k) => !!(k.KeyS || k.ArrowDown), sec: 0.25 }, { id: 'blast', k: wide('스페이스바'), t: '엔진사이렌', s: '누르고 있으면 앞차가 비켜 준다', when: (G) => G.stuck > 0.6 || G.time > 14, did: (G) => !!G.truck.blast, sec: 0.6 }],
+    drive: [{ id: 'gas', k: key('W'), t: '가속', s: '', when: () => true, did: (G) => G.truck.v > 4, sec: 0 }, { id: 'steer', k: key('A') + key('D'), t: '좌우', s: '', when: () => true, did: (G, k) => !!(k.KeyA || k.KeyD || k.ArrowLeft || k.ArrowRight), sec: 0.35 }, { id: 'brake', k: key('S'), t: '브레이크', s: '멈춘 뒤 다시 누르면 후진', when: (G) => G.truck.v > 8, did: (G, k) => !!(k.KeyS || k.ArrowDown), sec: 0.25 }, { id: 'blast', k: wide('스페이스바'), t: '엔진사이렌', s: '누르고 있으면 앞차가 비켜 준다', when: (G) => G.stuck > 0.6 || G.time > 14, did: (G) => !!G.truck.blast, sec: 0.6 }],
     floor: [{ id: 'send', k: key('E'), t: '진압 3, 4에게 맡기기', s: '가까이 가서 꾹 누르면 데리고 나간다', when: (Z) => tg(Z) === 'send', did: (Z, k) => tg(Z) === 'send' && !!k.KeyE, sec: 0.6 }, { id: 'give', k: key('E'), t: '지나가는 대원에게 인계하기', s: '사람을 맡기고 나는 더 찾는다', when: (Z) => tg(Z) === 'give', did: (Z, k) => tg(Z) === 'give' && !!k.KeyE, sec: 0.4 }, { id: 'call', k: key('Q'), t: '무전하기', s: '1을 누르면 이 사람을 데려갈 대원이 온다', when: (Z) => tg(Z) === 'full', did: (Z, k) => !!k.KeyQ, sec: 0 }, { id: 'help', k: key('Q'), t: '무전하기', s: '숫자로 골라 대원을 부르거나 후착대를 재촉한다', when: (Z) => Z.hands === 'free' && !Z.help && (!!Z.me.load || !!Z.done), did: (Z, k) => !!k.KeyQ || !!Z.help, sec: 0 }, { id: 'pass', k: key('R'), t: '관창 내려놓기', s: '불을 다 껐으면 놓고 사람을 찾는다', when: (Z) => !!Z.done && Z.hands === 'hose', did: (Z, k) => !!Z.done && Z.hands !== 'hose', sec: 0 },
       Object.assign({ when: usable, did: (Z, k) => usable(Z) && !!k.KeyE, sec: 0.4 }, E), { id: 'move', k: WASD + mouse(''), t: '걷기, 둘러보기', s: 'W 위, S 아래<br>A 왼쪽, D 오른쪽<br>보는 쪽은 마우스', when: () => true, did: () => went > 1.6, sec: 0 },
       { id: 'jet', k: mouse('l'), t: '직사로 불 끄기', s: '불 밑동을 겨누고 끊어 쏜다', when: (Z) => !!Z.wet && Z.hands === 'hose' && fire, did: (Z) => Z.spray === 1, sec: 0.6 }, { id: 'fog', k: mouse('r'), t: '분무로 식히기', s: '가까운 열과 연기를 밀어낸다', when: (Z) => !!known.jet && !!Z.wet && Z.hands === 'hose' && fire, did: (Z) => Z.spray === 2, sec: 0.6 },

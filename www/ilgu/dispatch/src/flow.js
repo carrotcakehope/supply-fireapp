@@ -25,8 +25,8 @@
   function move(F, c, was, lat0, ds) {
     const off0 = c.off, lean = c.lane.turn ? 0.9 : Math.abs(off0) > 1.3 || Math.abs(was) > 1.3 ? 0.4 : 0.17 /* 차로 안에서 비켜설 때는 10도까지만 튼다. 더 틀면 코가 중앙선을 넘어 맞은편 차 앞에 낀다 (2026-12-28, 사용자가 찾음) */, base = Math.max(2.5, c.v) * Math.max(1, c.len / 4.8) /* 긴 차는 덜 틀어진다. 많이 틀면 코가 반대 차로로 넘어가 걸린다 */, put = (d, off, lat) => { const p = c.lane.pose(c.s + d, off); p.a += D.clamp(Math.atan2(lat || 0, base), -lean, lean); return p; }, now = deepest(F, c, c) + 1e-4, tilt = Math.tan(D.clamp(D.angle(c.a - c.lane.pose(c.s, was).a), -0.9, 0.9)) * base; // tilt: 지금 몸이 틀어진 만큼
     // 차례로 해 본다: 하려던 대로, 옆으로는 안 가고 몸을 펴며 앞으로, 틀어진 그대로 앞으로, 제자리에서 몸 펴기. 다 닿으면 그대로 선다
-    const tries = [[ds, c.off, c.lat], [ds, was, tilt * 0.9], [ds, was, tilt], [0, was, tilt * 0.9]]; for (let i = 0; i < 4; i++) { const [d, off, lat] = tries[i], p = put(d, off, lat); if (deepest(F, c, p) > now + (i === 3 ? 0.02 : 0) /* 몸을 펼 때 코가 아주 조금 앞으로 나가는 것은 봐준다 */) continue; c.s += d; c.off = off; c.lat = lat; if (i === 3) c.v = 0; c.tight = i ? (c.tight || 0) + 1 : 0; Object.assign(c, p); return; }
-    c.off = was; c.lat = tilt; c.v = 0; c.tight = (c.tight || 0) + 1;
+    const tries = [[ds, c.off, c.lat], [ds, was, tilt * 0.9], [ds, was, tilt], [0, was, tilt * 0.9], [ds, was + 0.02, tilt], [ds, was - 0.02, tilt], [ds * 0.5, was, tilt]] /* 뒤의 셋: 옆 차에 스치면 살짝 떨어져서, 또는 반만 간다 */, order = c.open ? [0, 1, 2, 4, 5, 6, 3] : [0, 1, 2, 3]; for (const i of order) { const [d, off, lat] = tries[i], p = put(d, off, lat); if (deepest(F, c, p) > now + (i === 3 ? 0.02 : 0) /* 몸을 펼 때 코가 아주 조금 앞으로 나가는 것은 봐준다 */) continue; c.s += d; c.off = off; c.lat = lat; if (i === 3) c.v *= 0.85; c.tight = i ? (c.tight || 0) + 1 : 0; Object.assign(c, p); return; }
+    c.off = was; c.lat = tilt; c.v *= 0.85; /* 앞이 비었는데 옆 차에 스쳤다고 뚝 서지 않는다. 초록불에 갑자기 서던 까닭 (2026-12-28, 사용자가 찾음) */ c.tight = (c.tight || 0) + 1;
   }
 
   // ---- 사이렌을 듣고도 사거리를 밀고 지나가는 차 (2026-12-28, 사용자가 정함). 소방차가 다가올 때 한 판에 한 번, 반쯤의 확률로 옆길 맨 앞차 하나가 앞을 가로지른다
@@ -78,15 +78,16 @@
       const L = c.lane, ca = Math.cos(c.a), sa = Math.sin(c.a), half = c.len / 2; let gap = 200, lead = 0, s0 = 2.1; const see = (g, v) => { if (g < gap) { gap = g; lead = v; } };
       for (const o of F.cars) {
         if (o === c) continue; const ex = o.x - c.x, ey = o.y - c.y; if (Math.abs(ex) + Math.abs(ey) > 55) continue; const dx = ex * ca + ey * sa; if (dx <= 0) continue; const dy = -ex * sa + ey * ca, k = Math.abs(Math.cos(o.a - c.a)), hl = (o.len * k + o.w * (1 - k)) / 2, hw = (o.w * k + o.len * (1 - k)) / 2;
-        if (Math.abs(dy) < hw + c.w / 2 + (k < 0.985 ? 0.55 : 0.12) && !(dx - half - hl < -0.8 && Math.abs(dy) > hw + c.w / 2 - 0.05) /* 이미 옆에 나란한 차는 앞차가 아니다. 서로 앞차로 여기면 둘 다 못 간다. 닿는 것은 move가 막는다 */) see(dx - half - hl, o.v * Math.cos(o.a - c.a));
+        if (Math.abs(dy) < hw + c.w / 2 + (k < 0.985 ? 0.55 : 0.12) && !(dx - half - hl < -0.8 && Math.abs(dy) > hw + c.w / 2 - 0.05) /* 이미 옆에 나란한 차는 앞차가 아니다. 서로 앞차로 여기면 둘 다 못 간다. 닿는 것은 move가 막는다 */ && !(!c.oncoming && dx - half - hl < 1.5 && Math.abs(dy) > hw + c.w / 2 + 0.04) /* 코가 막 나란해진 옆 차도 앞차가 아니다. 이걸 앞차로 알고 초록불에 뚝 섰다 (2026-12-28, 사용자가 찾음) */) see(dx - half - hl, o.v * Math.cos(o.a - c.a));
       }
-      if (t) for (const [px, py] of pts) { const ex = px - c.x, ey = py - c.y, dx = ex * ca + ey * sa; if (dx < half - 0.15 || dx > 50) continue; if (Math.abs(-ex * sa + ey * ca) < c.w / 2 + (c.yield ? 0.12 : 0.4)) see(dx - half, t.v * Math.cos(t.a - c.a)); }
+      const near0 = gap; if (t) for (const [px, py] of pts) { const ex = px - c.x, ey = py - c.y, dx = ex * ca + ey * sa; if (dx < half - 0.15 || dx > 50) continue; if (Math.abs(-ex * sa + ey * ca) < c.w / 2 + (dx - half < 1.5 && tc * ca + ts * sa > 0.95 ? 0.08 /* 옆 차로로 나란히 지나가는 소방차는 앞을 막은 것이 아니다 */ : c.yield ? 0.12 : 0.4)) see(dx - half, t.v * Math.cos(t.a - c.a)); }
       for (const p of F.peds) { if (p.state === 'wait') continue; const ex = p.x - c.x, ey = p.y - c.y; if (Math.abs(ex) + Math.abs(ey) > 40) continue; const dx = ex * ca + ey * sa; if (dx > 0 && Math.abs(-ex * sa + ey * ca) < c.w / 2 + 0.6) see(dx - half, 0); }
+      const hard = gap < near0; /* 바로 앞이 소방차나 사람 */
       // 정지선
       const toStop = L.stop - (c.s + half), sig = sig0(L.axis), stoppable = c.v * c.v / 2 / 4 < toStop, inBox = c.box; let halt = toStop > -0.6 && (sig === 'r' ? stoppable || toStop < 3 && c.v < 3 : sig === 'y' && c.v * c.v / 2 / 2.8 < toStop);
       // 꼬리물기 금지: 건너편이 막혀 있으면 초록불이어도 들어가지 않는다. 소방차가 교차로 안에 있어도 기다린다
       if (toStop > -0.6 && toStop < 40 && (stoppable || toStop < 3)) {
-        for (const o of F.cars) if (o !== c && o.lane.axis === L.axis && o.lane.id[0] === L.id[0] && !!o.lane.inner === !!L.inner && o.v < 2) { const d = o.s - L.stop; if (d > 0 && d < 34 + c.len) { halt = true; break; } }
+        for (const o of F.cars) if (o !== c && o.lane.axis === L.axis && o.lane.id[0] === L.id[0] && !!o.lane.inner === !!L.inner && o.v < 2 && !L.turn /* 우회전 차는 곧장 간 차가 막혀 있어도 돌아 나간다. 앞의 우회전 차는 간격으로 따른다 */) { const d = o.s - L.stop; if (d > 0 && d < 34 + c.len) { halt = true; break; } }
         if (t && L.axis === 'cross' && Math.abs(tx - X) < 13 && Math.abs(ty) < 13) halt = true;
       }
       let top = c.top; if (L.turn) { const e = L.at[7], st = L.at[1]; if (c.s > st - 14 && c.s < e + 2) top = Math.min(top, 5); }
@@ -142,6 +143,7 @@
           if (c.stuck > (blast ? 0.5 : 1.6) || c.held > 5) top = Math.max(top, 6); if (room) top = Math.max(top, 8);
         }
       }
+      if (c.yield && !facing && !c.oncoming && L.axis === 'main' && sig === 'g' && !halt && toStop > 0 && toStop < 70) { c.froze = 0; top = Math.max(top, L.turn && toStop < 14 ? 5 : 7); } // 초록불이면 비켜 붙으면서도 서지 않고 사거리를 빠져나간다. 서 버리면 소방차만 막힌다 (2026-12-28, 사용자가 찾음)
       if (t && c.nudge > 0) { c.nudge -= dt; want = D.clamp(c.off + c.away * 0.6, -1.15, L.inner ? 0.9 : 1.15); if (c.oncoming) want = Math.max(want, 0); top = Math.max(top, inBox || toStop < 0 || toStop > 6 ? 3 : 0.6); }
       if (L.turn && toStop < 12) want = 0; // 꺾는 동안에는 길 가장자리로 붙지 않는다
       if (c.rude && toStop > -0.6) { halt = false; top = 14; } if (halt) see(toStop + 1.4, 0); if (c.wait > 0) see(c.wait + 0.8, 0); // 앞에서 소방차가 꺾는 동안 기다린다(trip.js의 give)
@@ -150,7 +152,7 @@
       // 앞차와의 간격을 지키는 속도 (IDM)
       const v = c.v, pull = c.rude ? D.RUDE.pull + 0.4 : 1.9, need = s0 + Math.max(0, v * 1.15 + v * (v - lead) / 5.2), free = v > top ? -Math.min(3.2, (v - top) * 1.3) : pull * (1 - Math.pow(v / Math.max(0.5, top), 4));
       let acc = Math.min(free, pull * (1 - Math.pow(need / Math.max(0.15, gap), 2))); if (gap > 199) acc = free; acc = D.clamp(acc, -8, c.rude ? pull : 2);
-      if (F.dbg) c.why = [mode, 'gap' + gap.toFixed(1), 'top' + top.toFixed(1), halt ? '정지' : '', c.froze > 0 ? '얼음' : ''].join(','); c.acc = acc; c.v = Math.max(0, v + acc * dt); if (gap < 0.5) c.v = 0; move(F, c, was, lat0, c.v * dt); c.stopT = c.v < 0.2 ? (c.stopT || 0) + dt : 0;
+      if (F.dbg) c.why = [mode, 'gap' + gap.toFixed(1), 'top' + top.toFixed(1), halt ? '정지' : '', c.froze > 0 ? '얼음' : ''].join(','); c.acc = acc; c.v = Math.max(0, v + acc * dt); c.open = gap > 3; if (gap < 0.5) c.v = hard || v < 1 ? 0 : Math.max(0, Math.min(c.v, v - 9 * dt)); /* 앞차에는 세게 브레이크를 밟는다. 겹치는 것은 move가 막는다 */ move(F, c, was, lat0, c.v * dt); c.stopT = c.v < 0.2 ? (c.stopT || 0) + dt : 0;
     }
     F.cars = F.cars.filter((c) => c.s < c.lane.len - 3);
   };
