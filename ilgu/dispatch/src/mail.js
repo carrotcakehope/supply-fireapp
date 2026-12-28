@@ -32,7 +32,7 @@
   const WHY = { limit: '오늘 보낼 수 있는 횟수를 다 썼습니다. 내일 다시 보내 주세요.', net: '보내지 못했습니다. 인터넷이 끊겼거나 전산망에서 막혔을 수 있습니다.', server: '보내지 못했습니다. 잠시 뒤에 다시 눌러 주세요.' };
 
   // 연락처: 고른 종류의 칸만 본다. 다 맞게 썼으면 [보낼 글], 아니면 ['', 까닭]
-  const HOW = [['phone', '전화'], ['mail', '이메일'], ['kakao', '카톡'], ['none', '안 받아도 돼요']];
+  const HOW = [['phone', '전화'], ['mail', '이메일'], ['kakao', '카톡'], ['none', '답장은 괜찮아요']];
   M.reach = function (d) {
     if (d.how === 'phone') { const t = d.tel, n = t.join(''); return /^0\d{1,2}$/.test(t[0]) && /^\d{3,4}$/.test(t[1]) && /^\d{4}$/.test(t[2]) ? ['전화 ' + t.join('-')] : ['', n === '010' || !n ? '답장을 드릴 전화번호를 적어 주세요.' : '전화번호 숫자가 모자랍니다. 다시 봐 주세요.']; }
     if (d.how === 'mail') { const s = d.mail.trim(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? ['이메일 ' + s] : ['', s ? '이메일 주소가 맞는지 다시 봐 주세요. 예: name@example.com' : '답장을 드릴 이메일 주소를 적어 주세요.']; }
@@ -51,11 +51,11 @@
       <header><div><h2 id="mailH">문의서</h2><p>화재출동 만든 사람 앞</p><p>${day.getFullYear()}년 ${day.getMonth() + 1}월 ${day.getDate()}일 ${two(day.getHours())}:${two(day.getMinutes())}</p></div><ol aria-hidden="true"><li>접수</li><li>확인</li><li>조치</li></ol></header>
       <fieldset class="m-ln"><legend>종류</legend><div class="picks">${pick('kind', M.kinds.map((k) => [k, k]), draft.kind)}</div></fieldset>
       <div class="m-ln text"><label for="mailT">내용</label><div><textarea id="mailT" maxlength="${M.max}" rows="5"></textarea><small id="mailN"></small></div></div>
-      <fieldset class="m-ln"><legend>답장</legend><div><div class="picks">${pick('how', HOW, draft.back ? draft.how : 'none')}</div>
+      <div class="m-ln"><label for="mailW">이름</label><div class="way"><input id="mailW" type="text" maxlength="20" autocomplete="off" placeholder="별명도 좋습니다"></div></div>
+      <fieldset class="m-ln"><legend>연락처</legend><div><div class="picks">${pick('how', HOW, draft.back ? draft.how : 'none')}</div>
         <div class="way tel" data-w="phone"><input type="tel" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="전화번호 앞자리"><b>-</b><input type="tel" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="전화번호 가운데 자리"><b>-</b><input type="tel" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="전화번호 끝 네 자리"></div>
         <div class="way" data-w="mail"><input type="text" inputmode="email" maxlength="80" autocomplete="off" spellcheck="false" aria-label="이메일 주소" placeholder="name@example.com"></div><div class="way" data-w="kakao"><input type="text" maxlength="40" autocomplete="off" spellcheck="false" aria-label="카톡 아이디" placeholder="카톡 아이디"></div><p class="way" data-w="none">답장 없이 잘 읽어 보겠습니다.</p></div></fieldset>
-      <div class="m-ln"><label for="mailW">이름</label><div class="way"><input id="mailW" type="text" maxlength="20" autocomplete="off" placeholder="별명도 좋습니다"></div></div>
-      <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><details><summary>버그를 찾는 데 필요한 기록이 같이 갑니다</summary><dl>${lines(i).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>
+      <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><details><summary>버그를 찾는 데 필요한 기록이 같이 전송됩니다</summary><dl>${lines(i).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>
       <footer><button class="go" type="submit">보내기</button><button type="button" data-copy hidden>쓴 글 복사</button><button type="button" data-shut>닫기</button><p class="say" role="status" aria-live="polite"></p></footer></form></div>`;
     box.addEventListener('keydown', (e) => e.stopPropagation()); document.body.append(box); const q = (s) => box.querySelector(s), T = q('#mailT'), W = q('#mailW'), tel = [...box.querySelectorAll('.tel input')], em = q('[data-w=mail] input'), ka = q('[data-w=kakao] input'), say = q('.say'), go = q('[type=submit]'), copy = q('[data-copy]'); T.value = draft.text; W.value = draft.name; tel.forEach((o, k) => { o.value = draft.tel[k]; }); em.value = draft.mail; ka.value = draft.kakao;
     const keep = () => { draft.kind = q('[name=kind]:checked').value;  draft.text = T.value; draft.name = W.value; draft.how = q('[name=how]:checked').value; draft.back = draft.how !== 'none'; draft.tel = tel.map((o) => o.value); draft.mail = em.value; draft.kakao = ka.value; draft.contact = draft.back ? M.reach(draft)[0] : ''; box.querySelectorAll('[data-w]').forEach((o) => { o.hidden = o.dataset.w !== draft.how; }); T.placeholder = HINT[draft.kind]; q('#mailN').textContent = `${T.value.length} / ${M.max}자`; };

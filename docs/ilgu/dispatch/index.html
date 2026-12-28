@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>화재출동</title>
-<link rel="stylesheet" href="src/style.css?v=04fce8ed">
-<link rel="stylesheet" href="src/guide.css?v=04fce8ed">
+<link rel="stylesheet" href="src/style.css?v=3ef5efd2">
+<link rel="stylesheet" href="src/guide.css?v=3ef5efd2">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -27,10 +27,10 @@
   </div>
   <canvas id="nav" width="440" height="560"></canvas>
   <div id="paper" hidden><b>출동지령서</b><small><span>하나119안전센터</span><span id="paperN"></span></small>
-    <table><tr><th>접수</th><td>02:14</td></tr><tr><th>종별</th><td>화재</td></tr><tr class="big"><th>위치</th><td id="paperA">행복로 12</td></tr><tr class="big"><th>대상</th><td id="paperF"></td></tr><tr><th>내용</th><td>구조대상자 있음</td></tr></table>
+    <table><tr><th>접수</th><td id="paperT"></td></tr><tr><th>종별</th><td>화재</td></tr><tr class="big"><th>위치</th><td id="paperA">행복로 12</td></tr><tr class="big"><th>대상</th><td id="paperF"></td></tr><tr><th>내용</th><td>구조대상자 있음</td></tr></table>
     <canvas id="paperM" width="396" height="190"></canvas></div>
   <div id="park" hidden><small>노란 칸</small><b id="parkText"></b></div>
-  <div id="ask" hidden></div><div id="again" hidden><kbd>R</kbd><b>한 번 더 누르면 소방서부터 다시 시작한다</b></div><p id="wait" hidden></p>
+  <div id="ask" hidden></div><div id="again" hidden><kbd>R</kbd><b>한 번 더 누르면 출동부터 다시 시작한다</b></div><p id="wait" hidden></p>
   <ul id="todo"></ul>
   <div id="goalCard" hidden></div>
   <div id="banner" hidden></div>
@@ -46,52 +46,52 @@
 <div id="screen"></div>
 <style>#pc{display:none}@media(hover:none) and (pointer:coarse){#pc{display:block;position:fixed;inset:auto 0 0;z-index:9;margin:0;padding:14px 18px;background:#b3271b;color:#fff;font-size:16px;line-height:1.5;word-break:keep-all}}</style>
 <script>window.GAMES = '../games.html';</script><p id="pc">컴퓨터에서 하는 게임입니다. 키보드와 마우스가 있어야 움직일 수 있습니다.</p>
-<script src="src/util.js?v=04fce8ed"></script>
-<script src="src/rescue/util.js?v=04fce8ed"></script>
-<script src="src/rescue/building.js?v=04fce8ed"></script>
-<script src="src/yard.js?v=04fce8ed"></script>
-<script src="src/rescue/sim.js?v=04fce8ed"></script>
-<script src="src/station.js?v=04fce8ed"></script>
-<script src="src/city.js?v=04fce8ed"></script>
-<script src="src/truck.js?v=04fce8ed"></script>
-<script src="src/traffic.js?v=04fce8ed"></script>
-<script src="src/flow.js?v=04fce8ed"></script>
-<script src="src/body.js?v=04fce8ed"></script>
-<script src="src/game.js?v=04fce8ed"></script>
-<script src="src/talk.js?v=04fce8ed"></script>
-<script src="src/houses.js?v=04fce8ed"></script>
-<script src="src/mapedit.js?v=04fce8ed"></script><script src="src/maps.js?v=04fce8ed"></script>
-<script src="src/site.js?v=04fce8ed"></script>
-<script src="src/places.js?v=04fce8ed"></script>
-<script src="src/trip.js?v=04fce8ed"></script>
-<script src="src/calls.js?v=04fce8ed"></script>
-<script src="src/alley.js?v=04fce8ed"></script>
-<script src="src/artlist.js?v=04fce8ed"></script>
-<script src="src/newart.js?v=04fce8ed"></script>
-<script src="src/art.js?v=04fce8ed"></script>
-<script src="src/song.js?v=04fce8ed"></script>
-<script src="src/hat.js?v=04fce8ed"></script>
-<script src="src/crawl.js?v=04fce8ed"></script>
-<script src="src/bear.js?v=04fce8ed"></script><script src="src/reel.js?v=04fce8ed"></script>
-<script src="src/camp.js?v=04fce8ed"></script>
-<script src="src/quality.js?v=04fce8ed"></script>
-<script src="src/view.js?v=04fce8ed"></script>
-<script src="src/duty.js?v=04fce8ed"></script>
-<script src="src/ready.js?v=04fce8ed"></script>
-<script src="src/cars.js?v=04fce8ed"></script>
-<script src="src/depot.js?v=04fce8ed"></script>
-<script src="src/town.js?v=04fce8ed"></script>
-<script src="src/nav.js?v=04fce8ed"></script>
-<script src="src/map.js?v=04fce8ed"></script>
-<script src="src/audio.js?v=04fce8ed"></script><script src="src/pause.js?v=04fce8ed"></script><script src="src/engine.js?v=04fce8ed"></script>
-<script src="src/voicemap.js?v=04fce8ed"></script>
-<script src="src/voice.js?v=04fce8ed"></script>
-<script src="src/hear.js?v=04fce8ed"></script>
-<script src="src/guide.js?v=04fce8ed"></script>
-<script src="src/turns.js?v=04fce8ed"></script>
-<script src="src/ride.js?v=04fce8ed"></script>
-<script src="src/mail.js?v=04fce8ed"></script>
-<script src="src/play.js?v=04fce8ed"></script>
-<script src="src/skip.js?v=04fce8ed"></script>
+<script src="src/util.js?v=3ef5efd2"></script>
+<script src="src/rescue/util.js?v=3ef5efd2"></script>
+<script src="src/rescue/building.js?v=3ef5efd2"></script>
+<script src="src/yard.js?v=3ef5efd2"></script>
+<script src="src/rescue/sim.js?v=3ef5efd2"></script>
+<script src="src/station.js?v=3ef5efd2"></script>
+<script src="src/city.js?v=3ef5efd2"></script>
+<script src="src/truck.js?v=3ef5efd2"></script>
+<script src="src/traffic.js?v=3ef5efd2"></script>
+<script src="src/flow.js?v=3ef5efd2"></script>
+<script src="src/body.js?v=3ef5efd2"></script>
+<script src="src/game.js?v=3ef5efd2"></script>
+<script src="src/talk.js?v=3ef5efd2"></script>
+<script src="src/houses.js?v=3ef5efd2"></script>
+<script src="src/mapedit.js?v=3ef5efd2"></script><script src="src/maps.js?v=3ef5efd2"></script>
+<script src="src/site.js?v=3ef5efd2"></script>
+<script src="src/places.js?v=3ef5efd2"></script>
+<script src="src/trip.js?v=3ef5efd2"></script>
+<script src="src/calls.js?v=3ef5efd2"></script>
+<script src="src/alley.js?v=3ef5efd2"></script>
+<script src="src/artlist.js?v=3ef5efd2"></script>
+<script src="src/newart.js?v=3ef5efd2"></script>
+<script src="src/art.js?v=3ef5efd2"></script>
+<script src="src/song.js?v=3ef5efd2"></script>
+<script src="src/hat.js?v=3ef5efd2"></script>
+<script src="src/crawl.js?v=3ef5efd2"></script>
+<script src="src/bear.js?v=3ef5efd2"></script><script src="src/reel.js?v=3ef5efd2"></script>
+<script src="src/camp.js?v=3ef5efd2"></script>
+<script src="src/quality.js?v=3ef5efd2"></script>
+<script src="src/view.js?v=3ef5efd2"></script>
+<script src="src/duty.js?v=3ef5efd2"></script>
+<script src="src/ready.js?v=3ef5efd2"></script>
+<script src="src/cars.js?v=3ef5efd2"></script>
+<script src="src/depot.js?v=3ef5efd2"></script>
+<script src="src/town.js?v=3ef5efd2"></script>
+<script src="src/nav.js?v=3ef5efd2"></script>
+<script src="src/map.js?v=3ef5efd2"></script>
+<script src="src/audio.js?v=3ef5efd2"></script><script src="src/pause.js?v=3ef5efd2"></script><script src="src/engine.js?v=3ef5efd2"></script>
+<script src="src/voicemap.js?v=3ef5efd2"></script>
+<script src="src/voice.js?v=3ef5efd2"></script>
+<script src="src/hear.js?v=3ef5efd2"></script>
+<script src="src/guide.js?v=3ef5efd2"></script>
+<script src="src/turns.js?v=3ef5efd2"></script>
+<script src="src/ride.js?v=3ef5efd2"></script>
+<script src="src/mail.js?v=3ef5efd2"></script>
+<script src="src/play.js?v=3ef5efd2"></script>
+<script src="src/skip.js?v=3ef5efd2"></script>
 </body>
 </html>

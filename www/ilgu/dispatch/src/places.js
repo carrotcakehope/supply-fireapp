@@ -20,9 +20,9 @@
   const GAP = [450.5, 461.3, 473, 483.8, 495.5, 507.5, 519, 530.6, 543].map((x) => x + MX);
   D.STALLS = STALL;
 
-  const VILLA = { id: 'villa', addr: '행복로 12', name: '불꽃빌딩', kind: '지하 노래방, 5층 독서실이 있는 상가 건물', short: '사거리에서 우회전, 좁은 골목을 세 번 꺾는다', top: 5, floors: [5, 4, 3, 2, 1, 0], near: '행복로', wrong: ['행복로 21 불꽃빌딩', '행복로 12 불빛빌딩'] };
-  const MARKET = { id: 'market', addr: '시장길 8', name: '노을재상가', kind: '시장 안 3층 상가, 계단이 하나뿐이다', short: '사거리에서 좌회전, 새벽 장을 준비하는 사람 사이를 지난다', top: 3, floors: [3, 2, 1], near: '시장길', wrong: ['시장길 18 노을재상가', '시장길 8 노을장여관'] };
-  const GOSI = { id: 'gosi', addr: '언덕길 31', name: '투혼고시원', kind: '언덕 위 4층 고시원, 좁은 방이 다닥다닥 붙어 있다', short: '사거리 지나 좌회전, 차가 세워진 언덕길을 꺾어 오른다', top: 4, floors: [4, 3, 2, 1], near: '언덕길', wrong: ['언덕길 13 투혼고시원', '언덕길 31 투혼여관'] };
+  const VILLA = { id: 'villa', addr: '행복로 12', name: '불꽃빌딩', kind: '지하 노래방, 5층 독서실이 있는 상가 건물', top: 5, floors: [5, 4, 3, 2, 1, 0], near: '행복로', wrong: ['행복로 21 불꽃빌딩', '행복로 12 불빛빌딩'] };
+  const MARKET = { id: 'market', addr: '시장길 8', name: '노을재상가', kind: '시장 안 3층 상가, 계단이 하나뿐이다', top: 3, floors: [3, 2, 1], near: '시장길', wrong: ['시장길 18 노을재상가', '시장길 8 노을장여관'] };
+  const GOSI = { id: 'gosi', addr: '언덕길 31', name: '투혼고시원', kind: '언덕 위 4층 고시원, 좁은 방이 다닥다닥 붙어 있다', top: 4, floors: [4, 3, 2, 1], near: '언덕길', wrong: ['언덕길 13 투혼고시원', '언덕길 31 투혼여관'] };
   D.PLACES = { villa: VILLA, market: MARKET, gosi: GOSI }; D.PLACE_IDS = ['villa', 'market', 'gosi']; D.place = (id) => D.PLACES[id] || VILLA;
 
   const cache = {};
