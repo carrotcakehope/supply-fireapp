@@ -4,7 +4,7 @@
   'use strict';
   const M = D.mail = { url: 'https://fire-building.fire-assistant.workers.dev/feedback', kinds: ['버그', '의견', '후기', '기타'], max: 300 }, SRC = (document.currentScript || {}).src || '', VER = (SRC.match(/[?&]v=(\w+)/) || [])[1] || '만드는 중';
   const HINT = { 버그: '무엇을 하다가 어떻게 됐는지 적어 주세요.', 의견: '바꾸거나 더하면 좋을 것을 적어 주세요.', 후기: '해 본 느낌을 적어 주세요.', 기타: '하고 싶은 말을 적어 주세요.' };
-  const draft = { kind: '버그', back: true /* 답장을 받을지 */, text: '', name: '', contact: '' }, errs = [], esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const blank = () => ({ kind: '버그', back: true /* 답장을 받을지 */, text: '', name: '', contact: '', how: 'phone', tel: ['010', '', ''], mail: '', kakao: '' }), draft = blank(), errs = [], esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let box = null, was = null, busy = false, last = '', fps = 0, n = 0, t0 = 0;
 
   // ---- 버그를 찾을 때 볼 것: 어디까지 했는지, 1초에 몇 장 그렸는지, 최근 오류
@@ -31,6 +31,14 @@
   };
   const WHY = { limit: '오늘 보낼 수 있는 횟수를 다 썼습니다. 내일 다시 보내 주세요.', net: '보내지 못했습니다. 인터넷이 끊겼거나 전산망에서 막혔을 수 있습니다.', server: '보내지 못했습니다. 잠시 뒤에 다시 눌러 주세요.' };
 
+  // 연락처: 고른 종류의 칸만 본다. 다 맞게 썼으면 [보낼 글], 아니면 ['', 까닭]
+  const HOW = [['phone', '전화번호'], ['mail', '이메일'], ['kakao', '카톡 아이디']];
+  M.reach = function (d) {
+    if (d.how === 'phone') { const t = d.tel, n = t.join(''); return /^0\d{1,2}$/.test(t[0]) && /^\d{3,4}$/.test(t[1]) && /^\d{4}$/.test(t[2]) ? ['전화 ' + t.join('-')] : ['', n === '010' || !n ? '답장을 드릴 전화번호를 적어 주세요.' : '전화번호 숫자가 모자랍니다. 다시 봐 주세요.']; }
+    if (d.how === 'mail') { const s = d.mail.trim(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? ['이메일 ' + s] : ['', s ? '이메일 주소가 맞는지 다시 봐 주세요. 예: name@example.com' : '답장을 드릴 이메일 주소를 적어 주세요.']; }
+    const s = d.kakao.trim(); return s ? ['카톡 ' + s] : ['', '답장을 드릴 카톡 아이디를 적어 주세요.'];
+  };
+
   M.shut = function () { if (!box) return; box.remove(); box = null; document.getElementById('screen').inert = false; if (was && was.isConnected) was.focus(); };
   M.open = function () {
     if (box) return; was = document.activeElement; const i = M.info(); box = document.createElement('div'); box.id = 'mail'; document.getElementById('screen').inert = true;
@@ -38,21 +46,28 @@
       <table><tr><th>종류</th><td class="kinds">${M.kinds.map((k) => `<label><input type="radio" name="kind" value="${k}"${k === draft.kind ? ' checked' : ''}><i></i>${k}</label>`).join('')}</td></tr>
       <tr class="body"><th><label for="mailT">내용</label></th><td><textarea id="mailT" maxlength="${M.max}" rows="6"></textarea><small id="mailN"></small></td></tr>
       <tr><th>답장</th><td class="kinds">${[['y', '받을게요'], ['n', '괜찮아요']].map(([v, t]) => `<label><input type="radio" name="back" value="${v}"${(v === 'y') === draft.back ? ' checked' : ''}><i></i>${t}</label>`).join('')}</td></tr>
-      <tr data-c><th><label for="mailC">연락처</label></th><td><input id="mailC" maxlength="100" autocomplete="off" placeholder="전화번호, 이메일, 카톡 아이디 중 하나"></td></tr><tr><th><label for="mailW">이름</label></th><td><input id="mailW" maxlength="20" autocomplete="off" placeholder="별명도 좋습니다"></td></tr></table>
+      <tr data-c><th>연락처</th><td><div class="kinds">${HOW.map(([v, t]) => `<label><input type="radio" name="how" value="${v}"${v === draft.how ? ' checked' : ''}><i></i>${t}</label>`).join('')}</div>
+        <div class="way tel" data-w="phone"><input type="tel" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="전화번호 앞자리"><b>-</b><input type="tel" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="전화번호 가운데 자리"><b>-</b><input type="tel" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="전화번호 끝 네 자리"></div>
+        <div class="way" data-w="mail"><input type="text" inputmode="email" maxlength="80" autocomplete="off" spellcheck="false" aria-label="이메일 주소" placeholder="name@example.com"></div><div class="way" data-w="kakao"><input type="text" maxlength="40" autocomplete="off" spellcheck="false" aria-label="카톡 아이디" placeholder="카톡 아이디"></div></td></tr><tr><th><label for="mailW">이름</label></th><td><input id="mailW" maxlength="20" autocomplete="off" placeholder="별명도 좋습니다"></td></tr></table>
       <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><details><summary>버그를 찾는 데 필요한 정보가 같이 갑니다</summary><dl>${lines(i).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>
       <p class="say" role="status" aria-live="polite"></p><div class="row"><button class="btn red" type="submit">보내기</button><button class="btn" type="button" data-copy hidden>쓴 글 복사</button><button class="btn" type="button" data-shut>닫기</button></div></form>`;
-    document.body.append(box); const q = (s) => box.querySelector(s), T = q('#mailT'), W = q('#mailW'), C = q('#mailC'), say = q('.say'), go = q('[type=submit]'), copy = q('[data-copy]'); T.value = draft.text; W.value = draft.name; C.value = draft.contact;
-    const keep = () => { draft.kind = q('[name=kind]:checked').value; draft.back = q('[name=back]:checked').value === 'y'; q('[data-c]').hidden = !draft.back; draft.text = T.value; draft.name = W.value; draft.contact = C.value; T.placeholder = HINT[draft.kind]; q('#mailN').textContent = `${T.value.length} / ${M.max}자`; }; keep(); q('form').addEventListener('input', () => { keep(); if (!busy) say.textContent = ''; }); q('[data-shut]').onclick = M.shut;
+    box.addEventListener('keydown', (e) => e.stopPropagation()); document.body.append(box); const q = (s) => box.querySelector(s), T = q('#mailT'), W = q('#mailW'), tel = [...box.querySelectorAll('.tel input')], em = q('[data-w=mail] input'), ka = q('[data-w=kakao] input'), say = q('.say'), go = q('[type=submit]'), copy = q('[data-copy]'); T.value = draft.text; W.value = draft.name; tel.forEach((o, k) => { o.value = draft.tel[k]; }); em.value = draft.mail; ka.value = draft.kakao;
+    const keep = () => { draft.kind = q('[name=kind]:checked').value; draft.back = q('[name=back]:checked').value === 'y'; q('[data-c]').hidden = !draft.back; draft.text = T.value; draft.name = W.value; draft.how = q('[name=how]:checked').value; draft.tel = tel.map((o) => o.value); draft.mail = em.value; draft.kakao = ka.value; draft.contact = M.reach(draft)[0]; box.querySelectorAll('[data-w]').forEach((o) => { o.hidden = o.dataset.w !== draft.how; }); T.placeholder = HINT[draft.kind]; q('#mailN').textContent = `${T.value.length} / ${M.max}자`; };
+    // 전화번호: 숫자만 남기고, 한 칸이 차면 다음 칸으로 간다. 빈 칸에서 지우면 앞 칸으로 돌아간다. 번호를 통째로 붙여 넣으면 나눠 넣는다
+    const field = () => (draft.how === 'phone' ? tel.find((o, k) => o.value.length < [2, 3, 4][k]) || tel[1] : draft.how === 'mail' ? em : ka);
+    tel.forEach((o, k) => { o.addEventListener('input', () => { o.value = o.value.replace(/\D/g, ''); if (o.value.length === o.maxLength && tel[k + 1] && document.activeElement === o) { tel[k + 1].focus(); tel[k + 1].select(); } }); o.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !o.value && k) { e.preventDefault(); tel[k - 1].focus(); } }); o.addEventListener('paste', (e) => { const n = e.clipboardData.getData('text').replace(/^\s*\+82[\s-]*0?/, '0').replace(/\D/g, ''); if (n.length < 9) return; e.preventDefault(); const a = n.startsWith('02') ? 2 : 3; [n.slice(0, a), n.slice(a, -4), n.slice(-4)].forEach((v, j) => { tel[j].value = v.slice(0, tel[j].maxLength); }); tel[2].focus(); keep(); }); });
+    box.querySelectorAll('[name=how]').forEach((o) => { o.addEventListener('click', (e) => { if (!e.detail) return; /* 화살표로 고르는 중이면 옮기지 않는다 */ keep(); field().focus(); }); });
+    keep(); q('form').addEventListener('input', () => { keep(); if (!busy) say.textContent = ''; }); q('[data-shut]').onclick = M.shut;
     copy.onclick = async () => { const s = `[화재출동 ${draft.kind}] ${draft.text}\n${lines(i).map(([k, v]) => `${k}: ${v}`).join('\n')}`; try { await navigator.clipboard.writeText(s); say.textContent = '복사했습니다. 메신저 같은 곳에 붙여 넣어 보내 주세요.'; } catch (e) { T.focus(); T.select(); say.textContent = '복사가 안 됩니다. 글을 골라 두었으니 Ctrl+C를 눌러 주세요.'; } };
     q('form').onsubmit = async (e) => {
-      e.preventDefault(); if (busy) return; keep(); if (!draft.text.trim()) { say.textContent = '내용을 적어 주세요.'; T.focus(); return; } if (draft.back && !draft.contact.trim()) { say.textContent = '답장을 드릴 연락처를 적어 주세요. 답장이 필요 없으면 "괜찮아요"를 골라 주세요.'; C.focus(); return; }
-      busy = true; go.disabled = true; go.textContent = '보내는 중'; say.textContent = ''; const my = box, bad = await M.send(draft, q('.trap').value); busy = false; if (!bad) draft.text = ''; if (box !== my) return; // 보내는 사이 창을 닫았다
+      e.preventDefault(); if (busy) return; keep(); if (!draft.text.trim()) { say.textContent = '내용을 적어 주세요.'; T.focus(); return; } if (draft.back && !draft.contact) { say.textContent = M.reach(draft)[1]; field().focus(); return; }
+      busy = true; go.disabled = true; go.textContent = '보내는 중'; say.textContent = ''; const my = box, bad = await M.send(draft, q('.trap').value); busy = false; const back = draft.back; if (!bad) Object.assign(draft, blank()); /* 보냈으면 다음에는 빈 종이로 연다 (2026-12-28, 사용자가 정함) */ if (box !== my) { if (box && !bad) { M.shut(); M.open(); } return; } // 보내는 사이 창을 닫았다
       if (bad) { go.disabled = false; go.textContent = '다시 보내기'; copy.hidden = false; say.textContent = WHY[bad]; return; }
-      q('form').classList.add('sent'); q('form').insertAdjacentHTML('beforeend', '<div class="stamp">접수</div>'); q('form').querySelectorAll('input, textarea').forEach((o) => { o.disabled = true; }); go.remove(); copy.remove(); say.textContent = draft.back ? '잘 받았습니다. 적어 주신 연락처로 답장드리겠습니다. 고맙습니다!' : '잘 받았습니다. 고맙습니다!'; q('[data-shut]').focus();
+      q('form').classList.add('sent'); q('form').insertAdjacentHTML('beforeend', '<div class="stamp">접수</div>'); q('form').querySelectorAll('input, textarea').forEach((o) => { o.disabled = true; }); go.remove(); copy.remove(); say.textContent = back ? '잘 받았습니다. 적어 주신 연락처로 답장드리겠습니다. 고맙습니다!' : '잘 받았습니다. 고맙습니다!'; q('[data-shut]').focus();
     };
     T.focus();
   };
   // 글을 쓰는 동안 게임 단축키(소리 끄기, 멈춤 풀기, 건너뛰기)가 눌리지 않게 먼저 받는다. Esc는 이 창만 닫는다. 한글을 조합하는 중의 Esc는 글자만 지운다
-  addEventListener('keydown', (e) => { if (!box) return; e.stopImmediatePropagation(); if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); M.shut(); return; } if (e.key !== 'Tab') return; const l = [...box.querySelectorAll('input:not(.trap), textarea, button, summary')].filter((o) => !o.disabled && !o.closest('[hidden]') && (o.type !== 'radio' || o.checked)), a = document.activeElement, k = l.indexOf(a); if (e.shiftKey ? k <= 0 : k === l.length - 1 || k < 0) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); } }, true);
+  addEventListener('keydown', (e) => { if (!box) return; if (!box.contains(e.target)) e.stopImmediatePropagation(); if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); M.shut(); return; } if (e.key !== 'Tab') return; const l = [...box.querySelectorAll('input:not(.trap), textarea, button, summary')].filter((o) => !o.disabled && !o.closest('[hidden]') && (o.type !== 'radio' || o.checked)), a = document.activeElement, k = l.indexOf(a); if (e.shiftKey ? k <= 0 : k === l.length - 1 || k < 0) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); } }, true);
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-mail]')) M.open(); });
 })(globalThis.D = globalThis.D || {});
