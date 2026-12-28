@@ -1,12 +1,14 @@
 // 의견 보내기 → 텔레그램 전달
 // - POST /feedback (multipart/form-data)
 //   category, message, name, contact, device(JSON 문자열), deviceId, website(봇 함정 칸, 사람은 비워둠), photo(최대 3장)
+//   app: "dispatch"면 화재출동 게임의 문의. 종류가 다르고, 하루 횟수를 앱과 따로 세며, 앱의 답장 대화(inbox)에는 넣지 않는다
 // - secret: TG_TOKEN(봇 토큰), TG_CHAT_ID(받을 대화방 번호)
 // - KV: FEEDBACK_KV(하루 횟수 세기). 차단: wrangler.toml [vars] FEEDBACK_BLOCK = "기기ID,IP표식,..."
 
 import { recordFeedback, cleanId } from "./inbox.js";
 
 const CATEGORIES =["버그", "불편한 점", "건의", "기타"];
+const GAME = { name: "화재출동", categories: ["버그", "의견", "후기", "기타"] };
 const MAX_MESSAGE = 300;
 const MAX_CONTACT = 100;
 const MAX_NAME = 20;
@@ -32,13 +34,14 @@ export async function handleFeedback(request, env) {
   // 봇이 모든 칸을 채우면 성공한 척만 한다
   if (String(form.get("website") || "").trim()) return [{ ok: true }, 200];
 
+  const game = form.get("app") === "dispatch" ? GAME : null;
   const category = String(form.get("category") || "");
   const message = String(form.get("message") || "").trim();
   const contact = String(form.get("contact") || "").trim();
   const name = String(form.get("name") || "").trim().slice(0, MAX_NAME); // 옛 앱은 이름 칸이 없어 빈 값
   const context = String(form.get("context") || "").trim().slice(0, MAX_CONTEXT);
   const deviceId = String(form.get("deviceId") || "").replace(/[^a-zA-Z0-9]/g, "").slice(0, 16) || "unknown";
-  if (!CATEGORIES.includes(category) || !message || message.length > MAX_MESSAGE || contact.length > MAX_CONTACT) {
+  if (!(game ? game.categories : CATEGORIES).includes(category) || !message || message.length > MAX_MESSAGE || contact.length > MAX_CONTACT) {
     return [{ ok: false, error: "invalid" }, 400];
   }
 
@@ -61,7 +64,8 @@ export async function handleFeedback(request, env) {
 
   // 하루 횟수 (한국 날짜 기준)
   const day = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-  const keys = { device: `fb:${day}:d:${deviceId}`, ip: `fb:${day}:ip:${ipTag}`, all: `fb:${day}:all` };
+  const pre = game ? "gfb" : "fb"; // 게임 문의가 몰려도 앱 문의가 막히지 않게 따로 센다
+  const keys = { device: `${pre}:${day}:d:${deviceId}`, ip: `${pre}:${day}:ip:${ipTag}`, all: `${pre}:${day}:all` };
   const [nDevice, nIp, nAll] = await Promise.all([keys.device, keys.ip, keys.all].map(async (k) => Number(await env.FEEDBACK_KV.get(k)) || 0));
   if (nDevice >= LIMIT_DEVICE || nIp >= LIMIT_IP || nAll >= LIMIT_ALL) return [{ ok: false, error: "limit" }, 429];
   await Promise.all([
@@ -71,7 +75,7 @@ export async function handleFeedback(request, env) {
   ]);
 
   const text = [
-    `<b>[${esc(category)}]</b> 의견이 왔어요`,
+    game ? `<b>[${game.name} · ${esc(category)}]</b> 문의가 왔어요` : `<b>[${esc(category)}]</b> 의견이 왔어요`,
     "",
     esc(message),
     "",
@@ -83,7 +87,7 @@ export async function handleFeedback(request, env) {
     `기기: ${esc(clip(device.os))} / ${esc(clip(device.app))} / ${esc(clip(device.browser))}`,
     `화면 크기: ${esc(clip(device.viewport))}`,
     `보던 화면: ${esc(clip(device.screen))}${device.prevScreen ? ` (직전: ${esc(clip(device.prevScreen))})` : ""}`,
-    `앱 버전: ${esc(clip(device.version))}`,
+    `${game ? "게임" : "앱"} 버전: ${esc(clip(device.version))}`,
     `기기ID: <code>${deviceId}</code>  IP표식: <code>${ipTag}</code>`,
     `오늘 이 기기 ${nDevice + 1}/${LIMIT_DEVICE}, 전체 ${nAll + 1}/${LIMIT_ALL}`,
   ].join("\n");
@@ -91,7 +95,8 @@ export async function handleFeedback(request, env) {
   const sent = await tg(env, "sendMessage", { chat_id: env.TG_CHAT_ID, text, parse_mode: "HTML" });
   const replyTo = sent?.result?.message_id;
   // 답장 기능용: 이 의견을 기기 대화에 남기고, 텔레그램 메시지 번호 → 기기ID 번호표를 붙인다
-  await recordFeedback(env, cleanId(deviceId), category, message, replyTo);
+  // 게임에는 답장을 보여 주는 화면이 없어 넣지 않는다
+  if (!game) await recordFeedback(env, cleanId(deviceId), category, message, replyTo);
 
   if (photos.length === 1) {
     const fd = new FormData();
