@@ -19,10 +19,42 @@
   // 소방차가 차지한 차로. q는 길 가운데 선에서 옆으로 떨어진 거리(큰길은 y, 교차 도로는 x)
   const mid = (L) => (L.axis === 'main' ? L.pts[0][1] : L.pts[0][0] - X), takes = (F, m) => { const s = Math.sign(m), a = Math.abs(m) < 3.35 ? 0 : 3.35, b = a ? 7.4 : 3.35, lo = F.q * s - T.width / 2, hi = F.q * s + T.width / 2; return Math.min(hi, b) - Math.max(lo, a) > 0.7; };
 
+  // 움직여서 다른 차와 닿거나 더 겹치게 되는지. 옆 차로에 등록된 차가 아니라 정말 그 자리에 있는 차를 본다
+  const NEAR = 0.05, deepest = (F, c, p) => { const me = D.box(p.x, p.y, p.a, c.len / 2 + NEAR, c.len / 2 + NEAR, c.w / 2 + NEAR); let d = 0; for (const o of F.cars) { if (o === c || Math.abs(o.x - p.x) + Math.abs(o.y - p.y) > (o.len + c.len) / 2 + 4) continue; const q = D.overlap(me, D.carBox(o)); if (q && q.depth > d) d = q.depth; } return d; };
+  // 차를 옮긴다. 옆으로 가다 닿으면 옆으로는 그만 가고, 앞으로 가도 닿으면 그 자리에 선다. 소방차가 중앙선을 들락날락하며 엔진사이렌을 울리면 서로 엇갈려 비키다 겹치던 것을 막는다 (2026-12-28, 사용자가 찾음)
+  function move(F, c, was, lat0, ds) {
+    const off0 = c.off, lean = c.lane.turn ? 0.9 : Math.abs(off0) > 1.3 || Math.abs(was) > 1.3 ? 0.4 : 0.17 /* 차로 안에서 비켜설 때는 10도까지만 튼다. 더 틀면 코가 중앙선을 넘어 맞은편 차 앞에 낀다 (2026-12-28, 사용자가 찾음) */, base = Math.max(2.5, c.v) * Math.max(1, c.len / 4.8) /* 긴 차는 덜 틀어진다. 많이 틀면 코가 반대 차로로 넘어가 걸린다 */, put = (d, off, lat) => { const p = c.lane.pose(c.s + d, off); p.a += D.clamp(Math.atan2(lat || 0, base), -lean, lean); return p; }, now = deepest(F, c, c) + 1e-4, tilt = Math.tan(D.clamp(D.angle(c.a - c.lane.pose(c.s, was).a), -0.9, 0.9)) * base; // tilt: 지금 몸이 틀어진 만큼
+    // 차례로 해 본다: 하려던 대로, 옆으로는 안 가고 몸을 펴며 앞으로, 틀어진 그대로 앞으로, 제자리에서 몸 펴기. 다 닿으면 그대로 선다
+    const tries = [[ds, c.off, c.lat], [ds, was, tilt * 0.9], [ds, was, tilt], [0, was, tilt * 0.9]]; for (let i = 0; i < 4; i++) { const [d, off, lat] = tries[i], p = put(d, off, lat); if (deepest(F, c, p) > now + (i === 3 ? 0.02 : 0) /* 몸을 펼 때 코가 아주 조금 앞으로 나가는 것은 봐준다 */) continue; c.s += d; c.off = off; c.lat = lat; if (i === 3) c.v = 0; c.tight = i ? (c.tight || 0) + 1 : 0; Object.assign(c, p); return; }
+    c.off = was; c.lat = tilt; c.v = 0; c.tight = (c.tight || 0) + 1;
+  }
+
+  // ---- 사이렌을 듣고도 사거리를 밀고 지나가는 차 (2026-12-28, 사용자가 정함). 소방차가 다가올 때 한 판에 한 번, 반쯤의 확률로 옆길 맨 앞차 하나가 앞을 가로지른다
+  // 소방차가 그대로 달려도 1초쯤 먼저 지나가고, 경적과 조수석 말로 미리 알 수 있다. 신호와 걷는 사람은 F.R을 쓰니 여기는 따로 뽑는다
+  D.RUDE = { odds: 0.5, far: 95, near: 26, lead: [0.7, 2.8], pull: 3, top: 13 };
+  const mine = (F) => F.R3 || (F.R3 = D.rng(((F.clock * 977) | 0) + 31));
+  function pushy(F, G, t, dist) {
+    const Q = D.RUDE, lanes = G.city.lanes, line = (c) => c.lane.stop - c.s - c.len / 2; if (dist > Q.far || F.rude) return; if (dist < Q.near) { F.rude = 'no'; return; }
+    if (F.rudeOn === undefined) { const R = mine(F); F.rudeOn = R() < Q.odds; if (F.rudeOn && !F.cars.some((c) => c.lane.axis === 'cross' && !c.lane.turn && line(c) > 3 && line(c) < 45)) for (let i = 0, k = (R() * 4) | 0, id; i < 4; i++) if (id = ['S1', 'N2', 'S2', 'N1'][(k + i) % 4], car(F, G.city, id, lanes[id].stop - 40, 8)) break; }
+    if (!F.rudeOn) { F.rude = 'no'; return; } 
+    const nose = t.x + T.base + T.front;
+    for (const c of F.cars) { const d = line(c); if (c.lane.axis !== 'cross' || c.lane.turn || c.crash > 0 || d < 0.3 || d > 45 || F.cars.some((o) => o !== c && o.lane.axis === 'cross' && o.lane.id[0] === c.lane.id[0] && !!o.lane.inner === !!c.lane.inner && o.s > c.s && o.s < c.lane.stop + 45)) continue; /* ta: 소방차 코가 그 차로에 닿을 때까지, tc: 그 차가 소방차 앞을 꽁무니까지 다 지나갈 때까지(초) */ const ta = (c.x - c.w / 2 - nose) / Math.max(4, t.v), far = Math.abs(c.y - t.y) + c.len / 2 + T.width / 2 + 0.5, v0 = Math.min(c.v, Q.top), run = (Q.top * Q.top - v0 * v0) / 2 / Q.pull, tc = far < run ? (Math.sqrt(v0 * v0 + 2 * Q.pull * far) - v0) / Q.pull : (Q.top - v0) / Q.pull + (far - run) / Q.top; if (F.peds.some((p) => { const u = (c.x - p.x) * -p.g; return p.state === 'cross' && p.over === 'cross' && u > -1.8 && u < 6; })) continue; /* 그 차 앞을 건너는 사람이 있으면 안 나선다 */ if (ta < tc + Q.lead[0] || ta > tc + Q.lead[1]) continue;
+      if (F.cars.some((o) => o.lane.axis === 'main' && !(o.crash > 0) && (o.box || o.v > 1 && (X - o.x) * Math.cos(o.a) > 0 && (X - o.x) * Math.cos(o.a) < 12 + o.v * (tc + 0.6)))) continue; // 큰길에서 사거리로 달려오는 다른 차가 있으면 못 나선다
+      c.rude = true; F.rude = c; if (G.ev) G.ev.push({ n: 'honk' }, { n: 'say', who: '조수석', text: `${c.lane.id[0] === 'S' ? '왼쪽' : '오른쪽'} 차 안 멈춘다! 조심해!`, voice: 'mate', quiet: true, ok: () => c.s < c.lane.stop + 14 }); return; }
+  }
+
+  // ---- 건널목. 기다리는 사람을 늘리고, 사이렌이 들려도 소방차가 웬만큼 다가오기 전에는 신호대로 건넌다. 원래 규칙(traffic.js)은 65m 밖에서부터 모두 멈춰서 건너는 사람이 안 보였다 (2026-12-28, 사용자가 정함)
+  const WAITING = 10, HEED = D.HEED = 45, crossers0 = D.crossers; D.crossers = (F) => { if (!F.busy) return void crossers0(F); { const more = F.peds.filter((p) => p.more); F.peds = F.peds.filter((p) => !p.more); crossers0(F); F.peds.push(...more); } /* 늘린 사람은 따로 세어, 원래 뽑던 차와 사람은 그대로 나온다 */ const n = WAITING - F.peds.filter((p) => p.state === 'wait').length; if (n <= 0) return; const q = { R: mine(F), id: F.id, peds: [] }; crossers0(q); F.id = q.id; F.peds.push(...q.peds.slice(0, n).map((p) => Object.assign(p, { more: true }))); };
+  function heed(F, t, was, dt) { // step0가 물러서거나 뛰게 한 사람을, 소방차가 아직 멀면 신호대로 걷게 되돌린다
+    const [tx, ty] = D.truckMid(t); if (!t.siren || t.spin > 0.55 || Math.abs(ty) > 12) return;
+    for (const [p, x, y, state, delay, step] of was) { if (state !== 'wait' && state !== 'cross') continue; const d = Math.hypot(x - tx, y - ty); if (d < HEED || d >= 65 || p.state !== state && p.state !== 'wait') continue; const left = D.walkLeft(F.clock, p.over); Object.assign(p, { x, y, state, delay, step, run: false, moving: false });
+      if (state === 'wait') { if (left > 11 && (p.delay -= dt) <= 0) p.state = 'cross'; } else { const v = left < 3 ? 2.3 : p.v; p.x += Math.cos(p.a) * v * dt; p.y += Math.sin(p.a) * v * dt; p.step += v * dt; p.moving = true; p.run = v > 2; } }
+  }
+
   D.stepTraffic = function (F, G, dt) {
     if (!G.place) { step0(F, G, dt); return; }
     // 시계와 걷는 사람은 원래 규칙으로 돌린다. 차는 아래에서 따로 움직인다
-    const cars0 = F.cars, next = F.next, at = F.peds.map((p) => [p, p.x, p.y]); for (const p of F.peds) if (p.state === 'stroll' && p.x > K.x1 - 50 && p.dir > 0) { p.dir = -1; p.a = Math.PI; } F.cars = []; F.next = {}; step0(F, G, dt); F.cars = cars0; F.next = next;
+    const cars0 = F.cars, next = F.next, at = F.peds.map((p) => [p, p.x, p.y, p.state, p.delay, p.step]); F.busy = true; for (const p of F.peds) if (p.state === 'stroll' && p.x > K.x1 - 50 && p.dir > 0) { p.dir = -1; p.a = Math.PI; } F.cars = []; F.next = {}; step0(F, G, dt); F.cars = cars0; F.next = next; if (G.truck && !G.S) heed(F, G.truck, at, dt);
     // 걷던 사람이 소방차 옆구리로 걸어 들어오지 않는다. 앞에서 멈춰 선다
     if (G.truck && !G.S) { const k = G.truck, near = D.truckBox(k, 0.8), lat = (x, y) => Math.abs(-(x - k.x) * Math.sin(k.a) + (y - k.y) * Math.cos(k.a)); for (const [p, x, y] of at) if (Math.abs(p.x - k.x) + Math.abs(p.y - k.y) < 16 && lat(p.x, p.y) < lat(x, y) && D.overlap(near, D.box(p.x, p.y, 0, 0.2, 0.2, 0.2))) { p.x = x; p.y = y; } }
     // 사이렌을 울리는 소방차 바로 앞에 선 사람은 옆으로 비켜난다. 소방차가 서 있어도 비켜나야 길이 풀린다
@@ -39,13 +71,14 @@
     F.outSignal = !!(loud && G.time < 30 && ty > 5 && Math.abs(tx) < 14 && (Math.abs(t.v) > 0.3 || ty < 24));
     const exits = {}; for (const c of F.cars) { const to = TO[c.lane.id]; if (to && c.s > c.lane.at[7] + 3 && !(c.crash > 0)) { c.lane = lanes[to[0]]; c.home = to[0]; c.s = to[1](c); } const d = c.s - c.len / 2 - c.lane.stop; c.box = c.s + c.len / 2 > c.lane.stop + 0.4 && d < K.stop * 2 + OUT && !c.line; /* line: 빨간불에 비켜서느라 정지선을 조금 넘은 차. 사거리에 들어선 것이 아니다 */ c.core = c.box && d < K.stop * 2 - 6; if (c.box) exits[c.lane.id[0]] = Math.min(exits[c.lane.id[0]] || 1e9, c.s); }
 
+    if (loud && road === 'main' && tc > 0.7) pushy(F, G, t, X - tx);
     let pace = 0;
     for (const c of F.cars) {
       if (c.crash > 0) { c.crash -= dt; c.v = 0; if (c.crash <= 0) { c.nudge = 3; c.yield = true; c.froze = 0; } continue; } // 받힌 차는 잠깐 섰다가 옆으로 빠진다
       const L = c.lane, ca = Math.cos(c.a), sa = Math.sin(c.a), half = c.len / 2; let gap = 200, lead = 0, s0 = 2.1; const see = (g, v) => { if (g < gap) { gap = g; lead = v; } };
       for (const o of F.cars) {
         if (o === c) continue; const ex = o.x - c.x, ey = o.y - c.y; if (Math.abs(ex) + Math.abs(ey) > 55) continue; const dx = ex * ca + ey * sa; if (dx <= 0) continue; const dy = -ex * sa + ey * ca, k = Math.abs(Math.cos(o.a - c.a)), hl = (o.len * k + o.w * (1 - k)) / 2, hw = (o.w * k + o.len * (1 - k)) / 2;
-        if (Math.abs(dy) < hw + c.w / 2 + (k < 0.985 ? 0.55 : 0.12)) see(dx - half - hl, o.v * Math.cos(o.a - c.a));
+        if (Math.abs(dy) < hw + c.w / 2 + (k < 0.985 ? 0.55 : 0.12) && !(dx - half - hl < -0.8 && Math.abs(dy) > hw + c.w / 2 - 0.05) /* 이미 옆에 나란한 차는 앞차가 아니다. 서로 앞차로 여기면 둘 다 못 간다. 닿는 것은 move가 막는다 */) see(dx - half - hl, o.v * Math.cos(o.a - c.a));
       }
       if (t) for (const [px, py] of pts) { const ex = px - c.x, ey = py - c.y, dx = ex * ca + ey * sa; if (dx < half - 0.15 || dx > 50) continue; if (Math.abs(-ex * sa + ey * ca) < c.w / 2 + (c.yield ? 0.12 : 0.4)) see(dx - half, t.v * Math.cos(t.a - c.a)); }
       for (const p of F.peds) { if (p.state === 'wait') continue; const ex = p.x - c.x, ey = p.y - c.y; if (Math.abs(ex) + Math.abs(ey) > 40) continue; const dx = ex * ca + ey * sa; if (dx > 0 && Math.abs(-ex * sa + ey * ca) < c.w / 2 + 0.6) see(dx - half, 0); }
@@ -101,7 +134,7 @@
         if (c.froze > 0) { c.froze -= dt; top = room ? 7 : 0; }
         else {
           s0 = facing ? 6 : 0.8; const other = lanes[L.id[0] + (L.inner ? '2' : '1')], hug = L.inner ? (c.oncoming ? -0.5 : blast || c.wide ? -1.2 : -0.85) : c.kind === 'bus' ? 0.85 : 0.95;
-          const free = (more) => !c.core && !L.turn && Math.abs(c.off) < 1.3 && !(takes(F, mid(other)) && t && Math.abs((tx - c.x) * DIR[L.id[0]][0] + (ty - c.y) * DIR[L.id[0]][1]) < T.length / 2 + half + 5) && !F.cars.some((o) => o !== c && o.lane.id[0] === L.id[0] && !!o.lane.inner !== !!L.inner && Math.abs(o.s - c.s) < (o.len + c.len) / 2 + more + Math.max(0, o.s < c.s ? o.v - c.v : c.v - o.v) * 1.1);
+          const free = (more) => !c.core && !L.turn && Math.abs(c.off) < 1.3 && !(takes(F, mid(other)) && t && Math.abs((tx - c.x) * DIR[L.id[0]][0] + (ty - c.y) * DIR[L.id[0]][1]) < T.length / 2 + half + 5) && !F.cars.some((o) => o !== c && o.lane.id[0] === L.id[0] && (!!o.lane.inner !== !!L.inner || Math.abs(o.off) > 0.9 /* 차로를 바꾸는 중이라 두 차로에 걸친 차 */) && Math.abs(o.s - c.s) < (o.len + c.len) / 2 + more + Math.max(0, o.s < c.s ? o.v - c.v : c.v - o.v) * 1.1);
           c.ask = mode === 'leave' && c.oncoming && c.held > 0.8; if (mode === 'leave' && free(c.ask ? 0.7 : 1.6)) { c.lane = other; c.home = other.id; c.off += L.inner ? -SIDE : SIDE; want = other.inner ? -0.6 : 0.95; top = c.oncoming ? 8 : D.clamp(t.v * 0.8, 4, 9); } // 소방차가 있는 차로를 비우고 옆 차로로 간다
           else if (mode === 'leave') { want = L.inner ? (c.oncoming ? 0.7 : hug) : c.oncoming ? 0.95 : hug; top = c.oncoming ? (c.core ? 6 : 3) : D.clamp(t.v + 1, 5, 12); if (c.oncoming && c.held > 4 && L.inner) { want = 2.55; s0 = 1.2; } } // 옆이 막혔으면 앞차는 빨리 가고, 마주 오는 차는 천천히 가면서 자리를 찾는다
           else if (mode === 'aside') { if (c.oncoming) for (const o of F.cars) if (o.ask && o.lane.id[0] === L.id[0] && !!o.lane.inner !== !!L.inner && o.s - c.s > half && o.s - c.s < 14) see(o.s - c.s - half - o.len / 2 - 0.8, o.v); /* 옆 차로로 들어오려는 차에게 앞자리를 내준다 */ want = c.oncoming && !c.lane.inner && c.kind !== 'bus' && t.v < 3 ? 1.2 : hug; top = c.oncoming ? 9 : c.lane.inner ? 5 : 4.5; } // 옆 차로로 지나가게 붙어 준다. 멈추지 않아야 끼어들 자리가 난다
@@ -111,13 +144,13 @@
       }
       if (t && c.nudge > 0) { c.nudge -= dt; want = D.clamp(c.off + c.away * 0.6, -1.15, L.inner ? 0.9 : 1.15); if (c.oncoming) want = Math.max(want, 0); top = Math.max(top, inBox || toStop < 0 || toStop > 6 ? 3 : 0.6); }
       if (L.turn && toStop < 12) want = 0; // 꺾는 동안에는 길 가장자리로 붙지 않는다
-      if (halt) see(toStop + 1.4, 0); if (c.wait > 0) see(c.wait + 0.8, 0); // 앞에서 소방차가 꺾는 동안 기다린다(trip.js의 give)
+      if (c.rude && toStop > -0.6) { halt = false; top = 14; } if (halt) see(toStop + 1.4, 0); if (c.wait > 0) see(c.wait + 0.8, 0); // 앞에서 소방차가 꺾는 동안 기다린다(trip.js의 give)
       if (L.axis === 'main') for (const b of D.BUMPS) { if (!b.main) continue; const d = (b.x - c.x) * ca - half; if (d > -c.len - 1.5 && d < 50 && Math.abs(ca) > 0.8) top = Math.min(top, Math.sqrt(85 + 4 * Math.max(0, d))); }
-      const was = c.off, cross = Math.abs(c.off) > 1.3, rate = c.nudge > 0 ? 0.7 : c.yield || cross ? Math.max(facing ? 0.8 : 0.35, Math.min(blast ? 1.9 : 1.4, c.v * 0.42)) : Math.min(0.8, c.v * 0.2); c.off = D.toward(c.off, want, (c.len > 7 && !c.oncoming ? Math.min(rate, 0.04 + c.v * 0.11) : rate) * dt); /* 버스는 천천히 붙는다. 급히 틀면 꽁무니가 소방차 앞을 막는다 */ c.lat = D.lerp(c.lat, (c.off - was) / dt, Math.min(1, dt * 5));
+      const was = c.off, lat0 = c.lat, cross = Math.abs(c.off) > 1.3, rate = c.nudge > 0 ? 0.7 : c.yield || cross ? Math.max(facing ? 0.8 : 0.35, Math.min(blast ? 1.9 : 1.4, c.v * 0.42)) : Math.min(0.8, c.v * 0.2); c.off = D.toward(c.off, want, (c.len > 7 && !c.oncoming ? Math.min(rate, 0.04 + c.v * 0.11) : rate) * dt); /* 버스는 천천히 붙는다. 급히 틀면 꽁무니가 소방차 앞을 막는다 */ c.lat = D.lerp(c.lat, (c.off - was) / dt, Math.min(1, dt * 5));
       // 앞차와의 간격을 지키는 속도 (IDM)
-      const v = c.v, need = s0 + Math.max(0, v * 1.15 + v * (v - lead) / 5.2), free = v > top ? -Math.min(3.2, (v - top) * 1.3) : 1.9 * (1 - Math.pow(v / Math.max(0.5, top), 4));
-      let acc = Math.min(free, 1.9 * (1 - Math.pow(need / Math.max(0.15, gap), 2))); if (gap > 199) acc = free; acc = D.clamp(acc, -8, 2);
-      if (F.dbg) c.why = [mode, 'gap' + gap.toFixed(1), 'top' + top.toFixed(1), halt ? '정지' : '', c.froze > 0 ? '얼음' : ''].join(','); c.acc = acc; c.v = Math.max(0, v + acc * dt); if (gap < 0.5) c.v = 0; c.s += c.v * dt; c.stopT = c.v < 0.2 ? (c.stopT || 0) + dt : 0; Object.assign(c, D.carPose(c));
+      const v = c.v, pull = c.rude ? D.RUDE.pull + 0.4 : 1.9, need = s0 + Math.max(0, v * 1.15 + v * (v - lead) / 5.2), free = v > top ? -Math.min(3.2, (v - top) * 1.3) : pull * (1 - Math.pow(v / Math.max(0.5, top), 4));
+      let acc = Math.min(free, pull * (1 - Math.pow(need / Math.max(0.15, gap), 2))); if (gap > 199) acc = free; acc = D.clamp(acc, -8, c.rude ? pull : 2);
+      if (F.dbg) c.why = [mode, 'gap' + gap.toFixed(1), 'top' + top.toFixed(1), halt ? '정지' : '', c.froze > 0 ? '얼음' : ''].join(','); c.acc = acc; c.v = Math.max(0, v + acc * dt); if (gap < 0.5) c.v = 0; move(F, c, was, lat0, c.v * dt); c.stopT = c.v < 0.2 ? (c.stopT || 0) + dt : 0;
     }
     F.cars = F.cars.filter((c) => c.s < c.lane.len - 3);
   };

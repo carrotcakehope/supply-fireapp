@@ -16,7 +16,7 @@
   };
   // 불을 다 끄고 살아 있는 사람을 모두 구한 것으로 친다. 이미 숨진 사람은 그대로 숨진 것으로 센다
   K.site = function (Z) {
-    if (Z.state !== 'enter') return false; Z.S.floors.forEach((L) => { L.fire.fill(0); L.hot.fill(0); }); D.stillIn(Z).forEach((n) => { n.safe = n.gone = true; n.carried = n.mine = false; n.guide = null; n.state = 'out'; if (n.dead) Z.lost++; else Z.saved++; });
+    if (Z.state !== 'enter') return false; Z.S.floors.forEach((L) => { L.fire.fill(0); L.hot.fill(0); }); D.stillIn(Z).forEach((n) => { n.safe = n.gone = true; n.carried = n.mine = false; n.guide = null; n.state = 'out'; D.tally(Z, n); });
     Z.me.load = Z.me.aid = Z.br = null; Z.fires = Z.left = Z.hotLeft = 0; Z.out = Z.S.out = Z.out || Z.t; Z.done = Z.done || Z.t; Z.took = Z.t; Z.alarm = false; Z.after = 99; Z.state = 'win'; Z.ev = [{ n: 'win' }]; return true;
   };
   const app = D.app, R = D.ride; if (!app) return; const key = app.key; let n = 0, last = -1e9;

@@ -61,7 +61,7 @@
 
   function hump(G, dt) {
     const t = G.truck, c = Math.cos(t.a), s = Math.sin(t.a), v = Math.abs(t.v) * 3.6;
-    for (const k of D.rideTruck(t, dt)) { const u = k === 'f' ? T.base : 0, b = D.bumpAt(t.x + c * u, t.y + s * u); if (!b || v < 1) continue; const hard = D.clamp((v - b.soft) / (b.soft * 0.9), 0, 1); t.v *= 1 - 0.1 * hard; G.ev.push({ n: 'bump', hard, v }); if (hard > 0.12) D.hurt(G, 'under', 1 + hard * 6); if (k === 'f' && hard > 0.3) { G.thumps++; if (G.time > (G.thumpAt || 0)) { G.thumpAt = G.time + 6; say(G, '조수석', '어이쿠, 방지턱! 너무 빠르다, 천천히 가자!', 'mate'); } } }
+    for (const k of D.rideTruck(t, dt)) { const u = k === 'f' ? T.base : 0, b = D.bumpAt(t.x + c * u, t.y + s * u); if (!b || v < 1) continue; const hard = D.clamp((v - b.soft) / (b.soft * 0.9), 0, 1); t.v *= 1 - 0.1 * hard; G.ev.push({ n: 'bump', hard, v }); if (hard > 0.12) D.hurt(G, 'under', 1 + hard * 6); if (k === 'f') G.humps = (G.humps || 0) + 1; if (k === 'f' && hard > 0.3) { G.thumps++; if (G.time > (G.thumpAt || 0)) { G.thumpAt = G.time + 6; say(G, '조수석', '어이쿠, 방지턱! 너무 빠르다, 천천히 가자!', 'mate'); } } }
     for (const b of D.BUMPS) { const d = (b.x - t.x) * c + (b.y - t.y) * s - T.base, side = Math.abs(-(b.x - t.x) * s + (b.y - t.y) * c); if (b === G.humpTold || d < 4 || side > b.half || Math.abs(Math.sin(b.a - t.a)) > 0.4) continue; const need = Math.max(0, (v * v - b.soft * b.soft) / 12.96 / 2 / 2.4); if (v > b.soft + 3 && d < need + t.v * 1.8 + 4) { G.humpTold = b; say(G, '조수석', '앞에 방지턱 있다, 속도 좀 줄이자.', 'mate', () => (b.x - t.x) * Math.cos(t.a) + (b.y - t.y) * Math.sin(t.a) > T.base + 1); } }
   }
 

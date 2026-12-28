@@ -207,6 +207,8 @@
   "chief 무전|관창수, 여긴 팀장. 4층 상황 송신바람.": 'voice/chief/1ne3h5jr.mp3',
   "chief|관창수, 여긴 팀장. 5층 상황 송신바람.": 'voice/chief/to8km0.mp3',
   "chief 무전|관창수, 여긴 팀장. 5층 상황 송신바람.": 'voice/chief/to8km0r.mp3',
+  "chief|47, 안전에 유의하여 화재진압에 임할 수 있도록!": 'voice/chief/12xj0qx.mp3',
+  "chief 무전|47, 안전에 유의하여 화재진압에 임할 수 있도록!": 'voice/chief/12xj0qxr.mp3',
   "chief|알았다. 창문 열어 연기 빼고, 잔화정리 실시!": 'voice/chief/1wutcai.mp3',
   "chief 무전|알았다. 창문 열어 연기 빼고, 잔화정리 실시!": 'voice/chief/1wutcair.mp3',
   "chief|알았다. 관계인에게 확인해 보니 건물 안에 못 나온 사람이 1명이다. 흩어져서 찾아! 창문도 열고!": 'voice/chief/h5rfyj.mp3',

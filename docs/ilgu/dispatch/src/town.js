@@ -155,7 +155,7 @@
   }
   function people(G, S) {
     if (!S) return; const h = S.has; D.ready.people(c, S); S.crew.forEach((o) => { if (o.stage !== 'in') dressed(c, o, o.dressed >= 1 ? 3 : o.dressed > 0.7 ? 2 : o.dressed > 0.3 ? 1 : 0, o.moving, A.hatOf(o.c.job)); });
-    if (S.state === 'walk') { const p = S.me, w = S.mine, go = p.v > 0.4 || !!w && w.run; p.reach = w ? w.reach : lerp(p.reach || 0, S.hold > 0 ? 1 : 0, 0.18); const k = h.helmet ? 3 : h.coat ? 2 : h.pants ? 1 : 0; mine(p); rim(p, (g, o) => dressed(g, o, k, go, 'driver'), '#ffd98a', 0.95, 0.035); dressed(c, p, k, go, 'driver'); }
+    if (S.state === 'walk') { const p = S.me, w = S.mine, go = p.v > 0.4 || !!w && w.run; p.reach = w ? w.reach : lerp(p.reach || 0, S.hold > 0 || S.shoe > 0 ? 1 : 0, 0.18); const k = h.helmet ? 3 : h.coat ? 2 : h.pants ? 1 : 0; mine(p); if (D.ready.hidden(S)) { D.ready.steam(c, S); A.bareHead(c, p); } else { rim(p, (g, o) => dressed(g, o, k, go, 'driver'), '#ffd98a', 0.95, 0.035); dressed(c, p, k, go, 'driver'); } D.ready.over(c, S); }
   }
   // 손댈 수 있는 곳: 모서리 표시
   function corners(x, y, w, q, on) { const k = on ? 1 : 1.12 + Math.sin(V.t * 5) * 0.1; c.strokeStyle = on ? '#ffd63c' : 'rgba(255,255,255,.8)'; c.lineWidth = on ? 0.06 : 0.04; for (const i of [-1, 1]) for (const j of [-1, 1]) { const X0 = x + i * w * k, Y0 = y + j * q * k; c.beginPath(); c.moveTo(X0 - i * 0.16, Y0); c.lineTo(X0, Y0); c.lineTo(X0, Y0 - j * 0.16); c.stroke(); } }

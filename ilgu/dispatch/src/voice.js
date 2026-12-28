@@ -7,6 +7,8 @@
   // 한 사람이 읽은 목소리: 화면에 뜨는 이름 → voice/ 안의 묶음. 여기 없는 이름은 다른 팀이다
   const CAST = D.CAST = { 팀장: 'chief', 조수석: 'chief', '진압 2': 'mate', '진압 3': 'mate2', '진압 4': 'mate2', 기관원: 'pump', 구급대: 'medic', 나: 'me' }, OWN = ['상황실', '내비', '신고자', '안에 있는 사람'];
   D.clipOf = (who, text, kind, man) => { const C = D.CLIP || {}, k = who === '안에 있는 사람' ? (man ? 'man' : 'woman') : OWN.includes(who) ? who : CAST[who] || 'crew', t = D.spoken(text); return (kind === 'radio' && C[k + ' 무전|' + t]) || C[k + '|' + t] || C[k + ' 무전|' + t]; };
+  // 눈앞에 없는 사람의 말에 '무전'이라고 적을지. 처음부터 무전으로 하는 말은 늘 적고, 곁에서 하려던 말은 무전판 녹음이 있을 때만 적는다. 무전판이 없으면 맨목소리로 나온다 (2026-12-28, 사용자가 정함)
+  D.onAir = (who, text, kind) => kind !== 'mate' || (!D.clipOf(who, text, 'mate') || !!(D.CLIP || {})[(OWN.includes(who) ? who : CAST[who] || 'crew') + ' 무전|' + D.spoken(text)]);
   const S = D.sound; if (!S || typeof Audio === 'undefined') return;
   const hush = S.hushVoice, talking = () => !!(window.speechSynthesis && speechSynthesis.speaking); let au = null, next = null, wait = 0, waiting = false;
   // 말이 겹치지 않게 한다: 녹음이 나오는 동안 들어온 말은 마지막 것 하나만 이어서 한다
