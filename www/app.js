@@ -46,17 +46,16 @@ function trackMenuClick(menuName) {
 // ── 패치노트 설정 (여기만 수정하면 됩니다) ──────────────────────────────
 const PATCH_NOTES = {
   version: "v1.1.3",
-  date: "2026-12-26",
+  date: "2026-12-30",
   // type: notice(맨 위 문장) / event(감사 이벤트 카드, 마감 후 자동으로 빠짐) / new(아이콘 카드) / improve(바뀐 점) / fix(고친 점)
   // new 항목은 desc(한 줄 설명), icon(index.html의 <symbol> id) 또는 img(그림 파일), accent(red/green/blue/amber),
-  // open(누르면 실행할 메인 메뉴 버튼 id), label("새 기능" 대신 쓸 말),
-  // snowOnly(눈 놀이가 나오는 12~2월 PC에서만 보이는 카드)를 선택으로 적는다.
+  // open(누르면 실행할 메인 메뉴 버튼 id), label("새 기능" 대신 쓸 말)을 선택으로 적는다.
   // 없는 type은 자동으로 빠진다.
   items: [
     { type: "event",   title: "12월 30일까지 연장합니다", text: "써주시는 분들에 비해 신청이 적어 기간을 늘렸습니다. <strong>오래 쓰신 분도, 오늘 처음 쓰신 분도 누구나 신청하실 수 있습니다.</strong> 여러분 덕분에 소방청 하반기 특별성과에 선정되어, 감사한 마음을 새해 선물로 돌려드리고 싶습니다. 추첨을 통해 12월 31일~1월 1일에 커피 기프티콘을 보내드립니다. 이름, 전화번호, 한 줄 소감만 적으시면 됩니다." },
-    { type: "new",     text: "가만히 두면 눈이 어디까지 쌓일까요?", desc: "겨울 동안 PC 홈 화면에는 일구와 눈밭 중 하나가 무작위로 나와요. 눈이 보이면 마우스로 슬쩍 밀어 보세요", icon: "i-snowman", accent: "red", label: "겨울 이벤트", snowOnly: true },
     { type: "new",     text: "일구가 홈 화면에 놀러 왔어요", desc: "검색창 위 일구를 누르면 다른 모습을 보여줘요", img: "./assets/pets/mailpup/summon-face.png" },
     { type: "new",     text: "건축물대장 조회", desc: "메인화면 7번째 메뉴", icon: "i-plan", accent: "blue", open: "open-building-register" },
+    { type: "improve", text: "건축물대장 조회: 아파트 등 공동주택은 동별로 내용을 볼 수 있게 수정" },
     { type: "improve", text: "의견보내기 기능 개선" },
     { type: "improve", text: "메인 아이콘 외관 변경" },
     { type: "improve", text: "소방시설 도감 수록 내용 등 리뉴얼 중" },
@@ -5376,9 +5375,9 @@ document.getElementById("back-from-occupancy").addEventListener("click", () => s
 
 // ── 건축물대장 조회 ──────────────────────────────────────────
 // API 키는 Cloudflare Worker(worker/)에만 있다. 여기선 Worker만 부른다.
-// 여러 동·집합건물·부속지번 예외는 처리하지 않고 첫 동만 보여준다.
+// 한 지번에 동이 여러 개면 동 버튼을 보여주고, 가장 높은 주거동을 먼저 고른다. 부속지번은 처리하지 않는다.
 const BUILDING_API = "https://fire-building.fire-assistant.workers.dev";
-const buildingState = { query: "", items: null, loading: false, error: "", picked: null, result: null, showFloors: false, showMore: false };
+const buildingState = { query: "", items: null, loading: false, error: "", picked: null, result: null, showFloors: false, showMore: false, dongPk: "", showAnnex: false, floors: null, floorsError: "" };
 
 function bldText(v) {
   const s = String(v ?? "").trim();
@@ -5460,6 +5459,10 @@ async function buildingPick(item) {
   buildingState.result = null;
   buildingState.showFloors = false;
   buildingState.showMore = false;
+  buildingState.dongPk = "";
+  buildingState.showAnnex = false;
+  buildingState.floors = null;
+  buildingState.floorsError = "";
   buildingState.loading = true;
   buildingState.error = "";
   renderBuilding();
@@ -5483,7 +5486,15 @@ async function buildingPick(item) {
   try {
     buildingState.result = await req;
     const t = buildingState.result.title;
-    if (t) saveBuildingRecent(item, [String(t.bldNm || "").trim(), String(t.dongNm || "").trim()].filter(Boolean).join(" "));
+    const titles = buildingState.result.titles || [];
+    if (titles.length > 1) {
+      const first = pickBuildingDong(splitBuildingDongs(titles).main);
+      buildingState.dongPk = String(first.mgmBldrgstPk);
+      // 동이 여러 개면 최근 조회에는 단지(건물) 이름만 남긴다
+      saveBuildingRecent(item, String(buildingState.result.recap?.bldNm || first.bldNm || "").trim());
+    } else if (t) {
+      saveBuildingRecent(item, [String(t.bldNm || "").trim(), String(t.dongNm || "").trim()].filter(Boolean).join(" "));
+    }
   } catch (e) {
     buildingState.error = "건축물대장 조회에 실패했습니다. " + e.message;
   }
@@ -5492,6 +5503,88 @@ async function buildingPick(item) {
   buildingState.loading = false;
   renderBuilding();
   document.getElementById("building-content").scrollTop = 0;
+}
+
+// 동 목록을 주 건물(주거동)과 접어 둘 상가·부속건물로 나눈다.
+// 세대가 있는 동이 섞인 단지면 주거동만 주 건물로, 아니면 부속건축물만 뺀다.
+function splitBuildingDongs(titles) {
+  const isHome = (t) => Number(t.hhldCnt) > 0 || /아파트|오피스텔/.test(String(t.etcPurps || ""));
+  const notAnnex = titles.filter((t) => String(t.mainAtchGbCd) !== "1");
+  const homes = notAnnex.filter(isHome);
+  const main = homes.length ? homes : notAnnex.length ? notAnnex : titles;
+  const byName = (a, b) => ["bldNm", "dongNm"].reduce((r, k) => r || String(a[k] || "").localeCompare(String(b[k] || ""), "ko", { numeric: true }), 0);
+  return { main: [...main].sort(byName), annex: titles.filter((t) => !main.includes(t)).sort(byName), residential: homes.length > 0 };
+}
+
+// 층수가 가장 높은 동, 같으면 연면적이 큰 동 (연면적부터 보면 지하주차장을 품은 동이 뽑힐 수 있음)
+function pickBuildingDong(list) {
+  const n = (v) => Number(v) || 0;
+  return list.reduce((best, t) => (n(t.grndFlrCnt) - n(best.grndFlrCnt) || n(t.totArea) - n(best.totArea)) > 0 ? t : best);
+}
+
+function renderBuildingDongs(titles, recap) {
+  const s = buildingState;
+  const { main, annex, residential } = splitBuildingDongs(titles);
+  const manyNames = new Set(titles.map((t) => String(t.bldNm || "").trim()).filter(Boolean)).size > 1;
+  const chip = (t) => {
+    const label = String(t.dongNm || "").trim() || String(t.etcPurps || t.mainPurpsCdNm || t.bldNm || "이름 없음").split(",")[0].trim();
+    const on = String(t.mgmBldrgstPk) === s.dongPk;
+    return `<button class="br-dong${on ? " is-on" : ""}" type="button" data-no-history data-bld-dong="${escapeHtml(String(t.mgmBldrgstPk))}" aria-pressed="${on}">
+      <b>${escapeHtml(label)}</b><small>${bldNum(t.grndFlrCnt)}층</small></button>`;
+  };
+  // 한 지번에 단지가 둘 이상이면(1단지·2단지) 건물명별로 묶어 동 번호가 섞이지 않게
+  const chips = (list) => {
+    if (!manyNames) return `<div class="br-dong-list">${list.map(chip).join("")}</div>`;
+    const groups = new Map();
+    list.forEach((t) => {
+      const k = String(t.bldNm || "").trim() || "건물명 없음";
+      groups.set(k, [...(groups.get(k) || []), t]);
+    });
+    return [...groups].map(([k, v]) => `<div class="br-dong-group">${escapeHtml(k)}</div><div class="br-dong-list">${v.map(chip).join("")}</div>`).join("");
+  };
+  const sum = recap ? [
+    Number(recap.totArea) > 0 ? `연면적 ${bldArea(recap.totArea)}㎡` : "",
+    Number(recap.hhldCnt) > 0 ? `${bldNum(recap.hhldCnt)}세대` : "",
+  ].filter(Boolean).join(" · ") : "";
+  // 고른 동이 접힌 쪽에 있으면 펼쳐 둔다
+  const open = s.showAnnex || annex.some((t) => String(t.mgmBldrgstPk) === s.dongPk);
+  const annexLabel = `${residential ? "상가·부속건물" : "부속건물"} ${annex.length}개`;
+  return `<div class="br-dongs">
+    ${sum ? `<div class="br-recap"><span>${residential ? "단지 전체" : "전체"}</span><b>${sum}</b></div>` : ""}
+    <p class="br-list-label">동 선택 (처음에는 가장 높은 동)</p>
+    ${chips(main)}
+    ${annex.length ? `<button class="br-clear br-annex" type="button" data-no-history data-bld-annex aria-expanded="${open}">${annexLabel} ${open ? "접기" : "보기"}</button>${open ? chips(annex) : ""}` : ""}
+  </div>`;
+}
+
+// 동이 여러 개일 때의 층별개요는 처음 열 때 한 번만 전체를 받아 둔다
+async function loadBuildingFloors() {
+  const item = buildingState.picked;
+  const result = buildingState.result;
+  buildingState.floorsError = "";
+  buildingState.floors = "loading";
+  renderBuilding();
+  let floors = null;
+  let error = "";
+  try {
+    const params = new URLSearchParams({ admCd: item.admCd, bun: item.bun, ji: item.ji, mtYn: item.mtYn });
+    floors = (await buildingFetch("/floors?" + params)).floors || [];
+  } catch (e) {
+    error = "층별 개요를 불러오지 못했습니다. " + e.message;
+  }
+  // 그 사이에 다른 건물을 골랐으면 버린다
+  if (buildingState.result !== result) return;
+  buildingState.floors = floors;
+  buildingState.floorsError = error;
+  renderBuilding();
+}
+
+function renderBuildingFloorsBox(t) {
+  const s = buildingState;
+  if ((s.result.titles || []).length <= 1) return renderBuildingFloors(s.result.floors || []);
+  if (s.floorsError) return `<p class="br-empty">${escapeHtml(s.floorsError)}</p><button class="br-btn br-retry" type="button" data-no-history data-bld-floors-retry>다시 시도</button>`;
+  if (!Array.isArray(s.floors)) return `<p class="br-empty">불러오는 중… 동이 많으면 조금 걸립니다.</p>`;
+  return renderBuildingFloors(s.floors.filter((f) => String(f.mgmBldrgstPk) === String(t.mgmBldrgstPk)));
 }
 
 // 최근 조회: 대장이 조회된 건물만, 이 기기에만, 최대 10개
@@ -5581,7 +5674,11 @@ function renderBuildingFloors(floors) {
 }
 
 // 요약 카드에 없는 표제부 나머지 항목 (값이 비면 "-")
-function renderBuildingMore(t) {
+function renderBuildingMore(t, recap) {
+  // 단지는 대지면적·건폐율·용적률이 동 대장엔 0이고 총괄표제부에만 있다
+  const site = (k) => Number(t[k]) > 0 || !(Number(recap?.[k]) > 0)
+    ? { v: t[k], note: "" }
+    : { v: recap[k], note: ` (${buildingRecapLabel(recap)})` };
   const unit = (v, u, fmt = bldNum) => {
     const s = bldMeasure(v, fmt);
     return s === "-" ? s : `${s} ${u}`;
@@ -5591,10 +5688,10 @@ function renderBuildingMore(t) {
   const regstr = [t.regstrGbCdNm, t.regstrKindCdNm].map((v) => String(v || "").trim()).filter(Boolean).join(" · ");
   const groups = [
     ["대지 · 면적", [
-      ["대지면적", unit(t.platArea, "㎡", bldArea), true],
-      ["건폐율", unit(t.bcRat, "%"), true],
-      ["용적률", unit(t.vlRat, "%"), true],
-      ["용적률 산정용 연면적", unit(t.vlRatEstmTotArea, "㎡", bldArea), true],
+      [`대지면적${site("platArea").note}`, unit(site("platArea").v, "㎡", bldArea), true],
+      [`건폐율${site("bcRat").note}`, unit(site("bcRat").v, "%"), true],
+      [`용적률${site("vlRat").note}`, unit(site("vlRat").v, "%"), true],
+      [`용적률 산정용 연면적${site("vlRatEstmTotArea").note}`, unit(site("vlRatEstmTotArea").v, "㎡", bldArea), true],
     ]],
     ["허가", [
       ["허가 연도", bldText(t.pmsnoYear), true],
@@ -5624,13 +5721,20 @@ function renderBuildingMore(t) {
   </div>`;
 }
 
-function renderBuildingCard(t) {
-  const parking = [
-    ["옥내 자주식", t.indrAutoUtcnt], ["옥내 기계식", t.indrMechUtcnt],
-    ["옥외 자주식", t.oudrAutoUtcnt], ["옥외 기계식", t.oudrMechUtcnt],
+const buildingRecapLabel = (recap) => Number(recap.hhldCnt) > 0 ? "단지 전체" : "전체";
+
+function renderBuildingCard(t, recap) {
+  const parkingOf = (src) => [
+    ["옥내 자주식", src.indrAutoUtcnt], ["옥내 기계식", src.indrMechUtcnt],
+    ["옥외 자주식", src.oudrAutoUtcnt], ["옥외 기계식", src.oudrMechUtcnt],
   ];
-  const parkingTotal = parking.reduce((s, [, n]) => s + (Number(n) || 0), 0);
-  const parkingArea = [t.indrAutoArea, t.indrMechArea, t.oudrAutoArea, t.oudrMechArea].reduce((s, a) => s + (Number(a) || 0), 0);
+  const countOf = (src) => parkingOf(src).reduce((s, [, n]) => s + (Number(n) || 0), 0);
+  // 단지는 주차장이 동 대장엔 0이고 총괄표제부에만 있다 → 그때는 전체 값이라고 밝혀서 보여준다
+  const parkingFromRecap = !countOf(t) && !!recap && countOf(recap) > 0;
+  const p = parkingFromRecap ? recap : t;
+  const parking = parkingOf(p);
+  const parkingTotal = countOf(p);
+  const parkingArea = [p.indrAutoArea, p.indrMechArea, p.oudrAutoArea, p.oudrMechArea].reduce((s, a) => s + (Number(a) || 0), 0);
   // 반 칸에 들어가게 0대인 종류는 빼고, 면적은 다음 줄에
   const parkingKinds = parking.filter(([, n]) => (Number(n) || 0) > 0).map(([k, n]) => `${k} ${Number(n)}`).join(" · ");
   const parkingSub = (parkingKinds ? parkingKinds + "<br>" : "") + `면적 ${parkingTotal && !parkingArea ? "-" : `${bldArea(parkingArea)}㎡`}`;
@@ -5673,7 +5777,7 @@ function renderBuildingCard(t) {
       ${cell("높이", bldMeasure(t.heit), "m")}
       ${cell("세대수", bldNum(t.hhldCnt), "세대", `가구 ${bldNum(t.fmlyCnt)} · 호 ${bldNum(t.hoCnt)}`)}
       ${cell("승강기", bldNum(ride + emgen), "대", `승용 ${ride} · 비상용 ${emgen}`)}
-      ${cell("주차장", bldNum(parkingTotal), "대", parkingSub)}
+      ${cell(parkingFromRecap ? `주차장 (${buildingRecapLabel(recap)})` : "주차장", bldNum(parkingTotal), "대", parkingSub)}
     </div>
     <div class="br-dates">
       <div class="br-k">일자</div>
@@ -5804,7 +5908,8 @@ function renderBuilding() {
 
   // 결과 화면
   if (s.picked) {
-    const t = s.result && s.result.title;
+    const titles = (s.result && s.result.titles) || [];
+    const t = titles.find((x) => String(x.mgmBldrgstPk) === s.dongPk) || (s.result && s.result.title);
     let html = form + `<div class="br-gap"></div>` + notice;
     // 세움터엔 있는데 공개 API(건축HUB)에 안 올라온 대장이 있다 (예: 대구 동구 신천동 427-12)
     if (s.result && !t) html += `<div class="info-box amber">이 주소의 건축물대장 정보를 불러오지 못했습니다. 다음과 같은 경우 이렇게 나올 수 있습니다.<ul class="br-why"><li>최근에 새로 생긴 대장: 세움터에는 있어도 공개 데이터에는 늦게 올라옵니다.</li><li>건물을 짓는 중이거나 사용승인 전이라 아직 대장이 없는 경우</li></ul>세움터 바로가기로 원본을 확인해주세요.</div>
@@ -5819,21 +5924,39 @@ function renderBuilding() {
         const when = d.getTime() ? `${d.getMonth() + 1}월 ${d.getDate()}일` : "예전";
         html += `<div class="info-box blue">정부 서버가 응답하지 않아 ${when}에 저장해둔 내용을 보여드립니다. 그 뒤에 바뀐 내용은 반영되지 않았을 수 있습니다.</div>`;
       }
-      html += renderBuildingCard(t);
+      if (titles.length > 1) html += renderBuildingDongs(titles, s.result.recap);
+      html += renderBuildingCard(t, s.result.recap);
       html += `<div class="br-actions">
         <button class="br-btn${s.showFloors ? " is-on" : ""}" type="button" data-bld-floors>${s.showFloors ? "층별 개요 닫기" : "층별 개요 보기"}</button>
         <button class="br-btn${s.showMore ? " is-on" : ""}" type="button" data-bld-more>${s.showMore ? "추가 정보 닫기" : "추가 정보 보기"}</button>
         <button class="br-btn out wide" type="button" data-bld-eais>세움터 바로가기 <svg class="br-ext" aria-hidden="true"><use href="#i-link-sm"/></svg></button>
       </div>`;
-      if (s.showFloors) html += `<div class="br-floors">${renderBuildingFloors(s.result.floors || [])}</div>`;
-      if (s.showMore) html += renderBuildingMore(t);
+      if (s.showFloors) html += `<div class="br-floors">${renderBuildingFloorsBox(t)}</div>`;
+      if (s.showMore) html += renderBuildingMore(t, s.result.recap);
     }
     root.innerHTML = html;
     bindForm();
     root.querySelector("[data-bld-floors]")?.addEventListener("click", () => {
       buildingState.showFloors = !buildingState.showFloors;
+      const multi = (buildingState.result.titles || []).length > 1;
+      if (buildingState.showFloors && multi && !Array.isArray(buildingState.floors) && buildingState.floors !== "loading") loadBuildingFloors();
+      else renderBuilding();
+    });
+    root.querySelectorAll("[data-bld-dong]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        buildingState.dongPk = btn.dataset.bldDong;
+        renderBuilding();
+      });
+    });
+    root.querySelector("[data-bld-annex]")?.addEventListener("click", (e) => {
+      const open = e.currentTarget.getAttribute("aria-expanded") === "true";
+      const { main, annex } = splitBuildingDongs(titles);
+      // 접을 때 고른 동이 접히는 쪽이면 처음 고른 동으로 돌아간다
+      if (open && annex.some((x) => String(x.mgmBldrgstPk) === buildingState.dongPk)) buildingState.dongPk = String(pickBuildingDong(main).mgmBldrgstPk);
+      buildingState.showAnnex = !open;
       renderBuilding();
     });
+    root.querySelector("[data-bld-floors-retry]")?.addEventListener("click", loadBuildingFloors);
     root.querySelector("[data-bld-more]")?.addEventListener("click", () => {
       buildingState.showMore = !buildingState.showMore;
       renderBuilding();
@@ -5965,7 +6088,7 @@ const yearState = {
     yEraChoice: "after2004",
     yOccupancyType: "neighborhood",
     yAutoCalcAreas: "yes",
-    yPermitdate: "2026-12-26",
+    yPermitdate: "2026-12-30",
     yTotalArea: "1500",
     yAboveGroundFloors: "4",
     yBasementFloors: "0",
@@ -19983,11 +20106,7 @@ applyDevMode();
     });
   }
 
-  // 눈 놀이가 나올 수 있는 환경인지 (assets/pets/home-snow.js의 조건과 같게 유지할 것)
-  var snowPlayable = [11, 0, 1].includes(new Date().getMonth()) && matchMedia('(hover: hover) and (pointer: fine)').matches;
-
   ofType('new').forEach(function (item) {
-    if (item.snowOnly && !snowPlayable) return;
     var icon = item.img
       ? '<div class="pn-feature-icon"><img class="ic" src="' + item.img + '" alt=""></div>'
       : item.icon

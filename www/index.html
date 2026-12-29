@@ -342,16 +342,6 @@
         <circle fill="var(--surface)" cx="24" cy="24" r="11"/>
         <path d="M24 13a11 11 0 0 1 0 22z" fill="var(--acc)"/>
       </symbol>
-      <!-- 업데이트 소식의 눈 놀이 카드 (눈사람) -->
-      <symbol id="i-snowman" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M14 27l-7-5M34 27l7-5"/>
-        <circle fill="var(--surface)" cx="24" cy="32" r="11"/>
-        <circle fill="var(--surface)" cx="24" cy="13.5" r="8.5"/>
-        <path d="M17.5 21c4 2.6 9 2.6 13 0M28 22.5l1.5 7" stroke="var(--acc)" stroke-width="4"/>
-        <path d="M21 11.5h.01M27 11.5h.01" stroke-width="2.8"/>
-        <path d="M24 15h5" stroke="var(--acc)" stroke-width="2.4"/>
-        <path d="M6 43h36"/>
-      </symbol>
       <!-- 결과 저장·D-day 알림 (알림 종) -->
       <symbol id="i-bell" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M24 5v3"/>
@@ -1007,7 +997,7 @@
               <div class="guide-step"><span class="gs-num">2</span><span>연면적·건축면적·층수·구조·높이·세대수·승강기·주차장과 <strong>허가·착공·사용승인일</strong> 확인</span></div>
               <div class="guide-step"><span class="gs-num">3</span><span><strong>층별 개요</strong>로 층마다 용도·면적을, <strong>추가 정보</strong>로 대지면적·건폐율·용적률·내진설계 등을 확인</span></div>
             </div>
-            <div class="guide-tip">국토교통부 공개 데이터를 불러오므로 참고용이며 법적 효력은 없습니다. 한 대지에 건물이 여러 동이면 첫 번째 동만 보여줍니다. 변동사항·소유자는 제공되지 않고, 최근에 새로 생기거나 바뀐 대장은 공개 데이터에 늦게 반영되어 조회되지 않거나 예전 내용으로 나올 수 있으니 <span class="tip-btn">세움터 바로가기</span>로 원본을 확인하세요.</div>
+            <div class="guide-tip">국토교통부 공개 데이터를 불러오므로 참고용이며 법적 효력은 없습니다. 한 대지에 건물이 여러 동이면 동을 골라 볼 수 있고, 처음에는 가장 높은 동이 선택됩니다. 상가·관리동 같은 부속건물은 접혀 있습니다. 변동사항·소유자는 제공되지 않고, 최근에 새로 생기거나 바뀐 대장은 공개 데이터에 늦게 반영되어 조회되지 않거나 예전 내용으로 나올 수 있으니 <span class="tip-btn">세움터 바로가기</span>로 원본을 확인하세요.</div>
           </div>
         </details>
 
@@ -1581,7 +1571,6 @@
   <script src="./facilities-data-v2.js?v=305"></script>
   <script src="./facilities.js?v=301"></script>
   <script src="./assets/pets/home-ilgu.js?v=14"></script>
-  <script src="./assets/pets/home-snow.js?v=3"></script>
   <script>
   (() => {
     const canvas = document.getElementById('sakuraCanvas');

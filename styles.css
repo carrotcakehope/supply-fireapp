@@ -5991,6 +5991,17 @@ html:has(.reminder-modal-overlay:not(.hidden), .pn-overlay:not(.hidden), .fac-mo
 .br-tl b { display: block; font-size: 11px; color: var(--text-muted); font-weight: 400; }
 .br-tl span { display: block; font-family: var(--mono); font-size: 13px; font-weight: 700; margin-top: 2px; }
 .br-tl .empty span { color: var(--text-dim); font-weight: 400; }
+.br-dongs { margin-bottom: 12px; }
+.br-recap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 11px 14px; margin-bottom: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface2); font-size: 13px; }
+.br-recap span { color: var(--text-muted); }
+.br-dong-group { font-size: 12px; font-weight: 700; color: var(--text-muted); margin: 8px 2px 6px; }
+.br-dong-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; }
+.br-dong { min-width: 0; padding: 8px 4px; border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--surface); color: var(--text); cursor: pointer; }
+.br-dong b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.br-dong small { display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.br-dong.is-on { border-color: var(--red); background: var(--red-dim); }
+.br-annex { margin: 6px 0; padding: 6px 2px; }
+.br-retry { display: block; margin: 0 auto 12px; }
 .br-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .br-btn { padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--surface2); color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer; }
 .br-btn.out .br-ext { width: 10px; height: 10px; margin-left: 4px; color: var(--text-muted); vertical-align: 0; }

@@ -1,7 +1,8 @@
 // 건축물대장 조회 중계 Worker
 // - API 키(BLD_KEY: 공공데이터포털 Decoding 키, JUSO_KEY: 도로명주소 검색 API 승인키)는 secret으로만 보관
 // - GET /search?q=주소        → 도로명주소 검색 결과(후보 목록)
-// - GET /building?admCd=&bun=&ji=&mtYn=  → 표제부 첫 동 + 층별개요 (KV에 하루 저장)
+// - GET /building?admCd=&bun=&ji=&mtYn=  → 표제부 전체(동 목록) + 총괄표제부 (동이 하나면 층별개요도, KV에 하루 저장)
+// - GET /floors?admCd=&bun=&ji=&mtYn=    → 층별개요 전체 (동이 여러 개일 때 따로 부름, KV에 하루 저장)
 // - GET /weather    → 홈 화면 달서구 현재 날씨 (weather.js, KMA_KEY)
 // - GET /ga-users   → 개발자 모드용 어제 활성 사용자 수 (ga.js, GA_SA_KEY)
 // - POST /feedback  → 의견 보내기를 텔레그램으로 전달 (feedback.js)
@@ -58,6 +59,7 @@ export default {
       if (url.pathname === "/ga-users") return json(await handleGaUsers(env, ctx), cors);
       if (url.pathname === "/search") return json(await searchAddress(url.searchParams.get("q"), env), cors);
       if (url.pathname === "/building") return json(await getBuilding(url.searchParams, env, ctx), cors);
+      if (url.pathname === "/floors") return json(await getFloors(url.searchParams, env, ctx), cors);
       // 원인 확인용: 허용된 대장 조회를 그대로 돌려준다 (ji 생략은 noJi=1)
       if (url.pathname === "/raw") {
         const op = url.searchParams.get("op");
@@ -143,6 +145,23 @@ async function searchAddress(q, env) {
 }
 
 async function callBld(op, sp, env, rows) {
+  return (await callBldPage(op, sp, env, rows, 1)).items;
+}
+
+// 한 번에 100건까지만 주므로 끝까지 넘겨 받는다.
+// 두 번째 쪽부터도 차례로 묻는다 (동시에 보내면 data.go.kr이 느려짐). Worker의 외부 요청 한도 때문에 20쪽(2000건)에서 멈춘다.
+const BLD_MAX_PAGES = 20;
+async function callBldAll(op, sp, env) {
+  const all = [];
+  for (let page = 1; page <= BLD_MAX_PAGES; page++) {
+    const { items, total } = await callBldPage(op, sp, env, 100, page);
+    all.push(...items);
+    if (!items.length || all.length >= total) break;
+  }
+  return all;
+}
+
+async function callBldPage(op, sp, env, rows, page) {
   const admCd = sp.get("admCd") || "";
   if (!/^\d{10}$/.test(admCd)) throw new Error("admCd가 올바르지 않음");
   const params = new URLSearchParams({
@@ -153,7 +172,7 @@ async function callBld(op, sp, env, rows) {
     bun: String(sp.get("bun") || "0").padStart(4, "0"),
     ji: String(sp.get("ji") || "0").padStart(4, "0"),
     numOfRows: String(rows),
-    pageNo: "1",
+    pageNo: String(page),
     _type: "json",
   });
   if (sp.get("noJi") === "1") params.delete("ji");
@@ -167,8 +186,10 @@ async function callBld(op, sp, env, rows) {
   }
   const header = data?.response?.header || {};
   if (header.resultCode && header.resultCode !== "00") throw new Error(`대장 API 오류 ${header.resultCode}: ${header.resultMsg}`);
-  const item = data?.response?.body?.items?.item;
-  return Array.isArray(item) ? item : item ? [item] : [];
+  const body = data?.response?.body;
+  const item = body?.items?.item;
+  const items = Array.isArray(item) ? item : item ? [item] : [];
+  return { items, total: Number(body?.totalCount) || items.length };
 }
 
 // 한 번 조회한 대장은 KV(FEEDBACK_KV를 "bld:" 접두어로 같이 씀)에 { result, savedAt }로 저장한다.
@@ -180,34 +201,41 @@ const BLD_FRESH_MS_EMPTY = 3600 * 1000;
 const BLD_KEEP_TTL = 86400 * 30;
 const BLD_KEEP_TTL_EMPTY = 3600;
 
-async function getBuilding(sp, env, ctx) {
+// 저장 키의 v2: 동 전체(titles)를 담기 시작한 형식. 첫 동만 담은 옛 저장본은 쓰지 않는다.
+function getBuilding(sp, env, ctx) {
+  return cachedBld("bld2:", sp, env, ctx, fetchBuilding, (r) => !!r.title);
+}
+
+function getFloors(sp, env, ctx) {
+  return cachedBld("bldf:", sp, env, ctx, fetchFloors, (r) => r.floors.length > 0);
+}
+
+async function cachedBld(prefix, sp, env, ctx, load, found) {
   const kv = env.FEEDBACK_KV;
-  const key = "bld:" + ["admCd", "bun", "ji", "mtYn"].map((k) => String(sp.get(k) || "").trim()).join(":");
+  const key = prefix + ["admCd", "bun", "ji", "mtYn"].map((k) => String(sp.get(k) || "").trim()).join(":");
   let saved = null;
   if (kv) {
     try {
-      const hit = await kv.get(key, "json");
-      // 예전 형식(결과만 저장)은 아직 신선한 것으로 본다 (하루 안에 저절로 사라짐)
-      if (hit) saved = hit.savedAt ? hit : { result: hit, savedAt: Date.now() };
+      saved = await kv.get(key, "json");
     } catch {}
   }
   if (saved) {
-    const fresh = saved.result.title ? BLD_FRESH_MS : BLD_FRESH_MS_EMPTY;
+    const fresh = found(saved.result) ? BLD_FRESH_MS : BLD_FRESH_MS_EMPTY;
     if (Date.now() - saved.savedAt < fresh) return { ...saved.result, cached: true };
   }
   const t0 = Date.now();
   let result;
   try {
-    result = await fetchBuilding(sp, env);
+    result = await load(sp, env);
   } catch (e) {
-    if (saved && saved.result.title) return { ...saved.result, cached: true, stale: true, savedAt: saved.savedAt };
+    if (saved && found(saved.result)) return { ...saved.result, cached: true, stale: true, savedAt: saved.savedAt };
     throw e;
   }
   // 저장은 응답을 먼저 보낸 뒤 뒤에서 (저장이 느려도 사용자는 안 기다리게)
   // 있던 대장이 갑자기 "없음"으로 오면 일시적 오류일 수 있어 30일 저장본은 덮어쓰지 않는다
-  if (kv && (result.title || !(saved && saved.result.title))) {
+  if (kv && (found(result) || !(saved && found(saved.result)))) {
     const entry = JSON.stringify({ result, savedAt: Date.now() });
-    const save = kv.put(key, entry, { expirationTtl: result.title ? BLD_KEEP_TTL : BLD_KEEP_TTL_EMPTY }).catch(() => {});
+    const save = kv.put(key, entry, { expirationTtl: found(result) ? BLD_KEEP_TTL : BLD_KEEP_TTL_EMPTY }).catch(() => {});
     if (ctx && ctx.waitUntil) ctx.waitUntil(save);
   }
   return { ...result, ms: Date.now() - t0 };
@@ -216,11 +244,20 @@ async function getBuilding(sp, env, ctx) {
 // 두 요청을 동시에 보내면 data.go.kr이 한쪽을 수 초씩 붙잡는 일이 잦다(단독 요청은 0.1~0.6초인데 동시엔 5~15초).
 // 그래서 표제부 → 층별개요를 차례로 묻고, 대장이 없으면 층별개요는 묻지 않는다.
 async function fetchBuilding(sp, env) {
-  const titles = await callBld("getBrTitleInfo", sp, env, 10);
-  // 여러 동이면 첫 동만 (예외 처리 안 하기로 함)
+  const titles = await callBldAll("getBrTitleInfo", sp, env);
   const title = titles[0] || null;
-  if (!title) return { title: null, floors: [], titleCount: 0 };
-  const floors = await callBld("getBrFlrOulnInfo", sp, env, 100);
+  if (!title) return { title: null, titles: [], recap: null, floors: [], titleCount: 0 };
+  // 동이 여러 개면 어느 동을 볼지는 앱이 고르고, 층별개요는 볼 때 /floors로 받는다.
+  // 총괄표제부(단지 전체 합계)는 없어도 동은 볼 수 있으므로 실패해도 넘어간다.
+  if (titles.length > 1) {
+    const recap = (await callBld("getBrRecapTitleInfo", sp, env, 10).catch(() => []))[0] || null;
+    return { title, titles, recap, floors: [], titleCount: titles.length };
+  }
+  const floors = await callBldAll("getBrFlrOulnInfo", sp, env);
   const flrs = floors.filter((f) => !f.dongNm || f.dongNm === title.dongNm);
-  return { title, floors: flrs, titleCount: titles.length };
+  return { title, titles, recap: null, floors: flrs, titleCount: 1 };
+}
+
+async function fetchFloors(sp, env) {
+  return { floors: await callBldAll("getBrFlrOulnInfo", sp, env) };
 }
