@@ -1,5 +1,6 @@
 // 숨은 키: M을 빠르게 세 번 누르면 지금 단계의 끝으로 넘어간다. 진행을 빨리 확인하려는 것이라 화면 어디에도 안내하지 않는다 (2026-12-27, 사용자가 정함)
 // N을 빠르게 세 번 누르면 어디서든 세 번째 출동을 깬 결과 화면이 나온다. 거기서 귀소하면 퇴근 장면이 이어진다 (2026-12-28, 사용자가 정함)
+// 불을 끄는 화면에서 B를 빠르게 세 번 누르면 어둠이 걷혀 지금 층이 다 보이고, 다시 세 번 누르면 꺼진다. 새로 시작하면 꺼진 채다 (2026-12-30, 사용자가 정함)
 // 소방서 → 모두 차에 탄 데까지, 운전 → 현장 도착, 건물 → 불 끄고 전원 구조한 결과까지. 시험은 tests/skip.js
 (function (D) {
   'use strict';
@@ -30,7 +31,7 @@
     if (Z && Z.state !== 'enter') { if (base) { base.textContent = '귀소하고 근무 마치기'; base.focus(); } return; } /* 귀소하기 화면에 이미 있으면 그대로 멈춘다. 더 눌러도 넘어가지 않는다 (2026-12-28, 사용자가 정함) */ if (!Z) { app.start({ place: app.next(), late: SPENT }); Z = app.get(); Z.t = 240; } app.pause = false; document.getElementById('screen').hidden = true; app.turns.clear(); K.site(Z);
   }
   app.key = function (code) {
-    if (code !== 'KeyM' && code !== 'KeyN') { n = 0; key(code); return; } const now = performance.now() / 1000; n = code === was && now - last < GAP ? n + 1 : 1; last = now; was = code; if (n < 3) { if (code === 'KeyN') key(code); /* N 한 번은 소리 켜고 끄기. 두 번이면 제자리라 세 번째는 넘기지 않는다 */ return; } n = 0; if (code === 'KeyN') { clear(); return; } if (!app.live() || app.pause) return;
+    if (code !== 'KeyM' && code !== 'KeyN' && code !== 'KeyB') { n = 0; key(code); return; } const now = performance.now() / 1000; n = code === was && now - last < GAP ? n + 1 : 1; last = now; was = code; if (n < 3) { if (code === 'KeyN') key(code); /* N 한 번은 소리 켜고 끄기. 두 번이면 제자리라 세 번째는 넘기지 않는다 */ return; } n = 0; if (code === 'KeyN') { clear(); return; } if (!app.live() || app.pause) return; if (code === 'KeyB') { if (app.get()) D.view.reveal = !D.view.reveal; return; }
     const G = R.G, Z = app.get(), hush = () => { app.turns.clear(); D.sound.hushVoice(); }; if (G) { if (G.state !== 'drive') return; hush(); if (G.S) K.station(G.S); else if (K.drive(G)) D.town.start(); } else if (Z) { hush(); K.site(Z); }
   };
 })(globalThis.D = globalThis.D || {});

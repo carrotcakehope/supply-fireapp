@@ -25,7 +25,7 @@
 
   // stop: 벨이 울린 뒤 손을 멈추는 때, put: 내려놓기 시작하는 때(지령 "화재출동, 화재출동"은 1.6~3.3초), wait: 발을 떼는 때
   const CREW = [
-    { job: '팀장', slot: 6.2, stop: -0.3, put: 2.4, wait: 3.5, v: 3.1, dress: 3.6, look: 4, at: [7.4, 43.85, -PI / 2], act: 'desk', path: [[5.3, 43.6], [1.95, 40.2], [1.9, 37.4], [8.7, 37.4], [8.75, 35.2], [6.4, 27.5]], out: [[5.4, 28.8], [2.1, 27.4], [1.95, 24.7]] },
+    { job: '팀장', slot: 6.2, stop: -0.3, put: 2.4, wait: 3.5, v: 3.1, dress: 3.6, look: 4, at: [7.4, 43.58, -PI / 2], act: 'desk', path: [[5.3, 43.6], [1.95, 40.2], [1.9, 37.4], [8.7, 37.4], [8.75, 35.2], [6.4, 27.5]], out: [[5.4, 28.8], [2.1, 27.4], [1.95, 24.7]] },
     { job: '진압 1', slot: 9.6, stop: 0.1, put: 2.6, wait: 3.9, v: 3.2, dress: 4.4, look: 9, at: [rollAt(0) + 0.58, HOSE.y, PI], act: 'hose', path: [[9.6, 27.5]], out: [[6, 30.9], [3.4, 30.9], [2.3, 29.4], [1.95, 26.4]] },
     { job: '진압 2', slot: 11.3, stop: 0.5, put: 1.9, wait: 4.1, v: 3.6, dress: 3.7, look: 15, at: [RUN[1], 44.3, PI / 2], act: 'run', path: [[RUN[1], 43.1], [-7.85, 39.7], [-7.8, 37.7], [8.6, 37.2], [8.9, 35.2], [11.2, 27.5]], out: [[6, 31.1], [3.2, 31.6], [1.6, 32.1], [-1.6, 32.1], [-2.1, 30.6], [-2.0, 26.6]] },
   ];
@@ -72,7 +72,7 @@
   // 물줄기 세기(0~1): 물 잠그는 중에 줄어서 다 잠그기 전에 멎는다
   const flowOf = D.flowOf = (w) => (!w || w.act !== 'shower' ? 0 : !w.quit ? 1 : w.at1 ? 0 : clamp(1 - w.in / (SLOW.shower.do[0][1] * 0.8), 0, 1));
   function idle(S, inp, dt) {
-    const w = S.mine, p = S.me; if (!w) return; const end = () => { S.mine = null; p.pose = null; p.wear = 0; }; if (S.state !== 'walk') return void end(); const L = SLOW[w.act], t = S.clk; p.wear = wearOf(w); if (w.act === 'step') { w.k = Math.min(1, w.k + dt / 0.35); p.x = lerp(w.from[0], w.at[0], w.k); p.y = lerp(w.from[1], w.at[1], w.k); p.vx = p.vy = p.v = 0; p.step += dt * 2; w.reach = 0; if (w.k >= 1) end(); return; } if (!L && (inp.go || inp.side || S.t >= BELL)) return void end();
+    const w = S.mine, p = S.me; if (!w) return; const end = () => { S.mine = null; p.pose = null; p.hands = null; p.wear = 0; }; if (S.state !== 'walk') return void end(); const L = SLOW[w.act], t = S.clk; p.wear = wearOf(w); if (w.act === 'step') { w.k = Math.min(1, w.k + dt / 0.35); p.x = lerp(w.from[0], w.at[0], w.k); p.y = lerp(w.from[1], w.at[1], w.k); p.vx = p.vy = p.v = 0; p.step += dt * 2; w.reach = 0; if (w.k >= 1) end(); return; } if (!L && (inp.go || inp.side || S.t >= BELL)) return void end();
     p.vx = p.vy = p.v = 0; if (w.k < 1) { w.k = Math.min(1, w.k + dt / 0.25); p.x = lerp(w.from[0], w.at[0], w.k); p.y = lerp(w.from[1], w.at[1], w.k); p.a = D.angle(w.from[2] + D.angle(w.at[2] - w.from[2]) * w.k); } else [p.x, p.y, p.a] = w.at; // 걸어와서 기구에 설 때는 잠깐 사이에 자리를 잡는다
     if (L) {
       if (w.act === 'toilet') p.pose = w.at1 ? null : 'sit'; w.reach = 0.35 + Math.sin(t * 1.3) * 0.06; if (S.t >= 1.8 && !w.sighed && !w.quit) { w.sighed = true; S.ev.push({ n: 'think', text: L.think }); }
@@ -80,17 +80,22 @@
       if (w.at1 < L.do.length) { if (w.in >= L.do[w.at1][1]) { w.at1++; w.in = 0; if (w.at1 < L.do.length) S.ev.push({ n: 'shoe' }); } if (w.at1 < L.do.length) return; if (!w.out) return void end(); w.from = w.at; w.at = [...w.out, 0]; w.k = 0; w.act = 'step'; }
       return;
     }
+    if (w.act === 'type' || w.act === 'write') { const q = DESK(w.act, t); p.pose = 'sit'; p.hands = q.hands.map((v) => v * w.k); w.reach = Math.min(1, q.hands[1]) * w.k; if (w.k >= 1) p.a = w.at[2] + q.turn; return; }
     w.run = w.act === 'run'; if (w.run) p.step += dt * 2.5; if (w.act === 'lift') w.lift = (0.5 - Math.cos(t * 2.2) * 0.5) * w.k; w.reach = w.run ? 0 : w.act === 'lift' ? 1 : 0.6 + Math.sin(t * 1.7) * 0.3;
   }
   // 체력단련실: 비어 있는 러닝머신이나 역기 앞에 서면 바로 운동한다. 움직이면 그만두고, 다시 서면 또 한다 (2026-12-28, 사용자가 정함)
-  const SPOTS = D.SPOTS = [...RUN.map((x) => ({ act: 'run', at: [x, 44.3, PI / 2], b: [x - 0.45, 43.5, x + 0.45, 45.3] })), { act: 'lift', at: AID[0].at, b: [-7.45, 41, -5.75, 42.7] }];
+  const SPOTS = D.SPOTS = [...RUN.map((x) => ({ act: 'run', at: [x, 44.3, PI / 2], b: [x - 0.45, 43.5, x + 0.45, 45.3] })), { act: 'lift', at: AID[0].at, b: [-7.45, 41, -5.75, 42.7] },
+    // 사무실: 의자에 가면 앉아서 일한다. 컴퓨터 앞이면 자판을 치고(type), 서류 앞이면 적는다(write) (2026-12-30, 사용자가 정함). 의자 자리는 depot.js의 그림과 같다
+    ...[[7.1, 0, 'type'], [8.9, 0, 'write'], [7.4, 1, 'write'], [9, 1, 'type'], [10.3, 1, 'write']].map(([x, low, act]) => ({ act, at: [x, low ? 43.56 : 41.14, low ? -PI / 2 : PI / 2], b: low ? [x - 0.5, 43.1, x + 0.5, 44.15] : [x - 0.5, 40.55, x + 0.5, 41.6] }))];
+  // 책상에서 두 손이 하는 일 [왼손, 오른손]과 고개가 도는 정도. 자판은 두 손이 번갈아, 적을 때는 오른손만 움직이고 가끔 멈춰 읽는다
+  const DESK = D.deskWork = (act, t) => { if (act === 'type') { const on = Math.sin(t * 0.7) > -0.75 ? 1 : 0; return { hands: [1.4 + Math.sin(t * 13) * 0.09 * on, 1.4 - Math.sin(t * 13 + 0.6) * 0.09 * on] /* 1이면 가슴 앞, 1.4면 책상 위 */, turn: Math.sin(t * 0.5) * 0.06 }; } const on = clamp(Math.sin(t * 0.8) * 4 + 2.2, 0, 1); return { hands: [1.3, 1.42 + (Math.sin(t * 9) * 0.07 + Math.sin(t * 1.6) * 0.07) * on], turn: Math.sin(t * 0.6) * 0.09 }; };
   function gym(S, inp, dt) { const p = S.me; if (S.mine || S.state !== 'walk' || S.t >= BELL - 0.3 || inp.go || inp.side) return; const q = SPOTS.find((o) => p.x > o.b[0] && p.x < o.b[2] && p.y > o.b[1] && p.y < o.b[3] && ![...S.crew, ...S.aid].some((m) => Math.hypot(m.x - o.at[0], m.y - o.at[1]) < 0.7)); if (q) S.mine = { act: q.act, at: q.at, k: 0, from: [p.x, p.y, p.a] }; }
 
   const new0 = D.newStation, step0 = D.stepStation, todo0 = D.stationTodo;
   D.newStation = function (seed, plan, start) {
     const S = new0(seed), P = cast(S.plan = plan || 0, start); S.t = BELL - 6.5 - D.rng(seed + 57)() * 2; /* 시작부터 첫 지령(1.6초)까지 9~11초. 전에는 14~17초라 너무 길었다(3분의 2로 줄임) */ S.clk = 0;
     S.crew = CREW.map((c) => Object.assign({}, c, P[c.job])).map((c) => ({ c: Object.assign({}, c, c.to ? { wait: Infinity } : {}), prop: c.prop, from: c.wait, v: c.v, /* 스위치를 누를 때까지는 station.js가 움직이지 않는다 */ x: c.at[0], y: c.at[1], a: c.at[2], i: 0, stage: 'run', step: 0, t: 0, dressed: 0, moving: false }));
-    S.aid = AID.map((c) => Object.assign({}, c, P[c.job])).map((c) => ({ c, prop: c.prop, from: c.wait, v: c.v, x: c.at[0], y: c.at[1], a: c.at[2], i: 0, stage: 'run', step: 0, hat: 0, moving: false })); if (![...S.crew, ...S.aid].some((m) => m.c.act === 'run')) S.belt = 0; [...S.crew, ...S.aid].forEach((m) => { if (m.c.act !== 'hose') work(S, m, 0); }); /* 첫 장면부터 하던 자리에 있다 */ if (STARTS[start || 0]) { S.mine = Object.assign({ k: 1 }, STARTS[start]); idle(S, {}, 0); } return S;
+    S.aid = AID.map((c) => Object.assign({}, c, P[c.job])).map((c) => ({ c, prop: c.prop, from: c.wait, v: c.v, x: c.at[0], y: c.at[1], a: c.at[2], i: 0, stage: 'run', step: 0, hat: 0, moving: false })); if (![...S.crew, ...S.aid].some((m) => m.c.act === 'run')) S.belt = 0; [...S.crew, ...S.aid].forEach((m) => { if (m.c.act !== 'hose') work(S, m, 0); }); /* 첫 장면부터 하던 자리에 있다 */ if (STARTS[start || 0]) { S.mine = Object.assign({ k: 1 }, STARTS[start]); idle(S, {}, 0); } else { gym(S, {}, 0); if (S.mine) { S.mine.k = 1; idle(S, {}, 0); } } /* 사무실에서는 의자에 앉아 일하던 모습으로 시작한다. 서 있다가 미끄러지듯 앉지 않게 (2026-12-30) */ return S;
   };
   D.resting = (S) => S.t < BELL; D.itemOf = (S) => (S.target ? M.items[S.target] : null);
   // 여러 번 하는 사람은 기다리지 않게 벨을 바로 울릴 수 있다
@@ -121,7 +126,7 @@
   const pace = (S, m) => { m.c.v = m.v * D.lerp(0.5, 1, clamp((S.t - m.from) / 1.6, 0, 1)); };
   const ease = (k) => { const q = clamp(k, 0, 1); return q * q * (3 - 2 * q); };
   // 발을 떼기 전: 하던 일 → 손을 멈추고 듣기 → 내려놓기
-  function before(S, m, dt) { if (S.t < m.c.stop) work(S, m, dt); else { if (!m.held) m.held = { x: m.x, y: m.y, a: m.a, reach: m.reach || 0, lift: m.lift || 0 }; settle(S, m, dt); } }
+  function before(S, m, dt) { if (S.t < m.c.stop) work(S, m, dt); else { if (!m.held) m.held = { x: m.x, y: m.y, a: m.a, reach: m.reach || 0, lift: m.lift || 0 }; if (m.hands) m.hands = m.pose = null; settle(S, m, dt); } }
   // hear: 고개를 들고 듣는 정도, k: 내려놓은 정도(0~1)
   function settle(S, m, dt) {
     const c = m.c, w = c.act, h = m.held, k = ease((S.t - c.put) / (m.from - 0.25 - c.put)), hear = ease((S.t - c.stop) / 0.5) * (1 - k), hand = Math.sin(k * PI); m.moving = false; const turn = (d) => { m.a = h.a + d * hear; };
@@ -144,7 +149,7 @@
       else if (w === 'mop') { const s = Math.sin(t * 0.4) * 0.8; m.prop = 'mop'; m.x = x + s; m.moving = Math.abs(Math.cos(t * 0.4)) > 0.3; m.step += dt * 0.7; m.a = a + Math.sin(t * 3) * 0.28; m.reach = 0.75 + Math.sin(t * 3) * 0.2; }
       else if (w === 'wash') { const s = Math.sin(t * 0.35) * 0.9; m.prop = 'sponge'; m.x = x; m.y = y + s; m.a = a + Math.sin(t * 5) * 0.16; m.reach = 0.85 + Math.sin(t * 5) * 0.15; m.moving = Math.abs(Math.cos(t * 0.35)) > 0.5; m.step += dt * 0.6; }
       else if (w === 'stretch') { m.a = a + Math.sin(t * 1.6) * 0.7; m.reach = 0.5 + 0.5 * Math.sin(t * 0.8); } }
-    { const w = m.c.act, t = S.clk; if (w === 'desk') m.reach = typing(t, m); else if (w === 'run') { S.belt = 1; m.moving = true; m.step += dt * 2.5; } else if (w === 'hose') { const k = S.hisRoll = roll(t); m.x = rollAt(k) + 0.58; m.reach = 0.85 + Math.sin(t * 7) * 0.15; } else if (w === 'lift') { m.reach = 1; m.lift = 0.5 - Math.cos(t * 2.2) * 0.5; } else if (w === 'press') { m.reach = 1; S.dip = Math.max(0, Math.sin(t * 11.5)); m.y = m.c.at[1] - S.dip * 0.07; /* 1분에 110번 */ } else if (w === 'bag') { m.reach = 0.9; m.x = m.c.at[0] + Math.max(0, Math.sin(t * 1.3)) * 0.04; } }
+    { const w = m.c.act, t = S.clk; if (w === 'desk') { m.reach = typing(t, m); const q = DESK(m.c.job === '팀장' ? 'write' : 'type', t + m.c.at[0]); m.pose = 'sit'; m.hands = q.hands; m.a = m.c.at[2] + q.turn; } else if (w === 'run') { S.belt = 1; m.moving = true; m.step += dt * 2.5; } else if (w === 'hose') { const k = S.hisRoll = roll(t); m.x = rollAt(k) + 0.58; m.reach = 0.85 + Math.sin(t * 7) * 0.15; } else if (w === 'lift') { m.reach = 1; m.lift = 0.5 - Math.cos(t * 2.2) * 0.5; } else if (w === 'press') { m.reach = 1; S.dip = Math.max(0, Math.sin(t * 11.5)); m.y = m.c.at[1] - S.dip * 0.07; /* 1분에 110번 */ } else if (w === 'bag') { m.reach = 0.9; m.x = m.c.at[0] + Math.max(0, Math.sin(t * 1.3)) * 0.04; } }
   }
   // 길을 따라 한 걸음. 다 왔으면 true. 내가 앞을 막으면 잠깐 기다린다
   function go(S, m, L, v, dt) {

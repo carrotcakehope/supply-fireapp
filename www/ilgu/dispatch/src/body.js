@@ -22,6 +22,14 @@
     if (B.hp <= 0) { B.dead = 0.001; G.ev.push({ n: 'say', who: '조수석', text: '차가 퍼졌다! 더는 못 가겠다!', voice: 'mate' }); }
     else if (B.hp < 35 && !B.told) { B.told = true; G.ev.push({ n: 'say', who: '조수석', text: '차가 많이 상했다. 더 부딪치면 퍼지겠어!', voice: 'mate' }); }
   };
+  // 퍼진 뒤의 흐름(초): 굴러가다 STOP에 서고, SHOW에 안내가 뜨고, END에 끝난다. 전에는 2.6초 만에 실패 창이 떠서 왜 끝났는지 알기 어려웠다 (2026-12-30, 사용자가 정함)
+  D.BROKE = { stop: 2.6, show: 1.8, end: 5.6 };
+  // 퍼지거나 실패로 끝난 뒤에는 차가 퍼졌다는 말만 한다. 길이 막혔으니 사이렌을 울리라는 말이 실패 창 위로 나왔다 (2026-12-30, 사용자가 찾음)
+  D.stillSay = (G, e) => (G.body && G.body.dead ? /차가 퍼졌다/.test(e.text) : G.state !== 'fail');
+  // 전조등이 꺼져 가는 정도(1~0). 불빛이 남아 있으면 앞에서 나는 연기가 빛처럼 보인다
+  D.lampLeft = (G) => { const d = G && G.body ? G.body.dead : 0; return !d ? 1 : D.clamp(1 - (d - 0.7) / 1.5, 0, 1) * (Math.sin(d * 33) > -0.5 ? 1 : 0.4); };
+  // 엔진이 꺼져 가는 정도(1~0). 털털거리다 멎는다
+  D.engineLeft = (G) => { const d = G && G.body ? G.body.dead : 0; return !d ? 1 : D.clamp(1 - (d - 0.5) / 2, 0, 1) * (Math.sin(d * 21) > -0.2 ? 1 : 0.25); };
   // 연기: 얼마 안 남으면 앞에서 새고, 퍼지면 뭉게뭉게 난다 (0~1)
   D.bodySmoke = (G) => { const B = G.body; return !B ? 0 : B.dead ? 1 : B.hp < 35 ? 0.25 + (35 - B.hp) / 35 * 0.4 : 0; };
   D.bodyWord = function (B) { let k = '', m = 2.99; for (const id in B.z) if (B.z[id] > m) { m = B.z[id]; k = id; } return k ? `${NAME[k]} ${WORD[D.bodyLevel(m)]}` : '멀쩡함'; };

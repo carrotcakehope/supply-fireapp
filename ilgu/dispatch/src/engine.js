@@ -64,7 +64,7 @@
     E.L.forEach((q, k) => { set(q.g.gain, k === i - 1 ? Math.cos(u * PI / 2) : k === i ? Math.sin(u * PI / 2) : 0, 0.05); set(q.s.playbackRate, D.clamp(rpm / q.r, 0.6, 1.6), 0.04); });
     // 엔진사이렌이나 사이렌이 울리면 차 소리는 뒤로 물러난다. 말이 나올 때도 그렇다
     const loud = D.clamp((t.spin || 0) * 1.6, 0, 1), back = (1 - 0.45 * loud) * (t.siren && !G.hush ? 0.85 : 1) * (hot ? 0.7 : 1), r = Math.min(1, sp / 17);
-    set(E.vol.gain, (crank > 0.05 ? 0.05 : 0.17 + 0.05 * r + B.load * 0.13) * back, 0.12); set(E.tone.frequency, 1300 + B.load * 1500, 0.12); set(E.cab.gain, -10 + B.load * 4, 0.15);
+    set(E.vol.gain, (crank > 0.05 ? 0.05 : 0.17 + 0.05 * r + B.load * 0.13) * back * (D.engineLeft ? D.engineLeft(G) : 1) /* 퍼지면 털털거리다 꺼진다 */, G.body && G.body.dead ? 0.03 : 0.12); set(E.tone.frequency, 1300 + B.load * 1500, 0.12); set(E.cab.gain, -10 + B.load * 4, 0.15);
     const f = 2100 + rpm * 1.9 * (0.4 + B.boost); set(E.tb.frequency, f, 0.15); set(E.tg.gain, 0.02 * B.boost * B.boost * back, 0.2);
     set(E.rg.gain, 0.24 * Math.pow(r, 1.2) * back, 0.2); set(E.rl.frequency, 130 + sp * 7, 0.2); set(E.mg.gain, 0.05 * Math.pow(r, 1.5) * back, 0.2);
     if (E.siren) set(E.siren.gain, t.siren && !G.hush ? (hot ? 0.06 : 0.13) : 0, 0.1);

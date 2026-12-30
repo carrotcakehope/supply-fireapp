@@ -21,7 +21,7 @@
 
   // 움직여서 다른 차와 닿거나 더 겹치게 되는지. 옆 차로에 등록된 차가 아니라 정말 그 자리에 있는 차를 본다
   const NEAR = 0.05, deepest = (F, c, p) => { const me = D.box(p.x, p.y, p.a, c.len / 2 + NEAR, c.len / 2 + NEAR, c.w / 2 + NEAR); let d = 0; for (const o of F.cars) { if (o === c || Math.abs(o.x - p.x) + Math.abs(o.y - p.y) > (o.len + c.len) / 2 + 4) continue; const q = D.overlap(me, D.carBox(o)); if (q && q.depth > d) d = q.depth; } return d; };
-  // 차를 옮긴다. 옆으로 가다 닿으면 옆으로는 그만 가고, 앞으로 가도 닿으면 그 자리에 선다. 소방차가 중앙선을 들락날락하며 엔진사이렌을 울리면 서로 엇갈려 비키다 겹치던 것을 막는다 (2026-12-28, 사용자가 찾음)
+  // 차를 옮긴다. 옆으로 가다 닿으면 옆으로는 그만 가고, 앞으로 가도 닿으면 그 자리에 선다. 소방차가 중앙선을 들락날락하며 모터사이렌을 울리면 서로 엇갈려 비키다 겹치던 것을 막는다 (2026-12-28, 사용자가 찾음)
   function move(F, c, was, lat0, ds) {
     const off0 = c.off, lean = c.lane.turn ? 0.9 : Math.abs(off0) > 1.3 || Math.abs(was) > 1.3 ? 0.4 : 0.17 /* 차로 안에서 비켜설 때는 10도까지만 튼다. 더 틀면 코가 중앙선을 넘어 맞은편 차 앞에 낀다 (2026-12-28, 사용자가 찾음) */, base = Math.max(2.5, c.v) * Math.max(1, c.len / 4.8) /* 긴 차는 덜 틀어진다. 많이 틀면 코가 반대 차로로 넘어가 걸린다 */, put = (d, off, lat) => { const p = c.lane.pose(c.s + d, off); p.a += D.clamp(Math.atan2(lat || 0, base), -lean, lean); return p; }, now = deepest(F, c, c) + 1e-4, tilt = Math.tan(D.clamp(D.angle(c.a - c.lane.pose(c.s, was).a), -0.9, 0.9)) * base; // tilt: 지금 몸이 틀어진 만큼
     // 차례로 해 본다: 하려던 대로, 옆으로는 안 가고 몸을 펴며 앞으로, 틀어진 그대로 앞으로, 제자리에서 몸 펴기. 다 닿으면 그대로 선다
@@ -38,7 +38,7 @@
     if (F.rudeOn === undefined) { const R = mine(F); F.rudeOn = R() < Q.odds; if (F.rudeOn && !F.cars.some((c) => c.lane.axis === 'cross' && !c.lane.turn && line(c) > 3 && line(c) < 45)) for (let i = 0, k = (R() * 4) | 0, id; i < 4; i++) if (id = ['S1', 'N2', 'S2', 'N1'][(k + i) % 4], car(F, G.city, id, lanes[id].stop - 40, 8)) break; }
     if (!F.rudeOn) { F.rude = 'no'; return; } 
     const nose = t.x + T.base + T.front;
-    for (const c of F.cars) { const d = line(c); if (c.lane.axis !== 'cross' || c.lane.turn || c.crash > 0 || d < 0.3 || d > 45 || F.cars.some((o) => o !== c && o.lane.axis === 'cross' && o.lane.id[0] === c.lane.id[0] && !!o.lane.inner === !!c.lane.inner && o.s > c.s && o.s < c.lane.stop + 45)) continue; /* ta: 소방차 코가 그 차로에 닿을 때까지, tc: 그 차가 소방차 앞을 꽁무니까지 다 지나갈 때까지(초) */ const ta = (c.x - c.w / 2 - nose) / Math.max(4, t.v), far = Math.abs(c.y - t.y) + c.len / 2 + T.width / 2 + 0.5, v0 = Math.min(c.v, Q.top), run = (Q.top * Q.top - v0 * v0) / 2 / Q.pull, tc = far < run ? (Math.sqrt(v0 * v0 + 2 * Q.pull * far) - v0) / Q.pull : (Q.top - v0) / Q.pull + (far - run) / Q.top; if (F.peds.some((p) => { const u = (c.x - p.x) * -p.g; return p.state === 'cross' && p.over === 'cross' && u > -1.8 && u < 6; })) continue; /* 그 차 앞을 건너는 사람이 있으면 안 나선다 */ if (ta < tc + Q.lead[0] || ta > tc + Q.lead[1]) continue;
+    for (const c of F.cars) { const d = line(c); if (c.lane.axis !== 'cross' || c.lane.turn || c.crash > 0 || d < 0.3 || d > 45 || F.cars.some((o) => o !== c && o.lane.axis === 'cross' && o.lane.id[0] === c.lane.id[0] && !!o.lane.inner === !!c.lane.inner && o.s > c.s && o.s < c.lane.stop + 45)) continue; /* ta: 소방차 코가 그 차로에 닿을 때까지, tc: 그 차가 소방차 앞을 꽁무니까지 다 지나갈 때까지(초) */ const ta = (c.x - c.w / 2 - nose) / Math.max(4, t.v), far = Math.abs(c.y - t.y) + c.len / 2 + T.width / 2 + 0.5, v0 = Math.min(c.v, Q.top), run = (Q.top * Q.top - v0 * v0) / 2 / Q.pull, tc = far < run ? (Math.sqrt(v0 * v0 + 2 * Q.pull * far) - v0) / Q.pull : (Q.top - v0) / Q.pull + (far - run) / Q.top; if (F.peds.some((p) => { const u = (c.x - p.x) * -p.g; return p.state === 'cross' && p.over === 'cross' && u > -1.8 && u < ((p.y - t.y) * (c.y - t.y) < 0 ? 13 : 6); })) continue; /* 그 차 앞을 건너는 사람이 있으면 안 나선다. 건너편 건널목은 닿을 때까지 더 걸리니 더 멀리서 오는 사람까지 본다. 안 그러면 소방차 앞에 서 버린다 (2026-12-30) */ if (ta < tc + Q.lead[0] || ta > tc + Q.lead[1]) continue;
       if (F.cars.some((o) => o.lane.axis === 'main' && !(o.crash > 0) && (o.box || o.v > 1 && (X - o.x) * Math.cos(o.a) > 0 && (X - o.x) * Math.cos(o.a) < 12 + o.v * (tc + 0.6)))) continue; // 큰길에서 사거리로 달려오는 다른 차가 있으면 못 나선다
       c.rude = true; F.rude = c; if (G.ev) G.ev.push({ n: 'honk' }, { n: 'say', who: '조수석', text: `${c.lane.id[0] === 'S' ? '왼쪽' : '오른쪽'} 차 안 멈춘다! 조심해!`, voice: 'mate', quiet: true, ok: () => c.s < c.lane.stop + 14 }); return; }
   }
@@ -50,6 +50,10 @@
     for (const [p, x, y, state, delay, step] of was) { if (state !== 'wait' && state !== 'cross') continue; const d = Math.hypot(x - tx, y - ty); if (d < HEED || d >= 65 || p.state !== state && p.state !== 'wait') continue; const left = D.walkLeft(F.clock, p.over); Object.assign(p, { x, y, state, delay, step, run: false, moving: false });
       if (state === 'wait') { if (left > 11 && (p.delay -= dt) <= 0) p.state = 'cross'; } else { const v = left < 3 ? 2.3 : p.v; p.x += Math.cos(p.a) * v * dt; p.y += Math.sin(p.a) * v * dt; p.step += v * dt; p.moving = true; p.run = v > 2; } }
   }
+
+  // 앞차와 두는 거리는 운전자마다 다르다. 모두 같은 거리를 지키면 차 한 대 들어갈 틈으로 줄지어 달려 어색하다 (2026-12-30, 사용자가 찾음)
+  // head: 앞차를 몇 초 뒤에서 따르는지, room: 섰을 때 앞차와의 틈(m). 바짝 붙는 차 셋에 하나, 보통, 멀찍이 떨어지는 차 넷에 하나. F.R을 더 뽑으면 나오는 차가 달라지니 따로 뽑는다: node tests/gaps.js
+  function temper(c) { const R = D.rng(((c.top * 1000) | 0) * 31 + c.id * 7919 + 5), u = R(); c.head = u < 0.33 ? R.range(0.45, 0.75) : u < 0.75 ? R.range(0.85, 1.5) : R.range(1.9, 2.9); c.room = R.range(1.4, 3.6); }
 
   D.stepTraffic = function (F, G, dt) {
     if (!G.place) { step0(F, G, dt); return; }
@@ -75,7 +79,7 @@
     let pace = 0;
     for (const c of F.cars) {
       if (c.crash > 0) { c.crash -= dt; c.v = 0; if (c.crash <= 0) { c.nudge = 3; c.yield = true; c.froze = 0; } continue; } // 받힌 차는 잠깐 섰다가 옆으로 빠진다
-      const L = c.lane, ca = Math.cos(c.a), sa = Math.sin(c.a), half = c.len / 2; let gap = 200, lead = 0, s0 = 2.1; const see = (g, v) => { if (g < gap) { gap = g; lead = v; } };
+      const L = c.lane, ca = Math.cos(c.a), sa = Math.sin(c.a), half = c.len / 2; if (c.head === undefined) temper(c); let gap = 200, lead = 0, s0 = c.rude ? 2.1 : c.room; const see = (g, v) => { if (g < gap) { gap = g; lead = v; } };
       for (const o of F.cars) {
         if (o === c) continue; const ex = o.x - c.x, ey = o.y - c.y; if (Math.abs(ex) + Math.abs(ey) > 55) continue; const dx = ex * ca + ey * sa; if (dx <= 0) continue; const dy = -ex * sa + ey * ca, k = Math.abs(Math.cos(o.a - c.a)), hl = (o.len * k + o.w * (1 - k)) / 2, hw = (o.w * k + o.len * (1 - k)) / 2;
         if (Math.abs(dy) < hw + c.w / 2 + (k < 0.985 ? 0.55 : 0.12) && !(dx - half - hl < -0.8 && Math.abs(dy) > hw + c.w / 2 - 0.05) /* 이미 옆에 나란한 차는 앞차가 아니다. 서로 앞차로 여기면 둘 다 못 간다. 닿는 것은 move가 막는다 */ && !(!c.oncoming && dx - half - hl < 1.5 && Math.abs(dy) > hw + c.w / 2 + 0.04) /* 코가 막 나란해진 옆 차도 앞차가 아니다. 이걸 앞차로 알고 초록불에 뚝 섰다 (2026-12-28, 사용자가 찾음) */) see(dx - half - hl, o.v * Math.cos(o.a - c.a));
@@ -107,12 +111,12 @@
         // 사거리까지는 앞차가 천천히 간다. 달리면 따라잡아 앞질러 가게 된다
         if (on && same > 0.4 && dx < 0 && L.id[0] === 'E' && toStop > 0) top = Math.min(top, c.slow);
         const side = on && same > 0.3 && Math.abs(dy) > 1.6 && Math.abs(dy) < 6; if (side && !c.yield && !inBox && L.axis === 'main') {
-          // 엔진사이렌을 들은 옆 차는 속도를 줄여 뒤로 빠진다
+          // 모터사이렌을 들은 옆 차는 속도를 줄여 뒤로 빠진다
           if (blast && dx > -7 && dx < 40) { c.duck = (c.duck || 0) + dt; if (c.duck > c.react * 0.6) { top = Math.min(top, Math.max(1.5, t.v * 0.5)); want = dy > 0 ? (L.inner ? -0.9 : -0.4) : c.kind === 'bus' ? 0.85 : L.inner ? 0.5 : 0.95; } } // 소방차 반대쪽으로 붙는다
           else if (dx > -2 && dx < 45 && t.v > 5 && pace < 2 && !(L.turn && toStop < 60)) { pace++; c.duck = 0; top = D.clamp(t.v + (dx > 3 ? 1.6 : -0.6), 6, 18); } else c.duck = 0;
         }
         c.stuck = on && same > 0.4 && dx < 3 && dx > -18 && Math.abs(dy) < 5 && Math.abs(t.v) < 1.2 ? (c.stuck || 0) + dt : Math.max(0, (c.stuck || 0) - dt * 0.5);
-        // 전자사이렌만으로는 앞차 셋에 하나쯤만 알아챈다. 엔진사이렌은 모두 금방 알아듣는다. 마주 선 차는 둘 다 알아듣는다
+        // 전자사이렌만으로는 앞차 셋에 하나쯤만 알아챈다. 모터사이렌은 모두 금방 알아듣는다. 마주 선 차는 둘 다 알아듣는다
         const hears = facing && loud || behind && ours && (blast || t.siren && c.aware && (t.v > 0.8 || dx > -45));
         if (hears) { c.hear += dt * (blast ? 2.6 : facing ? 1.5 : 1); if (c.hear > c.react) { if (!c.yield) c.froze = c.habit === 'freeze' && !facing ? (blast ? 1 : 3) : 0; c.yield = true; c.calm = 0; } }
         else if (c.yield && !(beside && ours) && !(behind && ours && dx > -55 && loud)) { c.calm = (c.calm || 0) + dt; if (c.calm > 0.9) { c.yield = false; c.hear = 0; } }
@@ -153,7 +157,7 @@
       if (L.axis === 'main') for (const b of D.BUMPS) { if (!b.main) continue; const d = (b.x - c.x) * ca - half; if (d > -c.len - 1.5 && d < 50 && Math.abs(ca) > 0.8) top = Math.min(top, Math.sqrt(85 + 4 * Math.max(0, d))); }
       const was = c.off, lat0 = c.lat, cross = Math.abs(c.off) > 1.3, rate = c.nudge > 0 ? 0.7 : c.yield || cross ? Math.max(facing ? 0.8 : 0.35, Math.min(blast ? 1.9 : 1.4, c.v * 0.42)) : Math.min(0.8, c.v * 0.2); c.off = D.toward(c.off, want, (c.len > 7 && !c.oncoming ? Math.min(rate, 0.04 + c.v * 0.11) : rate) * dt); /* 버스는 천천히 붙는다. 급히 틀면 꽁무니가 소방차 앞을 막는다 */ c.lat = D.lerp(c.lat, (c.off - was) / dt, Math.min(1, dt * 5));
       // 앞차와의 간격을 지키는 속도 (IDM)
-      const v = c.v, pull = c.rude ? D.RUDE.pull + 0.4 : 1.9, need = s0 + Math.max(0, v * 1.15 + v * (v - lead) / 5.2), free = v > top ? -Math.min(3.2, (v - top) * 1.3) : pull * (1 - Math.pow(v / Math.max(0.5, top), 4));
+      const v = c.v, pull = c.rude ? D.RUDE.pull + 0.4 : 1.9, need = s0 + Math.max(0, v * (c.rude ? 1.15 /* 밀고 지나가는 차는 지나갈 때를 이 거리로 맞춰 두었다 */ : c.yield ? Math.min(c.head, 1.6) /* 비켜 주는 동안 너무 벌리면 뒤가 막힌다 */ : c.head) + v * (v - lead) / 5.2), free = v > top ? -Math.min(3.2, (v - top) * 1.3) : pull * (1 - Math.pow(v / Math.max(0.5, top), 4));
       let acc = Math.min(free, pull * (1 - Math.pow(need / Math.max(0.15, gap), 2))); if (gap > 199) acc = free; acc = D.clamp(acc, -8, c.rude ? pull : 2);
       if (F.dbg) c.why = [mode, 'gap' + gap.toFixed(1), 'top' + top.toFixed(1), halt ? '정지' : '', c.froze > 0 ? '얼음' : ''].join(','); c.acc = acc; c.v = Math.max(0, v + acc * dt); c.open = gap > 3; if (gap < 0.5) c.v = hard || v < 1 ? 0 : Math.max(0, Math.min(c.v, v - 9 * dt)); /* 앞차에는 세게 브레이크를 밟는다. 겹치는 것은 move가 막는다 */ move(F, c, was, lat0, c.v * dt); c.stopT = c.v < 0.2 ? (c.stopT || 0) + dt : 0;
     }

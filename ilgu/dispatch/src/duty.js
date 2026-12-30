@@ -89,7 +89,7 @@
   // k: 0 활동복, 1 방화복 바지까지 입음. reach: 물건에 손을 뻗은 정도(0~1). white: 모자 대신 흰 헬멧(구급대)
   A.duty = function (g, o, moving, k, reach, white) {
     wrap = o.wear === 'towel' || o.wear === 'pants'; tee = o.tee ? 'jeans' : wrap || o.wear === 'shirt' ? 'shirt' : false; const ph = (o.step || 0) * PI, s = moving ? Math.sin(ph) : 0, w = Math.abs(s), R = reach || 0; g.save(); g.translate(o.x, o.y); g.scale(KG, KG); oval(g, 6, 9, 29, 25, 0, 'rgba(0,0,0,.34)'); g.rotate(o.a + PI / 2); g.translate(0, -4); if (moving) g.translate(0, -w * 1.4);
-    if (o.wear !== 'towel') [-1, 1].forEach((d) => o.pose === 'sit' ? lap(g, d, o.bare) : leg(g, d, moving ? s * d : d * 0.12 - 0.1, k === 1, o.bare)); g.rotate(s * 0.09); [-1, 1].forEach((d) => arm(g, d, moving ? -s * d : 0, R)); body(g, k === 1); g.rotate(-s * 0.09); A.dutyHead(g, !white && !tee && o.wear !== 'coat'); tee = wrap = false; if (white) A.whiteHat(g, 0, -13, 27, -PI / 2); g.restore();
+    if (o.wear !== 'towel') [-1, 1].forEach((d) => o.pose === 'sit' ? lap(g, d, o.bare) : leg(g, d, moving ? s * d : d * 0.12 - 0.1, k === 1, o.bare)); g.rotate(s * 0.09); [-1, 1].forEach((d) => arm(g, d, moving ? -s * d : 0, o.hands ? o.hands[d < 0 ? 0 : 1] : R)); body(g, k === 1); g.rotate(-s * 0.09); A.dutyHead(g, !white && !tee && o.wear !== 'coat'); tee = wrap = false; if (white) A.whiteHat(g, 0, -13, 27, -PI / 2); g.restore();
   };
   A.bareHead = function (g, o) { g.save(); g.translate(o.x, o.y); g.rotate(o.a + PI / 2); g.scale(KG, KG); g.translate(0, 9); A.dutyHead(g, false); g.restore(); };
 })(globalThis.D = globalThis.D || {});

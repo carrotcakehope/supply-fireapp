@@ -1,4 +1,4 @@
-// 앞마당 그림: 바닥, 소방차와 구급차, 지휘소, 공기통, 임시응급의료소, 밖으로 나온 사람들. 규칙(자리와 막힌 칸)은 yard.js와 site.js에 있다
+// 앞마당 그림: 바닥, 소방차와 구급차, 지휘소, 공기용기, 임시응급의료소, 밖으로 나온 사람들. 규칙(자리와 막힌 칸)은 yard.js와 site.js에 있다
 (function (D) {
   'use strict';
   const G = globalThis.G, { W, TS, BH, YARD: Y } = G, A = G.art, E = D.ENTER0 /* 남쪽 기준 자리 */, PI = Math.PI, FONT = '"Pretendard","Malgun Gothic",sans-serif', TOP = BH - 1, ROWS = 17, C = D.camp = {}, west = () => Y.side === 'west', north = () => Y.side === 'north', spin = (c, fn) => { if (!west() && !north()) return fn(); c.save(); if (west()) c.transform(0, 1, -1, 0, 35 * TS, -6 * TS); else c.transform(-1, 0, 0, -1, 46 * TS, 35 * TS); fn(); c.restore(); }; let floor = {}, lamp = null, spot = null;
@@ -56,7 +56,7 @@
   function bend(l) {
     if (!l.length || l[0][0] !== 1 || l[0][2] < 34) return null; let k = l.findIndex(([f, , y]) => f !== 1 || y < 33.1); if (k < 0) k = l.length - 1; const [f, x, y] = l[k]; if (f !== 1) return null; const px = l[0][1] > 23.7 ? 18.75 : 18.15, py = 35.2; return { k, p: [px, py], a: [px - 0.05, 33.7], b: [x - 2.2, y + 0.75] };
   }
-  C.valve = (c, [x, y]) => { c.save(); c.translate(x * TS, y * TS); c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(-6, -7, 14, 15); c.fillStyle = '#8f959a'; c.fillRect(-7, -1, 14, 7); c.fillStyle = '#c9a24a'; c.fillRect(-6, -8, 12, 8); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(-6, -8, 3, 8); c.restore(); };
+  C.valve = (c, [x, y], [ax, ay]) => A.outlet(c, x * TS, y * TS, Math.atan2(ay - y, ax - x));
   // 경광등 불빛. 넓게 번져서 저사양에서는 작은 그림에 그린다
   C.lights = (c, t) => spin(c, () => lights(c, t));
   function lights(c, t) {

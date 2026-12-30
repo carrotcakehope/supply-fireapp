@@ -41,13 +41,13 @@
   D.step = function (G, inp, dt) {
     if (!G.place) { step0(G, inp, dt); return; } if (G.state !== 'drive') return; const t = G.truck, C = G.city; G.time += dt; if (inp.siren) { t.siren = !t.siren; G.ev.push({ n: 'siren' }); }
     // 차가 퍼지면 페달이 듣지 않는다. 굴러가다 서면 끝난다
-    const B = G.body; if (B.dead) { B.dead += dt; inp = { gas: 0, brake: 0, steer: inp.steer }; t.v *= Math.exp(-dt * 1.3); if (B.dead > 2.6) { t.v = 0; G.state = 'fail'; G.why = '소방차가 부서져 퍼졌다'; G.ev.push({ n: 'end' }); return; } }
+    const B = G.body; if (B.dead) { B.dead += dt; inp = { gas: 0, brake: 0, steer: inp.steer }; t.v *= Math.exp(-dt * 1.3); t.siren = G.lights = false; if (B.dead > D.BROKE.stop) t.v = 0; if (B.dead > D.BROKE.end) { G.state = 'fail'; G.why = '소방차가 부서져 퍼졌다'; G.ev.push({ n: 'end' }); return; } }
     climb(G, inp, dt); D.driveTruck(t, inp, dt); if (Math.abs(t.v) > 0.3) G.moved = true; hump(G, dt); give(G); D.stepTraffic(G.F, G, dt); folk(G, dt); bump(G); if (G.state !== 'drive') return;
     while (G.radio < RADIO.length && D.spent(G) >= RADIO[G.radio][0] && (!G.radio || G.time > 14)) { const i = G.radio++; if (i === 1 && G.news) G.ev.push(Object.assign({ n: 'say', who: '상황실', text: G.news.same, voice: 'radio' }, G.news.more)); else say(G, '상황실', RADIO[i][1], 'radio'); }
     guide(G, dt); const [mx, my] = D.truckMid(t), Y = G.place === 'market' ? D.MARKET.yard : G.place === 'gosi' ? D.HILL.yard : A.yard; G.touch = Math.max(0, G.touch - dt);
     if (mx > Y[0] - 0.5 && mx < Y[2] && my > Y[1] - (G.place === 'villa' ? 3 : 0) && my < Y[3]) park(G, dt); else G.park = null; if (G.state !== 'drive') return;
     if (mx < K.x0 + 60 || mx > K.x1 - 60 || Math.abs(my) > K.cy - 30) { G.state = 'fail'; G.why = '출동 구역을 벗어났다'; G.ev.push({ n: 'end' }); return; }
-    if (D.spent(G) >= D.LIMIT) { G.state = 'fail'; G.why = '8분이 지나도록 도착하지 못했다'; G.ev.push({ n: 'end' }); }
+    if (D.spent(G) >= D.LIMIT && !B.dead) { G.state = 'fail'; G.why = '8분이 지나도록 도착하지 못했다'; G.ev.push({ n: 'end' }); }
   };
 
   // ---- 언덕: 앞뒤 바퀴 높이 차이만큼 뒤로 당긴다. 페달에서 발을 떼면 밀리고, 브레이크를 밟고 있으면 서 있다
@@ -72,7 +72,7 @@
     for (const c of G.F.cars) { if (c.lane.id[0] !== L.id) continue; const d = (onW ? c.x : c.y) - c.len / 2 - L.stop; if (on && c.yield && d < 0 && d > -36) { c.held = 6; c.froze = 0; } /* 입구를 지나던 차는 놀라서 서지 않고 앞으로 빠진다. 앞차가 서면 뒤차가 입구에 갇힌다 (2026-12-28, 사용자가 찾음) */ if (!on || d < 0 || d > 90 || (c.deaf && !blast)) { c.lh = c.wait = 0; continue; } c.lh = (c.lh || 0) + 1 / 60; c.wait = c.lh > c.react * 0.5 && (c.wait > 0 || c.v * c.v / 9 < d) ? Math.max(0.01, d) : 0; /* 이 앞에서 선다. 너무 가까워 못 서는 차는 그냥 지나간다 */ }
   }
 
-  // ---- 시장 사람: 왔다 갔다 하며 짐을 나른다. 사이렌을 들으면 좌판 사이로 비켜선다. 못 들은 사람은 엔진사이렌으로 부른다
+  // ---- 시장 사람: 왔다 갔다 하며 짐을 나른다. 사이렌을 들으면 좌판 사이로 비켜선다. 못 들은 사람은 모터사이렌으로 부른다
   function folk(G, dt) {
     const t = G.truck, C = G.city, [tx, ty] = D.truckMid(t), c = Math.cos(t.a), s = Math.sin(t.a), nose = T.base + T.front, blast = t.spin > 0.5; let block = null;
     for (const p of G.folk) {
@@ -84,14 +84,14 @@
       if (go) { const ex = go[0] - p.x, ey = go[1] - p.y, l = Math.hypot(ex, ey); if (l > 0.12) { const w = Math.atan2(ey, ex); p.a = D.angle(p.a + D.angle(w - p.a) * Math.min(1, dt * 7)); const m = Math.min(l, v * dt); p.x += ex / l * m; p.y += ey / l * m; p.moving = true; p.run = v > 1.7; p.step += m; } else { p.moving = false; if (p.state === 'aside') p.a = D.angle(p.a + D.angle(Math.atan2(ty - p.y, tx - p.x) - p.a) * Math.min(1, dt * 4)); } } else p.moving = false;
       if (ahead > -1 && ahead < 15 && Math.abs(lat) < half + wide + 0.15 && p.state === 'work') block = p;
     }
-    G.block = block ? (G.block || 0) + dt : 0; if (G.block > 1.8 && G.time > (G.callAt || 0)) { G.callAt = G.time + 9; say(G, '조수석', '앞에 사람 있다! 못 들었나 봐. 엔진사이렌 울려!', 'mate', () => G.block > 0); }
+    G.block = block ? (G.block || 0) + dt : 0; if (G.block > 1.8 && G.time > (G.callAt || 0)) { G.callAt = G.time + 9; say(G, '조수석', '앞에 사람 있다! 못 들었나 봐. 모터사이렌 울려!', 'mate', () => G.block > 0); }
   }
 
   function park(G, dt) {
     const t = G.truck, P = D.PARK, b = D.bounds(D.truckBox(t)), pad = 0.12, c = Math.cos(t.a), s = Math.sin(t.a), x = b[0] < P[0] - pad ? P[0] - b[0] : b[2] > P[2] + pad ? P[2] - b[2] : 0, y = b[1] < P[1] - pad ? P[1] - b[1] : b[3] > P[3] + pad ? P[3] - b[3] : 0;
     const ahead = x * c + y * s, right = -x * s + y * c, q = G.park || { still: 0, told: -9 }; G.park = Object.assign(q, { ahead, right, ok: !x && !y }); const slow = Math.abs(t.v) < 0.3; q.still = slow ? q.still + dt : 0;
     q.text = q.ok ? '좋아요, 여기 멈추세요' : Math.abs(right) > 0.12 ? `${right > 0 ? '오른쪽' : '왼쪽'}으로 ${Math.max(0.1, Math.abs(right)).toFixed(1)}m` : `${ahead > 0 ? '앞으로' : '뒤로'} ${Math.max(0.1, Math.abs(ahead)).toFixed(1)}m`;
-    if (q.ok && slow) { G.state = 'done'; G.ev.push({ n: 'end' }); return; }
+    if (q.ok && slow && !G.body.dead) { G.state = 'done'; G.ev.push({ n: 'end' }); return; }
     if (q.still > 0.9 && G.time - q.told > 6) { q.told = G.time; say(G, '조수석', Math.abs(right) > 0.12 ? `노란 칸 밖이야. ${right > 0 ? '오른쪽' : '왼쪽'}으로 조금만 더.` : ahead > 0 ? '노란 칸까지 조금만 더 앞으로!' : '너무 나갔어. 조금만 뒤로!', 'mate', () => q.still > 0); }
   }
 
@@ -127,7 +127,7 @@
     const ca = Math.cos(t.a), sa = Math.sin(t.a), nose = T.base + T.front; let front = 4; for (const s of C.around([t.x - 12, t.y - 12, t.x + 12, t.y + 12], 0)) polys.push(s.poly); for (const k of [-1.2, -0.6, 0, 0.6, 1.2]) for (const P of polys) front = D.ray(t.x + ca * nose - sa * k, t.y + sa * nose + ca * k, ca, sa, P, front); G.front = front;
     const lim = alley ? 0.6 : 0.9, level = (g, l) => D.clamp((l - g) / (l - 0.1), 0, 1); G.warn = [level(G.gaps[0], lim), level(G.gaps[1], lim), level(front, alley ? 1.4 : 1)];
     const stuck = !alley && Math.abs(t.y) < 9 && !(t.spin > 0.4) && G.F.cars.some((c) => { const dx = (c.x - t.x) * ca + (c.y - t.y) * sa, dy = -(c.x - t.x) * sa + (c.y - t.y) * ca; return dx > 6 && dx < 24 && Math.abs(dy) < 2.2 && Math.cos(c.a - t.a) > 0.5 && c.v < 14; }); G.stuck = stuck ? (G.stuck || 0) + dt : 0;
-    if (G.stuck > 1.6 && G.time > (G.hintAt || 0)) { G.hintAt = G.time + 16; say(G, '조수석', '앞이 막혔네. 엔진사이렌 한번 울려 줘!', 'mate', () => G.stuck > 0); }
+    if (G.stuck > 1.6 && G.time > (G.hintAt || 0)) { G.hintAt = G.time + 16; say(G, '조수석', '앞이 막혔네. 모터사이렌 한번 울려 줘!', 'mate', () => G.stuck > 0); }
     // 옆이 붙었다는 말. 왼쪽과 오른쪽을 따로 센다. 왼쪽을 말한 뒤 5초 안에 오른쪽을 박으면 아무 말이 없어 "왼쪽 붙었다"만 들렸다. 이제 반대쪽을 박거나 반대쪽이 더 붙으면 하던 말을 끊고 그쪽을 말한다 (2026-12-28, 사용자가 찾음)
     const N = ['왼쪽', '오른쪽'], K = G.close = G.close || { near: [-9, -9], hit: [-9, -9] }, B = G.bang, fresh = !!B && G.time - B.t < 0.05;
     if (fresh) { if (!B.big && G.time - K.hit[B.side] > 5) G.ev.push({ n: 'say', who: '조수석', text: `${N[B.side]} 박았다! ${B.what}에 긁혔다!`, voice: 'mate', quiet: true, ok: () => G.time - B.t < 3 }); K.hit[B.side] = K.near[B.side] = G.time; }

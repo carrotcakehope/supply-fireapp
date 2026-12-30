@@ -10,8 +10,8 @@
   // 한 사람이 읽은 목소리: 화면에 뜨는 이름 → voice/ 안의 묶음. 여기 없는 이름은 다른 팀이다
   const CAST = D.CAST = { 팀장: 'chief', 조수석: 'chief', '진압 2': 'mate', '진압 3': 'mate2', '진압 4': 'mate2', 기관원: 'pump', 구급대: 'medic', 나: 'me' }, OWN = ['상황실', '내비', '신고자', '안에 있는 사람'];
   // 상황실의 긴 말은 앞(주소와 층)과 뒤(덧붙이는 말)를 따로 녹음해 이어 튼다. 그때는 파일이 둘이다 (2026-12-28)
-  const HALF = D.HALF = /^(다시 알립니다\. .+? 화재\.|.+? 화재, 동일 신고 다수 접수 중\.) (.+)$/;
-  D.clipOf = (who, text, kind, man) => { const one = clip(who, text, kind, man), m = !one && who === '상황실' && D.spoken(text).match(HALF); if (!m) return one; const l = [clip(who, m[1], kind), clip(who, m[2], kind)]; return l[0] && l[1] ? l : undefined; };
+  const HALF = D.HALF = /^(알았다\. 관계인에게 .+?명이다\.|다시 알립니다\. .+? 화재\.|.+? 화재, 동일 신고 다수 접수 중\.) (.+)$/;
+  D.clipOf = (who, text, kind, man) => { const one = clip(who, text, kind, man), m = !one && (who === '상황실' || who === '팀장') && D.spoken(text).match(HALF); if (!m) return one; const l = [clip(who, m[1], kind), clip(who, m[2], kind)]; return l[0] && l[1] ? l : undefined; };
   const clip = (who, text, kind, man) => { const C = D.CLIP || {}, k = who === '안에 있는 사람' ? (man ? 'man' : 'woman') : OWN.includes(who) ? who : CAST[who] || 'crew', t = D.spoken(text); return (kind === 'radio' && C[k + ' 무전|' + t]) || C[k + '|' + t] || C[k + ' 무전|' + t]; };
   // 눈앞에 없는 사람의 말에 '무전'이라고 적을지. 처음부터 무전으로 하는 말은 늘 적고, 곁에서 하려던 말은 무전판 녹음이 있을 때만 적는다. 무전판이 없으면 맨목소리로 나온다 (2026-12-28, 사용자가 정함)
   D.onAir = (who, text, kind) => kind !== 'mate' || (!D.clipOf(who, text, 'mate') || !!(D.CLIP || {})[(OWN.includes(who) ? who : CAST[who] || 'crew') + ' 무전|' + D.spoken(text)]);

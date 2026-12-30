@@ -1,9 +1,9 @@
-// 골목에서 만나는 차: 도착지로 들어가는 좁은 골목에 하나펌프보다 한발 먼저 들어가는 차나 마주 나오는 차가 한 대 있다. 엔진사이렌을 울리면 벽에 붙어 길을 내준다 (2026-12-27, 사용자가 정함)
+// 골목에서 만나는 차: 도착지로 들어가는 좁은 골목에 하나펌프보다 한발 먼저 들어가는 차나 마주 나오는 차가 한 대 있다. 모터사이렌을 울리면 벽에 붙어 길을 내준다 (2026-12-27, 사용자가 정함)
 // 붙는 자리(pull)는 세워 둔 차나 좌판이 없는 곳 가운데, 옆에 승용차가 서 있어도 후진 없이 지나갈 수 있는 자리만 적었다. 시험은 tests/alley.js, 끝까지 몰아 보는 것은 tests/trip.js
 (function (D) {
   'use strict';
-  const T = D.TRUCK, NOSE = T.base + T.front, new0 = D.newGame, step0 = D.stepTraffic, CLOSE = 9, SEEN = 14 /* 소방차가 이만큼 붙거나, 이 안에서 멈추면 막힌 것이다(m) */, NEED = 10 /* 비켜서려면 이만큼은 움직여야 한다 */;
-  // 같이 들어가는 차(dir 1)는 까닭 없이 서지 않는다. 천천히 계속 가다가 엔진사이렌을 들으면 다음 붙는 자리에서 비키고, 끝까지 안 울리면 마지막 자리에서 스스로 비킨다 (2026-12-28, 사용자가 정함)
+  const T = D.TRUCK, NOSE = T.base + T.front, new0 = D.newGame, step0 = D.stepTraffic, CLOSE = 9, SEEN = 14 /* 소방차가 이만큼 붙거나, 이 안에서 멈추면 막힌 것이다(m) */, HEAR = 20 /* 이 안에서 울린 모터사이렌은 막히기 전이라도 알아듣는다. 바로 앞까지 붙어서 멈춰야만 들어서 너무 굼떴다 (2026-12-30, 사용자가 정함) */, NEED = 10 /* 비켜서려면 이만큼은 움직여야 한다 */;
+  // 같이 들어가는 차(dir 1)는 까닭 없이 서지 않는다. 천천히 계속 가다가 모터사이렌을 들으면 다음 붙는 자리에서 비키고, 끝까지 안 울리면 마지막 자리에서 스스로 비킨다 (2026-12-28, 사용자가 정함)
   // 비켜설 때는 한 번에 딱 붙지 못한다. 뒤로 앞으로 몇 번 왔다 갔다 하며 붙이고, 벽에서 조금 띄워 선다. LEGS: [움직일 거리(m, +는 소방차에서 멀어지는 쪽), 다 붙은 정도] (2026-12-28, 사용자가 정함)
   const LEGS = [[-1.6, 0.92], [2.1, 0.96], [-1.4, 0.98], [1.3, 1]], FIRST = 0.76, WALL = 0.55; // FIRST: 처음 설 때 붙은 정도. 0.5였는데 벽에서 너무 멀다고 해서 첫 후진에 거의 다 붙인다 (2026-12-28, 사용자가 정함)
   // 길(route)을 따라 잰 m. from: 나타나는 자리, go: 소방차 앞이 여기 오면 움직인다, stop: 사이렌을 못 들으면 여기서 멈춘다, side: 붙는 쪽(1 오른쪽, -1 왼쪽)
@@ -39,10 +39,10 @@
     if (c.crash > 0) { c.crash -= dt; c.v = 0; return; } const t = G.truck, C = G.city, q = c.plan, n = C.route.near(t.x + Math.cos(t.a) * NOSE, t.y + Math.sin(t.a) * NOSE), on = n.d < 7, nose = n.s, gap = Math.abs(c.s - nose) - c.len / 2, blast = t.blast && t.spin > 0.45; c.nudge = 0;
     if (c.state === 'idle') { if (on && nose > q.go) c.state = 'go'; else { c.v = 0; return; } }
     if (c.state === 'go' || c.state === 'halt') {
-      /* 멀리서 미리 울린 사이렌에는 안 비킨다. 소방차가 이 차에 한 번 막힌 뒤에 울려야(누르고 있어야) 그제야 알아챈다 (2026-12-27, 사용자가 정함) */
-      const near = on && gap < SEEN && nose < c.s; if (near && (gap < CLOSE && Math.abs(t.v) < 4 || Math.abs(t.v) < 0.6)) c.met += dt; const met = c.met > 0.6; if (met && on && gap < SEEN + 6 && blast) c.hear += dt; c.wait = near ? c.wait + dt : 0;
+      /* 멀리서(HEAR 밖) 미리 울린 사이렌에는 안 비킨다 (2026-12-27, 사용자가 정함). met: 막혔는지. 조수석이 사이렌을 울리라고 할 때만 쓴다 */
+      const near = on && gap < SEEN && nose < c.s; if (near && (gap < CLOSE && Math.abs(t.v) < 4 || Math.abs(t.v) < 0.6)) c.met += dt; const met = c.met > 0.6; if (on && nose < c.s && gap < HEAR && blast) c.hear += dt; c.wait = near ? c.wait + dt : 0;
       if (c.hear > c.react || c.wait > 25) { /* 스물다섯 초를 기다려도 안 울리면 스스로 비킨다. 길이 영영 막히지 않게 */ const l = q.pull.filter((s) => s - c.s >= NEED); c.pull = l.length ? l[0] : q.pull[q.pull.length - 1]; c.state = 'aside'; }
-      else if (near && met && c.wait > 1.5 && !blast && G.time > (c.hint || 0)) { c.hint = G.time + 9; G.ev.push({ n: 'say', who: '조수석', text: '앞이 막혔네. 엔진사이렌 한번 울려 줘!', voice: 'mate', ok: () => c.state === 'go' || c.state === 'halt' }); }
+      else if (near && met && c.wait > 1.5 && !blast && G.time > (c.hint || 0)) { c.hint = G.time + 9; G.ev.push({ n: 'say', who: '조수석', text: '앞이 막혔네. 모터사이렌 한번 울려 줘!', voice: 'mate', ok: () => c.state === 'go' || c.state === 'halt' }); }
       if (c.dir > 0 && c.state !== 'aside' && q.stop - c.s <= NEED) { c.pull = q.stop; c.state = 'aside'; } // 마지막 자리까지 왔으면 스스로 비킨다
     }
     if (c.state === 'tuck') { nestle(c, C, gap, nose, dt); return; }
