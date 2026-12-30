@@ -20,36 +20,48 @@
   // 대기실은 장판 바닥이라 입구에서 신발을 벗는다. 이 줄(y)을 넘어 들어가면 신발이 문 앞에 남고, 나오면 다시 신는다. 누를 것은 없다
   const SILL = D.SILL = REST[1] + 1.05; D.barefoot = (p) => p.x > REST[0] && p.x < REST[2] && p.y > SILL;
 
+  // 하나탱크: 구급차를 왼쪽으로 옮기고 펌프차와의 사이에 세운다. 셔터도 하나씩 따로 있다 (2026-12-31, 사용자가 정함). 자리는 tank.js의 D.TANK와 같다
+  { const TANK = [-6.35, 23.2, -3.85, 31.7], h = M.walls[0].h; move(M.things, [-7.8, 23.3, -5.8, 28.7], [-10.9, 23.3, -8.9, 28.7]); { const d = M.drive.find((b) => b[0] === -7.8); d[0] = -10.9; d[2] = -8.9; } move(M.walls, [-13, 22, -9.3, 22.5], [-13, 22, -12.2, 22.5]); move(M.walls, [-4.3, 22, -2.6, 22.5], [-2.9, 22, -2.6, 22.5]); move(M.shut, [-9.3, 22.1, -4.3, 22.4], [-12.2, 22.1, -7.7, 22.4]);
+    const post = { b: [-7.7, 22, -7.4, 22.5], h }, gate = { b: [-7.4, 22.1, -2.9, 22.4], h: 4.2, kind: 'shut' }, tank = { b: TANK, h: 3, kind: 'tank' }; M.walls.push(post); M.shut.push(gate); M.things.push(tank); MORE.push(post, gate, tank); }
+
   // 호스 말기: 동쪽 끝에서 서쪽으로 말면서 따라간다. k는 만 정도(0~1)
   const HOSE = { x0: 11.1, x1: 6.5, y: 33.9 }, rollAt = (k) => HOSE.x0 - (HOSE.x0 - HOSE.x1) * k;
 
   // stop: 벨이 울린 뒤 손을 멈추는 때, put: 내려놓기 시작하는 때(지령 "화재출동, 화재출동"은 1.6~3.3초), wait: 발을 떼는 때
+  // 진압 1이 관창수다. 하늘색 헬멧을 쓰고 왼쪽 뒷문으로 타서, 현장에서도 왼쪽 뒤에서 내린다 (2026-12-31, 사용자가 정함)
   const CREW = [
     { job: '팀장', slot: 6.2, stop: -0.3, put: 2.4, wait: 3.5, v: 3.1, dress: 3.6, look: 4, at: [7.4, 43.58, -PI / 2], act: 'desk', path: [[5.3, 43.6], [1.95, 40.2], [1.9, 37.4], [8.7, 37.4], [8.75, 35.2], [6.4, 27.5]], out: [[5.4, 28.8], [2.1, 27.4], [1.95, 24.7]] },
-    { job: '진압 1', slot: 9.6, stop: 0.1, put: 2.6, wait: 3.9, v: 3.2, dress: 4.4, look: 9, at: [rollAt(0) + 0.58, HOSE.y, PI], act: 'hose', path: [[9.6, 27.5]], out: [[6, 30.9], [3.4, 30.9], [2.3, 29.4], [1.95, 26.4]] },
-    { job: '진압 2', slot: 11.3, stop: 0.5, put: 1.9, wait: 4.1, v: 3.6, dress: 3.7, look: 15, at: [RUN[1], 44.3, PI / 2], act: 'run', path: [[RUN[1], 43.1], [-7.85, 39.7], [-7.8, 37.7], [8.6, 37.2], [8.9, 35.2], [11.2, 27.5]], out: [[6, 31.1], [3.2, 31.6], [1.6, 32.1], [-1.6, 32.1], [-2.1, 30.6], [-2.0, 26.6]] },
+    { job: '진압 1', slot: 9.6, stop: 0.1, put: 2.6, wait: 3.9, v: 3.2, dress: 4.4, look: 9, at: [rollAt(0) + 0.58, HOSE.y, PI], act: 'hose', path: [[9.6, 27.5]], out: [[6, 31.1], [3.2, 31.6], [1.6, 32.1], [-1.6, 32.1], [-2.1, 30.6], [-2.0, 26.6]] },
+    { job: '진압 2', slot: 11.3, stop: 0.5, put: 1.9, wait: 4.1, v: 3.6, dress: 5.3, look: 15, at: [RUN[1], 44.3, PI / 2], act: 'run', path: [[RUN[1], 43.1], [-7.85, 39.7], [-7.8, 37.7], [8.6, 37.2], [8.9, 35.2], [11.2, 27.5]], out: [[6, 30.9], [3.4, 30.9], [2.3, 29.4], [1.95, 26.4]] },
   ];
   // 사무실에서 일하던 진압 4: 벨이 울리면 출동 스위치부터 누르고(to), 차고로 뛰어가 옷을 입고 탄다
   const SW = D.SWITCH; CREW.push({ job: '진압 4', slot: 10.45, stop: -0.5, put: 1.7, wait: 2.7, v: 3.5, dress: 3.6, look: 9, at: [7.05, 41.22, PI / 2], act: 'desk', to: [[6.1, 40.5], [SW.x + 0.05, SW.y + 0.62]], path: [[2, 40.1], [1.9, 37.5], [8.6, 37.5], [8.75, 35.2], [10.45, 27.5]], out: [[6, 31.3], [3.2, 31.3], [2.3, 29.9], [1.95, 27.7]] });
   // 구급대: 체력단련실에서 역기 드는 한 명, 마네킹으로 심폐소생술 훈련 두 명. hat: 헬멧을 쓰는 자리의 y
   D.CHEST = -9.3 - 0.43; /* 애니인형 가슴 한가운데 x */ const DOLL = D.DOLL = [-9.3, 31.85], AID = [
-    { job: '구급 1', stop: 0.3, put: 2, wait: 4, v: 3.4, at: [-6.6, 41.9, -PI / 2], act: 'lift', hat: 28.6, path: [[-7.85, 40.4], [-7.8, 37.3], [8.5, 37], [8.7, 35.3], [1.6, 32.6], [-4.4, 32.3], [-9.6, 30.4], [-11.7, 28.6]], out: [[-9.4, 29.35], [-6.8, 29.2]] },
-    { job: '구급 2', stop: 0, put: 2.7, wait: 3.8, v: 3.15, at: [D.CHEST, DOLL[1] + 0.44, -PI / 2], act: 'press', hat: 27.8, path: [[-8.2, 31.2], [-9.6, 30.2], [-11.7, 27.8]], out: [[-9.4, 29.35], [-5.4, 29.35], [-5.45, 25]] },
-    { job: '구급 3', stop: -0.2, put: 2.3, wait: 3.6, v: 3.15, at: [DOLL[0] - 1.45, DOLL[1], 0], act: 'bag', hat: 27, path: [[-11.2, 30], [-11.7, 27]], out: [[-9, 25.8], [-8.12, 25]] },
+    { job: '구급 1', stop: 0.3, put: 2, wait: 4, v: 3.4, at: [-6.6, 41.9, -PI / 2], act: 'lift', hat: 28.6, path: [[-7.85, 40.4], [-7.8, 37.3], [8.5, 37], [8.7, 35.3], [1.6, 32.6], [-4.4, 32.3], [-7.1, 32.2], [-9.8, 30.2], [-11.5, 29.7], [-11.7, 28.6]], out: [[-11.5, 29.6], [-9.9, 29.45], [-9.9, 29.2]] },
+    { job: '구급 2', stop: 0, put: 2.7, wait: 3.8, v: 3.15, at: [D.CHEST, DOLL[1] + 0.44, -PI / 2], act: 'press', hat: 27.8, path: [[-8.2, 31.2], [-9.8, 30.1], [-11.5, 29.7], [-11.7, 27.8]], out: [[-11.5, 29.5], [-9.4, 29.35], [-8.45, 29.35], [-8.5, 25]] },
+    { job: '구급 3', stop: -0.2, put: 2.3, wait: 3.6, v: 3.15, at: [DOLL[0] - 1.45, DOLL[1], 0], act: 'bag', hat: 27, path: [[-11.2, 30], [-11.7, 27]], out: [[-11.4, 25.8], [-11.25, 25]] },
+  ];
+
+  // 탱크차: 운전원(주황 헬멧)과 진압 3(관창보조). 펌프차 뒤쪽으로 돌아 양쪽 문으로 탄다. 우리 출발은 이 둘을 기다리지 않는다 (2026-12-31, 사용자가 정함)
+  const CHECK = { at: [-6.85, 27, 0], act: 'check', prop: 'board', path: [[-7, 32.2], [1.6, 32.6], [5, 30.4], [12, 27.5]] }, WASH = { at: [-3.4, 27.2, PI], act: 'wash', prop: undefined, v: 3.1, path: [[-3.2, 32.2], [1.6, 32.6], [5, 30.4], [12, 27.5]] }, OFFICE = [[8.9, 40.4], [2, 40.1], [1.9, 37.5], [8.6, 37.4], [8.75, 35.2], [8.75, 27.5]];
+  const TANKER = [
+    { job: '진압 3', slot: 8.75, stop: 0.2, put: 2.1, wait: 3.6, v: 3.4, dress: 3.7, at: [11.55, 40.1, 0], act: 'check' /* 의자에 앉히면 내가 쓸 의자가 줄어든다 */, path: OFFICE, out: [[6, 31], [3.2, 32.2], [-2.6, 32.3], [-3.3, 31.6], [-3.35, 24.9]] },
+    Object.assign({ job: '탱크 운전원', slot: 12.05, stop: -0.1, put: 2.2, wait: 3.4, v: 3.4, dress: 3.7, out: [[6.4, 31.4], [3.2, 32.5], [-6.7, 32.3], [-6.85, 31.6], [-6.85, 24.9]] }, CHECK),
   ];
 
   // 너무 빨리 다 준비한다고 해서 모두 조금씩 늦춘다: 뛰는 빠르기 0.9배, 방화복 입는 시간 1.2배, 구급대 헬멧 쓰는 시간 1.9초(전에는 1.5초). 목표 0:30 안에 출발할 수는 있어야 한다 (2026-12-27, 사용자가 정함)
-  const HAT = 1.9; [...CREW, ...AID].forEach((c) => { c.v *= 0.9; if (c.dress) c.dress *= 1.2; });
+  const HAT = 1.9; [...CREW, ...AID, ...TANKER].forEach((c) => { c.v *= 0.9; if (c.dress) c.dress *= 1.2; });
 
   // 출동마다 직원들이 하던 일이 다르다: 0 훈련, 1 쉬는 시간, 2 장비 점검, 3 청소, 4 회의와 운동. 자리와 하던 일과 뛰는 길만 바뀌고, 옷 입고 타는 순서는 같다 (2026-12-27, 사용자가 정함)
   // up: 앉았다가 일어서는 자리. 자는 사람은 두지 않는다(침대를 뺀 것과 같은 까닭). 진압 4는 스위치를 눌러야 해서 늘 사무실에 있다
-  const HALL = [8.6, 37.3], BAY = [8.75, 35.2], REST_OUT = [[-2.65, 40.4], [-2.75, 37.6], HALL, BAY], GYM_OUT = [[-7.85, 40.2], [-7.8, 37.5], HALL, BAY], WEST = [[1.6, 32.6], [-4.4, 32.3], [-9.6, 30.4]], AMB = [[-5.2, 29.7], [-9.6, 30]], sit = (y) => ({ at: [REST[2] - 0.28, y, PI], act: 'sit', prop: 'phone', up: [REST[2] - 0.85, y] });
+  const HALL = [8.6, 37.3], BAY = [8.75, 35.2], REST_OUT = [[-2.65, 40.4], [-2.75, 37.6], HALL, BAY], GYM_OUT = [[-7.85, 40.2], [-7.8, 37.5], HALL, BAY], WEST = [[1.6, 32.6], [-4.4, 32.3], [-7.1, 32.2], [-9.8, 30.2], [-11.5, 29.7]], AMB = [[-8.3, 29.7], [-9.8, 30], [-11.5, 29.7]], sit = (y) => ({ at: [REST[2] - 0.28, y, PI], act: 'sit', prop: 'phone', up: [REST[2] - 0.85, y] });
   const PLANS = D.PLANS = [
     {},
-    { '진압 1': Object.assign(sit(41.6), { path: [...REST_OUT, [9.6, 27.5]] }), '진압 2': Object.assign(sit(42.7), { prop: 'cup', path: [...REST_OUT, [11.2, 27.5]] }), '구급 2': { at: [-8.4, 42.4, -PI / 2], act: 'stretch', path: [...GYM_OUT, ...WEST, [-11.7, 27.8]] }, '구급 3': { at: [RUN[2], 44.3, PI / 2], act: 'run', path: [[RUN[2], 43.1], ...GYM_OUT, ...WEST, [-11.7, 27]] } },
-    { '팀장': { at: [1.78, 25.4, PI], act: 'check', prop: 'board', path: [[2.2, 27.6], [6.4, 27.5]] }, '진압 1': { at: [11.6, 31, 0], act: 'check', v: 2.7, dress: 5.6, path: [[10.2, 28.6], [9.6, 27.5]] }, '진압 2': { at: [-11.5, 34, PI], act: 'check', dress: 4.6, path: [[-7, 32.4], [1.9, 32.6], [5, 29.6], [11.2, 27.5]] }, '구급 1': { at: [-5.4, 26, PI], act: 'check', v: 2.6, prop: 'board', path: [...AMB, [-11.7, 28.6]] }, '구급 2': { at: [-6.8, 29.1, -PI / 2], act: 'check', v: 2.6, path: [[-9.6, 29.7], [-11.7, 27.8]] }, '구급 3': { at: [-11.5, 30.9, PI], act: 'check', v: 2.6, path: [[-11.2, 29.6], [-11.7, 27]] } },
-    { '팀장': { at: [11.55, 40.1, 0], act: 'check', path: [[1.95, 40.15], [1.9, 37.4], [8.7, 37.4], BAY, [6.4, 27.5]] }, '진압 1': { at: [6.6, 32, -PI / 2], act: 'mop', v: 2.7, dress: 5.6, path: [[9.6, 27.5]] }, '진압 2': { at: [1.76, 28.4, PI], act: 'wash', v: 2.7, dress: 6, path: [[3, 28.8], [11.2, 27.5]] }, '진압 4': { at: [3.7, 41.9, -PI / 2], act: 'mop' }, '구급 1': { at: [-5.36, 26, PI], act: 'wash', path: [...AMB, [-11.7, 28.6]] }, '구급 2': { at: [-8.2, 42.6, -PI / 2], act: 'mop', path: [...GYM_OUT, ...WEST, [-11.7, 27.8]] }, '구급 3': Object.assign(sit(42.6), { path: [...REST_OUT, ...WEST, [-11.7, 27]] }) },
-    { '팀장': { at: [1.2, 45.1, -PI / 2], act: 'stand', prop: 'board', path: [[2.8, 45], [2.8, 42.6], [1.95, 40.2], [1.9, 37.4], [8.7, 37.4], BAY, [6.4, 27.5]] }, '진압 1': { at: [0.8, 42.8, PI / 2], act: 'stand', path: [[1.9, 40.2], [1.9, 37.5], HALL, BAY, [9.6, 27.5]] }, '진압 4': { at: [2.75, 43.7, PI], act: 'stand', put: 1.4, wait: 2.3 }, '구급 2': { at: [-9.6, 42, -PI / 2], act: 'stretch', path: [...GYM_OUT, ...WEST, [-11.7, 27.8]] }, '구급 3': Object.assign(sit(42.6), { path: [...REST_OUT, ...WEST, [-11.7, 27]] }) },
+    { '탱크 운전원': Object.assign({}, WASH), '진압 1': Object.assign(sit(41.6), { path: [...REST_OUT, [9.6, 27.5]] }), '진압 2': Object.assign(sit(42.7), { prop: 'cup', path: [...REST_OUT, [11.2, 27.5]] }), '구급 2': { at: [-8.4, 42.4, -PI / 2], act: 'stretch', path: [...GYM_OUT, ...WEST, [-11.7, 27.8]] }, '구급 3': { at: [RUN[2], 44.3, PI / 2], act: 'run', path: [[RUN[2], 43.1], ...GYM_OUT, ...WEST, [-11.7, 27]] } },
+    { '진압 3': { at: [-5.1, 32.15, -PI / 2], act: 'check', v: 2.7, path: [[1.6, 32.6], [5, 30.4], [8.75, 27.5]] }, '팀장': { at: [1.78, 25.4, PI], act: 'check', prop: 'board', path: [[2.2, 27.6], [6.4, 27.5]] }, '진압 1': { at: [11.6, 31, 0], act: 'check', v: 2.7, dress: 5.6, path: [[10.2, 28.6], [9.6, 27.5]] }, '진압 2': { at: [-11.5, 34, PI], act: 'check', dress: 7, path: [[-7, 32.4], [1.9, 32.6], [5, 29.6], [11.2, 27.5]] }, '구급 1': { at: [-8.45, 26, PI], act: 'check', v: 2.6, prop: 'board', path: [...AMB, [-11.7, 28.6]] }, '구급 2': { at: [-9.9, 29.1, -PI / 2], act: 'check', v: 2.6, path: [[-11.5, 29.7], [-11.7, 27.8]] }, '구급 3': { at: [-11.5, 30.9, PI], act: 'check', v: 2.6, path: [[-11.2, 29.6], [-11.7, 27]] } },
+    { '탱크 운전원': Object.assign({}, WASH), '진압 3': { at: [5.4, 37.5, -PI / 2], act: 'mop', v: 3, path: [[8.6, 37.4], [8.75, 35.2], [8.75, 27.5]] }, '팀장': { at: [11.55, 40.1, 0], act: 'check', path: [[1.95, 40.15], [1.9, 37.4], [8.7, 37.4], BAY, [6.4, 27.5]] }, '진압 1': { at: [6.6, 32, -PI / 2], act: 'mop', v: 2.7, dress: 5.6, path: [[9.6, 27.5]] }, '진압 2': { at: [1.76, 28.4, PI], act: 'wash', v: 2.7, dress: 8.6, path: [[3, 28.8], [11.2, 27.5]] }, '진압 4': { at: [3.7, 41.9, -PI / 2], act: 'mop' }, '구급 1': { at: [-8.42, 26, PI], act: 'wash', path: [...AMB, [-11.7, 28.6]] }, '구급 2': { at: [-8.2, 42.6, -PI / 2], act: 'mop', path: [...GYM_OUT, ...WEST, [-11.7, 27.8]] }, '구급 3': Object.assign(sit(42.6), { path: [...REST_OUT, ...WEST, [-11.7, 27]] }) },
+    { '진압 3': { at: [3.3, 42.9, 2.6], act: 'stand', path: [[1.95, 40.2], [1.9, 37.4], HALL, BAY, [8.75, 27.5]] }, '팀장': { at: [1.2, 45.1, -PI / 2], act: 'stand', prop: 'board', path: [[2.8, 45], [2.8, 42.6], [1.95, 40.2], [1.9, 37.4], [8.7, 37.4], BAY, [6.4, 27.5]] }, '진압 1': { at: [0.8, 42.8, PI / 2], act: 'stand', path: [[1.9, 40.2], [1.9, 37.5], HALL, BAY, [9.6, 27.5]] }, '진압 4': { at: [2.75, 43.7, PI], act: 'stand', put: 1.4, wait: 2.3 }, '구급 2': { at: [-9.6, 42, -PI / 2], act: 'stretch', path: [...GYM_OUT, ...WEST, [-11.7, 27.8]] }, '구급 3': Object.assign(sit(42.6), { path: [...REST_OUT, ...WEST, [-11.7, 27]] }) },
   ];
   // 판마다 따로 적은 빠르기와 옷 입는 시간도 똑같이 늦춘다
   PLANS.forEach((p) => Object.values(p).forEach((c) => { if (c.v) c.v *= 0.9; if (c.dress) c.dress *= 1.2; }));
@@ -89,13 +101,13 @@
     ...[[7.1, 0, 'type'], [8.9, 0, 'write'], [7.4, 1, 'write'], [9, 1, 'type'], [10.3, 1, 'write']].map(([x, low, act]) => ({ act, at: [x, low ? 43.56 : 41.14, low ? -PI / 2 : PI / 2], b: low ? [x - 0.5, 43.1, x + 0.5, 44.15] : [x - 0.5, 40.55, x + 0.5, 41.6] }))];
   // 책상에서 두 손이 하는 일 [왼손, 오른손]과 고개가 도는 정도. 자판은 두 손이 번갈아, 적을 때는 오른손만 움직이고 가끔 멈춰 읽는다
   const DESK = D.deskWork = (act, t) => { if (act === 'type') { const on = Math.sin(t * 0.7) > -0.75 ? 1 : 0; return { hands: [1.4 + Math.sin(t * 13) * 0.09 * on, 1.4 - Math.sin(t * 13 + 0.6) * 0.09 * on] /* 1이면 가슴 앞, 1.4면 책상 위 */, turn: Math.sin(t * 0.5) * 0.06 }; } const on = clamp(Math.sin(t * 0.8) * 4 + 2.2, 0, 1); return { hands: [1.3, 1.42 + (Math.sin(t * 9) * 0.07 + Math.sin(t * 1.6) * 0.07) * on], turn: Math.sin(t * 0.6) * 0.09 }; };
-  function gym(S, inp, dt) { const p = S.me; if (S.mine || S.state !== 'walk' || S.t >= BELL - 0.3 || inp.go || inp.side) return; const q = SPOTS.find((o) => p.x > o.b[0] && p.x < o.b[2] && p.y > o.b[1] && p.y < o.b[3] && ![...S.crew, ...S.aid].some((m) => Math.hypot(m.x - o.at[0], m.y - o.at[1]) < 0.7)); if (q) S.mine = { act: q.act, at: q.at, k: 0, from: [p.x, p.y, p.a] }; }
+  function gym(S, inp, dt) { const p = S.me; if (S.mine || S.state !== 'walk' || S.t >= BELL - 0.3 || inp.go || inp.side) return; const q = SPOTS.find((o) => p.x > o.b[0] && p.x < o.b[2] && p.y > o.b[1] && p.y < o.b[3] && ![...S.crew, ...S.aid, ...S.tank].some((m) => Math.hypot(m.x - o.at[0], m.y - o.at[1]) < 0.7)); if (q) S.mine = { act: q.act, at: q.at, k: 0, from: [p.x, p.y, p.a] }; }
 
   const new0 = D.newStation, step0 = D.stepStation, todo0 = D.stationTodo;
   D.newStation = function (seed, plan, start) {
     const S = new0(seed), P = cast(S.plan = plan || 0, start); S.t = BELL - 6.5 - D.rng(seed + 57)() * 2; /* 시작부터 첫 지령(1.6초)까지 9~11초. 전에는 14~17초라 너무 길었다(3분의 2로 줄임) */ S.clk = 0;
     S.crew = CREW.map((c) => Object.assign({}, c, P[c.job])).map((c) => ({ c: Object.assign({}, c, c.to ? { wait: Infinity } : {}), prop: c.prop, from: c.wait, v: c.v, /* 스위치를 누를 때까지는 station.js가 움직이지 않는다 */ x: c.at[0], y: c.at[1], a: c.at[2], i: 0, stage: 'run', step: 0, t: 0, dressed: 0, moving: false }));
-    S.aid = AID.map((c) => Object.assign({}, c, P[c.job])).map((c) => ({ c, prop: c.prop, from: c.wait, v: c.v, x: c.at[0], y: c.at[1], a: c.at[2], i: 0, stage: 'run', step: 0, hat: 0, moving: false })); if (![...S.crew, ...S.aid].some((m) => m.c.act === 'run')) S.belt = 0; [...S.crew, ...S.aid].forEach((m) => { if (m.c.act !== 'hose') work(S, m, 0); }); /* 첫 장면부터 하던 자리에 있다 */ if (STARTS[start || 0]) { S.mine = Object.assign({ k: 1 }, STARTS[start]); idle(S, {}, 0); } else { gym(S, {}, 0); if (S.mine) { S.mine.k = 1; idle(S, {}, 0); } } /* 사무실에서는 의자에 앉아 일하던 모습으로 시작한다. 서 있다가 미끄러지듯 앉지 않게 (2026-12-30) */ return S;
+    S.aid = AID.map((c) => Object.assign({}, c, P[c.job])).map((c) => ({ c, prop: c.prop, from: c.wait, v: c.v, x: c.at[0], y: c.at[1], a: c.at[2], i: 0, stage: 'run', step: 0, hat: 0, moving: false })); S.tank = TANKER.map((c) => Object.assign({}, c, P[c.job])).map((c) => ({ c, prop: c.prop, from: c.wait, v: c.v, x: c.at[0], y: c.at[1], a: c.at[2], i: 0, stage: 'run', step: 0, dressed: 0, moving: false })); if (![...S.crew, ...S.aid].some((m) => m.c.act === 'run')) S.belt = 0; [...S.crew, ...S.aid, ...S.tank].forEach((m) => { if (m.c.act !== 'hose') work(S, m, 0); }); /* 첫 장면부터 하던 자리에 있다 */ if (STARTS[start || 0]) { S.mine = Object.assign({ k: 1 }, STARTS[start]); idle(S, {}, 0); } else { gym(S, {}, 0); if (S.mine) { S.mine.k = 1; idle(S, {}, 0); } } /* 사무실에서는 의자에 앉아 일하던 모습으로 시작한다. 서 있다가 미끄러지듯 앉지 않게 (2026-12-30) */ return S;
   };
   D.resting = (S) => S.t < BELL; D.itemOf = (S) => (S.target ? M.items[S.target] : null);
   // 여러 번 하는 사람은 기다리지 않게 벨을 바로 울릴 수 있다
@@ -108,15 +120,15 @@
   // 벨이 울린 뒤 내가 뛰는 빠르기. station.js 값(초당 4.5m, 방화복을 입으면 4.0m)에 곱한다. 동료보다 혼자 너무 빨랐다 (2026-12-27, 사용자가 정함)
   const PACE = D.MYPACE = 0.8; D.SHOE = 1;
   D.stepStation = function (S, inp, dt) {
-    const was = inBay(S.me), raw = inp; S.clk += dt; if (S.mine && (SLOW[S.mine.act] || S.mine.act === 'step')) inp = Object.assign({}, inp, { go: 0, side: 0, turn: 0, use: false }); [...S.crew, ...S.aid].forEach((m) => { pace(S, m); if (S.t + dt >= BELL && S.t >= m.from) m.reach = 0; });
+    const was = inBay(S.me), raw = inp; S.clk += dt; if (S.mine && (SLOW[S.mine.act] || S.mine.act === 'step')) inp = Object.assign({}, inp, { go: 0, side: 0, turn: 0, use: false }); [...S.crew, ...S.aid, ...S.tank].forEach((m) => { pace(S, m); if (S.t + dt >= BELL && S.t >= m.from) m.reach = 0; });
     // 지령서가 없으면 운전석에 못 탄다. 옷을 덜 입었을 때 하는 말은 station.js에 있다
     if (S.state === 'walk' && S.target === 'door' && S.has.helmet && !S.has.sheet && inp.use) { if (S.t > (S.deny || 0)) { S.deny = S.t + 4; S.ev.push({ n: 'deny', text: NOSHEET }); } inp = Object.assign({}, inp, { use: false }); }
     if (S.state === 'walk' && S.t >= 0) { const k = PACE / Math.max(1, Math.hypot(inp.go, inp.side)); inp = Object.assign({}, inp, { go: inp.go * k, side: inp.side * k }); }
     // 대기실 장판을 드나들 때 신발을 벗고 신는 데 1초씩 걸린다. 그동안은 그 자리에 선다 (2026-12-28, 사용자가 정함)
     if (S.state === 'walk') { const on = D.barefoot(S.me); if (S.sock === undefined) S.sock = on; if (on !== S.sock && !S.shoe) { S.shoe = D.SHOE; S.ev.push({ n: 'shoe', off: on }); } if (S.shoe) { S.shoe = Math.max(0, S.shoe - dt); S.me.vx = S.me.vy = 0; inp = Object.assign({}, inp, { go: 0, side: 0, use: false }); if (S.shoe < 1e-6) { S.shoe = 0; S.sock = on; } } }
     step0(S, inp, dt); idle(S, raw, dt); gym(S, raw, dt); if (S.t > 0 && !was && inBay(S.me)) S.entered = true; if (S.entered && !S.forgot && S.state === 'walk' && !S.has.sheet && D.sheetReady(S) && inBay(S.me)) { S.forgot = true; S.ev.push({ n: 'think', text: FORGOT }); }
-    [...S.crew, ...S.aid].forEach((m) => { if (S.t < m.from) before(S, m, dt); }); S.aid.forEach((m) => aid(S, m, dt)); S.crew.forEach((m) => { if (!m.c.to) return; toSwitch(S, m, dt); if (m.stage === 'dress' && !m.told) { m.told = true; if (S.pickChat % 2 === 0 && !(S.nth >= 2)) S.ev.push({ n: 'chat', who: m.c.job, m, text: DRESS }); } }); S.me.bare = S.state === 'walk' && !!S.sock; [...S.crew, ...S.aid].forEach((m) => { m.bare = m.stage === 'run' && D.barefoot(m); if (S.t >= m.from) { m.pose = null; if (m.prop && !m.drop) { m.drop = m.prop; m.prop = null; } } });
-    if (S.state === 'walk') S.aid.forEach((m) => { if (m.stage === 'in') return; const p = S.me, dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy); if (d < 0.5 && d > 0.01) { p.x += dx / d * (0.5 - d) * 0.5; p.y += dy / d * (0.5 - d) * 0.5; D.keepOut(p, 0.27); } });
+    [...S.crew, ...S.aid, ...S.tank].forEach((m) => { if (S.t < m.from) before(S, m, dt); }); S.aid.forEach((m) => aid(S, m, dt)); S.tank.forEach((m) => tanker(S, m, dt)); S.crew.forEach((m) => { if (!m.c.to) return; toSwitch(S, m, dt); if (m.stage === 'dress' && !m.told) { m.told = true; if (S.pickChat % 2 === 0 && !(S.nth >= 2)) S.ev.push({ n: 'chat', who: m.c.job, m, text: DRESS }); } }); S.me.bare = S.state === 'walk' && !!S.sock; [...S.crew, ...S.aid, ...S.tank].forEach((m) => { m.bare = m.stage === 'run' && D.barefoot(m); if (S.t >= m.from) { m.pose = null; if (m.prop && !m.drop) { m.drop = m.prop; m.prop = null; } } });
+    if (S.state === 'walk') [...S.aid, ...S.tank].forEach((m) => { if (m.stage === 'in') return; const p = S.me, dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy); if (d < 0.5 && d > 0.01) { p.x += dx / d * (0.5 - d) * 0.5; p.y += dy / d * (0.5 - d) * 0.5; D.keepOut(p, 0.27); } });
   };
 
   // 다른 사람들이 하는 일
@@ -170,6 +182,13 @@
     if (m.stage === 'hat') { m.a = D.angle(m.a + D.angle(PI - m.a) * Math.min(1, dt * 9)); m.hat = Math.min(1, m.hat + dt / HAT); m.reach = m.hat < 0.5 ? 1 : 0; if (m.hat >= 1) { m.stage = 'out'; m.i = 0; } return; }
     if (go(S, m, m.stage === 'run' ? c.path : c.out, c.v, dt)) { m.stage = m.stage === 'run' ? 'hat' : 'in'; if (m.stage === 'in') S.ev.push({ n: 'board', job: c.job }); }
   }
+  // 탱크차에 타는 둘: 걸이에서 방화복을 입고 탄다
+  function tanker(S, m, dt) {
+    const c = m.c; if (S.t < BELL) return; m.moving = false; if (m.stage === 'in' || S.t < c.wait) return;
+    if (m.stage === 'dress') { face(m, -PI / 2, dt); m.dressed = Math.min(1, m.dressed + dt / c.dress); if (m.dressed >= 1) { m.stage = 'out'; m.i = 0; } return; }
+    if (go(S, m, m.stage === 'run' ? c.path : c.out, c.v * (m.stage === 'out' ? 0.92 : 1), dt)) { m.stage = m.stage === 'run' ? 'dress' : 'in'; if (m.stage === 'in') S.ev.push({ n: 'board', job: c.job }); }
+  }
+  D.tankReady = (S) => S.tank.every((m) => m.stage === 'in');
   D.aidReady = (S) => S.aid.every((m) => m.stage === 'in');
 
   const A = globalThis.G && globalThis.G.art; if (!A || typeof document === 'undefined') return;
@@ -177,7 +196,7 @@
   // 바닥에 놓인 것과 돌아가는 발판. 사람보다 먼저 그린다
   const READY = D.ready = {};
   READY.floor = function (c, S) {
-    const all = [...S.crew, ...S.aid];
+    const all = [...S.crew, ...S.aid, ...S.tank];
     // 호스: 아직 안 만 쪽은 납작하게 누워 있고, 만 쪽은 둥글게 커진다
     if (S.crew.some((m) => m.c.act === 'hose')) { const y = HOSE.y, k = S.hisRoll || 0, x = rollAt(k), r = 0.13 + 0.17 * Math.sqrt(k), end = HOSE.x1 - 0.5; c.lineCap = 'butt'; [['rgba(0,0,0,.35)', 0.15, 0.04], ['#a89a6c', 0.13, 0], ['#ddd1a6', 0.09, 0]].forEach(([f, w, o]) => { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.moveTo(x, y + o); c.lineTo(end, y + o); c.stroke(); }); box(c, end - 0.14, y - 0.07, 0.17, 0.14, 0.03, '#8b9296'); box(c, end - 0.2, y - 0.055, 0.07, 0.11, 0.02, '#c9ced0');
       const im = A.img.hoseroll; c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(x + 0.03, y + 0.05, r, 0, 7); c.fill(); if (im) { c.save(); c.translate(x, y); c.rotate(-k * 14); c.imageSmoothingQuality = 'high'; c.drawImage(im, -r * 1.12, -r * 1.08, r * 2.24, r * 2.16); c.restore(); } else { c.fillStyle = '#ddd1a6'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } }

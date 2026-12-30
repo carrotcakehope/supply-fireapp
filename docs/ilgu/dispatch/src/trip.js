@@ -22,7 +22,7 @@
   // 현장에 멈추면 팀장이 외치는 도착 보고(2026-12-27, 사용자가 정함). 창에 그려지는 불길과 말이 맞게, 불 크기와 층에 따라 바뀐다. t는 지령부터 걸린 시간, ff는 불난 층(0은 지하), n은 그 층 이름
   // 전원 하차: 펌프차에 탄 5명이 문에서 내려 차 양옆에 선다 (2026-12-27, 사용자가 정함). k: "전원 하차!"부터 지난 초, to: 불난 건물 자리(다 서면 그쪽을 본다)
   // [헬멧, 옆(1 오른쪽, -1 왼쪽), 나오는 문, 서는 자리(뒷바퀴에서 앞으로 몇 m), 내리기 시작하는 초]
-  const OFF = [['boss', 1, 4.35, 4.7, 0.25], ['driver', -1, 4.35, 4.7, 0.35], ['crew', 1, 3.15, 3.2, 0.6], ['crew', -1, 3.15, 3.2, 0.75], ['crew', 1, 3.15, 1.7, 1.25]]; D.OFFTIME = 3.6;
+  const OFF = [['boss', 1, 4.35, 4.7, 0.25], ['driver', -1, 4.35, 4.7, 0.35], ['crew', 1, 3.15, 3.2, 0.6], ['nozzle', -1, 3.15, 3.2, 0.75] /* 왼쪽 뒤: 관창수 */, ['crew', 1, 3.15, 1.7, 1.25]]; D.OFFTIME = 3.6;
   D.alight = (t, k, to) => { const c = Math.cos(t.a), s = Math.sin(t.a), at = (u, v) => [t.x + c * u - s * v, t.y + s * u + c * v]; return OFF.map(([who, side, door, stand, from]) => {
     const e = k - from; if (e <= 0) return null; const out = Math.min(1, e / 0.45), go = Math.max(0, e - 0.45), way = stand - door, far = Math.min(Math.abs(way), go * 2.2), u = door + Math.sign(way) * far, v = side * D.lerp(1.05, 2.6, out), [x, y] = at(u, v), still = out >= 1 && far >= Math.abs(way), walk = out < 1 ? t.a + side * Math.PI / 2 : t.a + (way < 0 ? Math.PI : 0), look = Math.atan2(to[1] - y, to[0] - x), turn = still ? Math.min(1, (go - Math.abs(way) / 2.2) / 0.35) : 0;
     return { who, side, x, y, a: walk + D.angle(look - walk) * turn, moving: !still, step: e * 2.6 };

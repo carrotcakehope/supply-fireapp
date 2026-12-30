@@ -3,7 +3,7 @@
 (function (A) {
   'use strict';
   const COL = A.HAT = { boss: '#5ab9f6', nozzle: '#5ab9f6', driver: '#ff6a1c', crew: '#33373e', rescue: '#d8262b' }, made = {}; ['one', 'rack', 'crew0', 'crew1', 'crewfree'].forEach((n) => { const i = new Image(); i.onload = () => { A.img['scba_' + n] = i; if (A.onload) A.onload('scba_' + n); }; i.src = `assets/new/scba_${n}.webp`; }); /* 공기용기: 회색 탄소섬유 (tools/tanks.js) */ ['crew0', 'crew1', 'crewfree', 'suit', 'commander'].forEach((n) => { const i = new Image(); i.onload = () => { A.img['hat_' + n] = i; if (A.onload) A.onload('hat_' + n); }; i.src = `assets/new/hat_${n}.webp`; });
-  A.hatOf = (job) => (job === '팀장' ? 'boss' : job === '구조대' ? 'rescue' : 'crew');
+  A.hatOf = (job) => (job === '팀장' ? 'boss' : job === '진압 1' /* 차고의 관창수 */ ? 'nozzle' : job === '탱크 운전원' ? 'driver' : job === '구조대' ? 'rescue' : 'crew');
   // 구급대: 소방서에서는 일반 직원과 같은 활동복(duty.js), 앞마당에서는 구급대원 그림. 헬멧은 어디서나 흰색(2026-12-27, 사용자가 정함). 흰 헬멧은 지휘관 그림에서 오려 쓴다
   const white = () => { const im = A.img.commander; if (!im) return null; if (made.white) return made.white; const e = made.white = A.canvas(78, 104), g = e.getContext('2d'); g.beginPath(); g.ellipse(39, 52, 36.5, 50.5, 0, 0, 7); g.clip(); g.drawImage(im, 39 - 95, 52 - 102); return e; };
   A.whiteHat = function (c, x, y, w, a) { const e = white(); c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2); c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(w * 0.08, w * 0.1, w * 0.48, w * 0.64, 0, 0, 7); c.fill(); if (e) A.blit(c, e, -w / 2, -w * 2 / 3, w, w * 4 / 3); else { c.fillStyle = '#f2f1ea'; c.beginPath(); c.ellipse(0, 0, w * 0.46, w * 0.62, 0, 0, 7); c.fill(); } c.restore(); };

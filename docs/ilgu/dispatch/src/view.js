@@ -156,7 +156,7 @@
 
   // ---- 호스와 사람
   // 2팀이 호스를 끌기 전에 불이 꺼지면 2팀 호스는 없다. 그리면 입구에서 걷는 대원까지 벽을 뚫고 이어진다
-  function hose() { const h = Z.hose2; line(Z.trail, Z.nozzle || Z.me, Z.nozzle, Z.wet); if (h.used && !h.o.off) line(h.trail, h.nozzle || h.o, h.nozzle, true); }
+  function hose() { const h = Z.hose2; line(Z.trail, Z.nozzle || Z.me, Z.nozzle, Z.wet); if (h.used && !h.o.off) line(h.trail, h.nozzle || h.o, h.nozzle, true, 0.6); }
   // 계단참에 ㄷ자로 접어 둔 여유 수관. 끌고 온 호스가 먼 줄부터 접혀 들어가 가까운 줄로 나온다. 처음 놓인 자리, 방향, 줄 수는 끝까지 그대로다
   // i: 호스가 접히러 빠지는 자리, j: 다시 이어지는 자리(지나온 길에서 수관에 가장 가까운 곳)
   function coil(l) {
@@ -165,8 +165,11 @@
     const sees = (x, y) => { for (let u = 0; u <= 1; u += 0.05) if (shut(Math.floor(lerp(x, q.x, u)), Math.floor(lerp(y, q.y + near * 0.6, u)))) return false; return true; }, st = G.STAIRS.find((s) => dist(s.door[0] + 0.5, s.door[1] + 0.5, q.x, q.y) < 5), via = (x, y) => (st && !sees(x, y) ? [(st.door[0] + 0.5) * TS, (st.door[1] + 0.5) * TS] : null), J = l[j], v0 = via(P[1], P[2]), v1 = via(J[1], J[2]);
     return { i, j, draw(o) { const rx = X + side * (w + 19), far = row(0); c.lineTo(P[1] * TS + o, P[2] * TS + o); if (v0) c.lineTo(v0[0] + o, v0[1] + o); c.quadraticCurveTo(rx + o, (v0 ? v0[1] : P[2] * TS) + o, rx + o, ey + o); c.lineTo(rx + o, far + near * 7 + o); c.quadraticCurveTo(rx + o, far + o, X + side * w + o, far + o); for (let k = 0; k <= n; k++) { const s = (k % 2 ? 1 : -1) * side, y = row(k), y2 = row(k + 1); c.lineTo(X + s * w + o, y + o); if (k < n) c.bezierCurveTo(X + s * (w + 11) + o, y + o, X + s * (w + 11) + o, y2 + o, X + s * w + o, y2 + o); } const t = v1 || [J[1] * TS, J[2] * TS]; c.bezierCurveTo(ex + end * 26 + o, ey + o, lerp(ex + end * 20, t[0], 0.5) + o, t[1] + o, t[0] + o, t[1] + o); if (v1) c.lineTo(J[1] * TS + o, J[2] * TS + o); } };
   }
-  function line(l, p, noz, wet) {
+  // 계단참에서는 넓게 돌아 나가는 모양으로 휜다(swing.js). 여유 수관을 접어 둔 층은 수관 그림이 길을 잡으므로 크게 돌리지 않는다
+  const swung = (l, inn, free) => D.swing(l, E.f, inn, free, (x, y) => shut(Math.floor(x), Math.floor(y)) || !!Z.S.B.floors[E.f].solid[at(Math.floor(x), Math.floor(y))], !!Z.coil && Z.coil.f === E.f);
+  function line(l, p, noz, wet, inn) {
     const w = wet ? 7.5 : 8.5, cq = coil(l), way = E.f === 1 ? D.camp.outlet(l) : null, tail = p.f === E.f && (noz ? [p.x - Math.cos(p.a) * 0.24, p.y - Math.sin(p.a) * 0.24] : [p.x - Math.cos(p.a) * 0.42 - Math.sin(p.a) * 0.26, p.y - Math.sin(p.a) * 0.42 + Math.cos(p.a) * 0.26]); if (tail && shut(Math.floor(tail[0]), Math.floor(tail[1]))) { tail[0] = p.x; tail[1] = p.y; } // 벽에 붙어 서도 호스 끝이 벽 속으로 들어가지 않게
+    if (!cq) l = swung(l, inn || 0, p.f === E.f);
     const run = (col, lw, o) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); let on = false; if (way) { c.moveTo(way.p[0] * TS + o, way.p[1] * TS + o); on = true; } l.forEach(([f, x, y], k) => { if (way && k < way.k) return; if (way && k === way.k) { c.bezierCurveTo(way.a[0] * TS + o, way.a[1] * TS + o, way.b[0] * TS + o, way.b[1] * TS + o, x * TS + o, y * TS + o); return; } if (f !== E.f) { on = false; return; } if (cq && k > cq.i && k < cq.j) return; c[on ? 'lineTo' : 'moveTo'](x * TS + o, y * TS + o); on = true; if (cq && k === cq.i) cq.draw(o); }); if (tail && on) c.lineTo(tail[0] * TS + o, tail[1] * TS + o); c.stroke(); }; c.lineJoin = c.lineCap = 'round';
     run('rgba(0,0,0,.4)', w + 2.5, 3); run(wet ? '#8c7f5e' : '#77705c', w + 1, 0); run(wet ? '#dcd2ae' : '#a89f86', w - 1, 0); run(wet ? 'rgba(255,252,235,.55)' : 'rgba(70,62,46,.45)', 1.5, wet ? -1.2 : 0); if (way) D.camp.valve(c, way.p, way.a); if (noz && p.f === E.f) { c.save(); c.translate(p.x * TS, p.y * TS); c.rotate(p.a); c.translate(-29, 0); tip(); c.restore(); }
   }
@@ -190,7 +193,7 @@
   const under = () => { [Z.me, ...Z.pals, ...Z.team].forEach((o) => { if (o.f !== E.f || o.stair || o.off) return; const v = o === Z.me ? 1 : dist(o.x, o.y, Z.me.x, Z.me.y) < 1.5 || Math.abs(D.angle(Math.atan2(o.y - Z.me.y, o.x - Z.me.x) - Z.me.a)) < 1.2 ? V.through(o.x, o.y) : 0, r = 14 * clamp((v - 0.3) / 0.3, 0, 1); if (r < 2) return; c.beginPath(); c.rect(-1e4, -1e4, 3e4, 3e4); c.arc(o.x * TS, o.y * TS, r, 0, 7); c.clip('evenodd'); }); };
   // 줄: 그림자, 둘레 빛, 색 겉면, 밝은 심을 차례로 겹친다. 꺾이는 곳은 벽을 넘지 않을 만큼만 둥글린다
   function glowline(Q) {
-    const p = Z.me, l = Q ? Q.pts : [], done = Q && Q.end, i = Q && Q.col || 0, C = NEON[i], runs = []; let run = null;
+    const p = Z.me, l = Q ? swung(Q.pts, 0.32, !Q.end && Z.mate.f === E.f) : [], done = Q && Q.end, i = Q && Q.col || 0, C = NEON[i], runs = []; let run = null;
     l.forEach(([f, x, y]) => { if (f !== E.f) { run = null; return; } if (!run) runs.push(run = []); run.push([x * TS + 4, y * TS + 4]); }); // 줄은 끊지 않는다. 몸 밑으로 지나가 보이게 몸 자리만 도려낸다(under)
     const path = (o) => { c.beginPath(); runs.forEach((r) => r.forEach(([x, y], k) => { x += o; y += o; if (!k) { c.moveTo(x, y); return; } const n = r[k + 1]; if (!n) { c.lineTo(x, y); return; } const [ax, ay] = r[k - 1], [bx, by] = n, u = Math.hypot(ax + o - x, ay + o - y) || 1, w = Math.hypot(bx + o - x, by + o - y) || 1, q = Math.min(9, u / 2, w / 2); c.lineTo(x + (ax + o - x) / u * q, y + (ay + o - y) / u * q); c.quadraticCurveTo(x, y, x + (bx + o - x) / w * q, y + (by + o - y) / w * q); })); };
     const ink = (rgb, near, far, w, o) => { const g = c.createRadialGradient(p.x * TS, p.y * TS, 1.5 * TS, p.x * TS, p.y * TS, 9.5 * TS); g.addColorStop(0, `rgba(${rgb},${near})`); g.addColorStop(1, `rgba(${rgb},${far})`); c.strokeStyle = g; c.lineWidth = w; path(o || 0); c.stroke(); }, k = done ? 1 : 0.8;

@@ -29,7 +29,7 @@
   D.makeTown = function (id) {
     D.placed = true; const P = D.place(id), C = cache.C ? Object.assign({}, cache.C) : (cache.C = town(), Object.assign({}, cache.C)); C.place = P; D.GOAL = 200 /* 골든타임: 시계로 5분 */; D.EARLY = 120; D.LATE = 180; D.TURNOUT = 30;
     C.nav = D.ROADS[P.id];
-    if (P.id === 'villa') { D.PARK = PARK0; C.goal = [(A.yard[0] + A.yard[2]) / 2, A.yard[3]]; C.left = { id: 'N', y: (A.e1 + A.e2) / 2, stop: A.e2 + 6 }; C.clear = (c) => c.lane.id[0] === 'N' && c.y > A.e1 - 8 && c.y < A.e2 + 10; C.narrow = (x, y) => x > X + 9 && y > 40; return C; } // 길과 안내는 city.js에 있다
+    if (P.id === 'villa') { D.PARK = PARK0; C.goal = [(A.yard[0] + A.yard[2]) / 2, A.yard[3]]; C.left = { id: 'N', y: (A.e1 + A.e2) / 2, stop: A.e2 + 6, end: A.e1 - 1 }; C.clear = (c) => c.lane.id[0] === 'N' && c.y > A.e1 - 8 && c.y < A.e2 + 10; C.narrow = (x, y) => x > X + 9 && y > 40; return C; } // 길과 안내는 city.js에 있다
     const at = (x, y) => C.route.near(x, y).s; C.people = [];
     if (P.id === 'market') {
       const my = (M.y1 + M.y2) / 2, nx = (M.x1 + M.x2) / 2, ty = M.top - 12.5; D.PARK = [M.x1 + 10.3, M.top - 15.5, M.x1 + 21.3, M.top - 9.5]; C.goal = [M.x1 + 13.8, M.yard[1]]; C.target = C.targets.market;
@@ -47,7 +47,7 @@
       const mx = (H.x1 + H.x2) / 2, my = (H.y1 + H.y2) / 2, nx = (H.x3 + H.x4) / 2; D.PARK = [H.x3 + 10.3, -128.5, H.x3 + 21.3, -122.5]; C.goal = [H.x3 + 13.8, -138]; C.target = C.targets.gosi;
       C.route = D.path([[0, 30], [0, 9], [6, 3.4], [mx - 6, 3.4], [mx, -4], [mx, my + 6], [mx + 6, my], [nx - 6, my], [nx, my - 6], [nx, -119], [nx + 6, -125.5], [H.x3 + 17.8, -125.5]]);
       C.turns = [{ s: at(2, 6), turn: 1, text: '우회전', road: '행복로' }, { s: at(X, 3.4), turn: 0, text: '직진', road: '시장사거리', cross: true }, { s: at(mx - 3, 0), turn: -1, text: '좌회전', road: '언덕길', far: '좌회전입니다.', near: '잠시 후 좌회전, 언덕길입니다. 맞은편 차를 살피세요.' }, { s: at(mx + 2, my + 2), turn: 1, text: '우회전', road: '언덕 중턱', near: '골목 끝에서 우회전입니다.', in: 24 }, { s: at(nx - 2, my - 2), turn: -1, text: '좌회전', road: '언덕길', near: '골목 끝에서 좌회전입니다.', in: 22 }, { s: at(nx + 2, -123), turn: 1, text: '우회전', road: '고시원 앞마당', near: '언덕 끝에서 우회전입니다.', in: 26 }, { s: C.route.len, turn: 2, text: '도착', road: P.name, near: '목적지 부근입니다.', in: 16 }];
-      C.left = { id: 'W', x: mx, stop: H.x2 + 6 }; C.clear = (c) => c.lane.id[0] === 'E' && c.x > mx - 16 && c.x < mx + 14; C.narrow = (x, y) => y < -12 && x > 300;
+      C.left = { id: 'W', x: mx, stop: H.x2 + 6, end: H.x1 - 1 }; C.clear = (c) => c.lane.id[0] === 'E' && c.x > mx - 16 && c.x < mx + 14; C.narrow = (x, y) => y < -12 && x > 300;
       [[873.4, -131.4, 1], [866.4, -132.6], [867.8, -133.6], [865.2, -131], [882.8, -132.4], [883.6, -130.8]].forEach(([x, y, w], i) => C.people.push({ x: x + HX, y, wave: !!w, look: 9 + i * 7, a: w ? Math.PI * 0.75 : Math.atan2(-138 - y, 873 - x) }));
     }
     return C;

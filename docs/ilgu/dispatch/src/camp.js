@@ -44,10 +44,13 @@
   const desk = () => { if (!west() && !north()) return [PX, PY]; const [x, y] = G.turn(PX + PW / 2, PY + PH / 2); return [x - PW / 2, y - PH / 2]; };
   function things(c, Z) {
     c.drawImage(floor[Y.side], 0, TOP * TS); img(c, 'scba_rack', 19, 29.5, 1.8); img(c, 'hoseroll', 20, 30.35, 0.8); img(c, 'hoseroll', 20.05, 31.15, 0.8, 1); /* 펌프차 왼쪽 뒤에서 오는 호스 길을 비운다 */ img(c, 'medbag', 28.4, 31.1, 0.75);
-    C.cars = C.parked(Z); C.cars.forEach(([x, y]) => img(c, 'car_pumper', x, y, 3.7, PI / 2)); img(c, 'car_pumper', 21.5, 36.7, 3.7, PI / 2); img(c, 'car_ambulance', 32.2, 36.6, 3.1, -PI / 2);
+    { // 탱크차에서 펌프차로 물을 대는 호스
+      const p = [[13.4, 37.9], [14.8, 39.5], [18.4, 39.5], [19.6, 38]].map(([x, y]) => [x * TS, y * TS]); c.lineCap = 'round'; [['rgba(0,0,0,.4)', 8, 3], ['#8c8058', 7, 0], ['#d9cd9f', 4.6, 0]].forEach(([f, w, o]) => { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.moveTo(p[0][0], p[0][1] + o); c.bezierCurveTo(p[1][0], p[1][1] + o, p[2][0], p[2][1] + o, p[3][0], p[3][1] + o); c.stroke(); }); }
+    img(c, 'car_tanker', ...C.TANK, 3.7, PI / 2); C.cars = C.parked(Z); C.cars.forEach(([x, y]) => img(c, 'car_pumper', x, y, 3.7, PI / 2)); img(c, 'car_pumper', 21.5, 36.7, 3.7, PI / 2); img(c, 'car_ambulance', 32.2, 36.6, 3.1, -PI / 2);
   }
   // 뒤에 온 팀의 펌프차 [x, y]: 팀이 들어오기 4초 전부터 왼쪽 길로 달려와 우리 차 뒤에 차례로 선다. 한 줄에 두 대, 나머지는 옆 차로 (2026-12-27, 사용자가 정함)
-  const SLOT = [[12.7, 36.7], [4, 36.7], [17, 41], [8.3, 41], [-0.4, 41]], COME = 4;
+  const SLOT = [[3.4, 36.7], [25.7, 41], [17, 41], [8.3, 41], [-0.4, 41]] /* 우리 바로 뒤는 탱크차 자리라, 첫 팀이 그 뒤에 서고 나머지는 옆 차로 앞에서부터 선다 */, COME = 4;
+  C.TANK = [12.3, 36.7]; // 하나탱크: 우리 펌프차 바로 뒤 (2026-12-31, 사용자가 정함)
   C.parked = (Z) => Z.squads.map((q, i) => [q, SLOT[i]]).filter(([q, s]) => s && Z.t > q.at - COME).map(([q, [x, y]]) => { const u = Math.min(1, (Z.t - q.at + COME) / COME); return [x - (1 - u) * (1 - u) * 26, y]; });
   // 호스는 펌프차 왼쪽 뒤 방수구에서 나온다. 규칙이 쓰는 호스 길(Z.trail)은 그대로 두고, 차 옆 몇 칸만 방수구까지 휘어 그린다. [방수구, 휘는 점 둘, 이어지는 점의 번호] (2026-12-27, 사용자가 정함)
   C.outlet = function (l0) {
@@ -60,12 +63,12 @@
   // 경광등 불빛. 넓게 번져서 저사양에서는 작은 그림에 그린다
   C.lights = (c, t) => spin(c, () => lights(c, t));
   function lights(c, t) {
-    c.globalCompositeOperation = 'lighter'; [[24.2, 36.7, 0], [30.6, 36.6, 0.5], ...(C.cars || []).map(([x, y], i) => [x + 2.7, y, 0.3 + i * 0.37])].forEach(([x, y, o]) => [-1, 1].forEach((s) => { const v = Math.max(0, Math.sin((t * 1.5 + o + (s > 0 ? 0.5 : 0)) * PI * 2)); if (v < 0.05) return; const g = c.createRadialGradient(x * TS, (y + s * 0.9) * TS, 0, x * TS, (y + s * 0.9) * TS, TS * 6), col = s > 0 ? '60,100,255' : '255,50,30'; g.addColorStop(0, `rgba(${col},${0.5 * v})`); g.addColorStop(0.25, `rgba(${col},${0.13 * v})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect((x - 6) * TS, (y - 6) * TS, 12 * TS, 12 * TS); })); c.globalCompositeOperation = 'source-over';
+    c.globalCompositeOperation = 'lighter'; [[24.2, 36.7, 0], [30.6, 36.6, 0.5], [C.TANK[0] + 2.9, C.TANK[1], 0.2], ...(C.cars || []).map(([x, y], i) => [x + 2.7, y, 0.3 + i * 0.37])].forEach(([x, y, o]) => [-1, 1].forEach((s) => { const v = Math.max(0, Math.sin((t * 1.5 + o + (s > 0 ? 0.5 : 0)) * PI * 2)); if (v < 0.05) return; const g = c.createRadialGradient(x * TS, (y + s * 0.9) * TS, 0, x * TS, (y + s * 0.9) * TS, TS * 6), col = s > 0 ? '60,100,255' : '255,50,30'; g.addColorStop(0, `rgba(${col},${0.5 * v})`); g.addColorStop(0.25, `rgba(${col},${0.13 * v})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect((x - 6) * TS, (y - 6) * TS, 12 * TS, 12 * TS); })); c.globalCompositeOperation = 'source-over';
   }
   // 어둠에서 걷어 낼 만큼: 소방차가 비추는 조명
   C.light = (g) => spin(g, () => shine(g));
   function shine(g) {
-    if (!lamp) { lamp = A.canvas(W * 5, ROWS * 5); const c = lamp.getContext('2d'); [[23, 31, 12, 0.85], [31, 31, 9, 0.75], [15, 31, 9, 0.7], [23, 37, 14, 0.5]].forEach(([x, y, r, al]) => { const q = c.createRadialGradient(x * 5, (y - TOP) * 5, 0, x * 5, (y - TOP) * 5, r * 5); q.addColorStop(0, `rgba(0,0,0,${al})`); q.addColorStop(0.55, `rgba(0,0,0,${al * 0.62})`); q.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = q; c.fillRect(0, 0, W * 5, ROWS * 5); }); }
+    if (!lamp) { lamp = A.canvas(W * 5, ROWS * 5); const c = lamp.getContext('2d'); [[23, 31, 12, 0.85], [31, 31, 9, 0.75], [15, 31, 9, 0.7], [23, 37, 14, 0.5], [12.3, 36.7, 7, 0.42]].forEach(([x, y, r, al]) => { const q = c.createRadialGradient(x * 5, (y - TOP) * 5, 0, x * 5, (y - TOP) * 5, r * 5); q.addColorStop(0, `rgba(0,0,0,${al})`); q.addColorStop(0.55, `rgba(0,0,0,${al * 0.62})`); q.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = q; c.fillRect(0, 0, W * 5, ROWS * 5); }); }
     g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.drawImage(lamp, 0, TOP * TS, W * TS, ROWS * TS);
     if (C.cars && C.cars.length) { if (!spot) { spot = A.canvas(64, 64); const c = spot.getContext('2d'), q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.6)'); q.addColorStop(0.5, 'rgba(0,0,0,.42)'); q.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); } C.cars.forEach(([x, y]) => g.drawImage(spot, (x - 7) * TS, (y - 5) * TS, 14 * TS, 10 * TS)); }
   }

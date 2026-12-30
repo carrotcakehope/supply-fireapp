@@ -146,15 +146,15 @@
 
   // ---- 소방서 안
   function indoor(G, S) {
-    const M = D.STATION, b = D.depot.box; c.drawImage(D.depot.get(), b[0], b[1], b[2] - b[0], b[3] - b[1]); D.cars.draw(c, 'ambulance', 0, -6.8, 26, -PI / 2);
+    const M = D.STATION, b = D.depot.box; c.drawImage(D.depot.get(), b[0], b[1], b[2] - b[0], b[3] - b[1]); D.cars.draw(c, 'ambulance', 0, -9.9, 26, -PI / 2);
     // 셔터
-    const sh = S ? S.shutter : 1; [[-9.3, -4.3, S ? sh : G.was ? 1 : 0], [-2.6, 2.6, sh]].forEach(([a, d, k]) => { c.fillStyle = '#8f4a3f'; c.fillRect(a, 22, d - a, 0.09); if (k >= 1) return; c.globalAlpha = 1 - k; c.fillStyle = '#9aa1a4'; c.fillRect(a, 22.08, d - a, 0.34); c.fillStyle = 'rgba(0,0,0,.3)'; for (let i = 0; i < 4; i++) c.fillRect(a, 22.12 + i * 0.08 + (k * 9 % 1) * 0.08, d - a, 0.02); c.globalAlpha = 1; });
-    if (S || G.was) D.ready.floor(c, S || G.was); if (!S) return; const h = S.has; D.depot.suit(c, 7.88, 26.42, { pants: !h.pants, coat: !h.coat, helmet: !h.helmet }, 'driver'); S.crew.forEach((o) => D.depot.suit(c, o.c.slot, 26.42, { pants: o.dressed < 0.3, coat: o.dressed < 0.7, helmet: o.dressed < 1 }, A.hatOf(o.c.job)));
+    const sh = S ? S.shutter : 1; [[-12.2, -7.7, S ? sh : G.was ? 1 : 0], [-7.4, -2.9, sh], [-2.6, 2.6, sh]].forEach(([a, d, k]) => { c.fillStyle = '#8f4a3f'; c.fillRect(a, 22, d - a, 0.09); if (k >= 1) return; c.globalAlpha = 1 - k; c.fillStyle = '#9aa1a4'; c.fillRect(a, 22.08, d - a, 0.34); c.fillStyle = 'rgba(0,0,0,.3)'; for (let i = 0; i < 4; i++) c.fillRect(a, 22.12 + i * 0.08 + (k * 9 % 1) * 0.08, d - a, 0.02); c.globalAlpha = 1; });
+    if (S || G.was) D.ready.floor(c, S || G.was); if (!S) return; const h = S.has; D.depot.suit(c, 7.88, 26.42, { pants: !h.pants, coat: !h.coat, helmet: !h.helmet }, 'driver'); S.crew.forEach((o) => D.depot.suit(c, o.c.slot, 26.42, { pants: o.dressed < 0.3, coat: o.dressed < 0.7, helmet: o.dressed < 1 }, A.hatOf(o.c.job))); S.tank.forEach((o) => D.depot.suit(c, o.c.slot, 26.42, { pants: o.dressed < 0.3, coat: o.dressed < 0.7, helmet: o.dressed < 1 }, A.hatOf(o.c.job)));
     D.depot.desk(c, S, V.t);
     if (S.t > 0 && S.pressed === false) { c.fillStyle = `rgba(255,60,30,${0.4 + 0.4 * Math.sin(V.t * 9)})`; c.beginPath(); c.arc(D.SWITCH.x, D.SWITCH.y + 0.03, 0.1, 0, 7); c.fill(); }
   }
   function people(G, S) {
-    if (!S) return; const h = S.has; D.ready.people(c, S); S.crew.forEach((o) => { if (o.stage !== 'in') dressed(c, o, o.dressed >= 1 ? 3 : o.dressed > 0.7 ? 2 : o.dressed > 0.3 ? 1 : 0, o.moving, A.hatOf(o.c.job)); });
+    if (!S) return; const h = S.has; D.ready.people(c, S); [...S.crew, ...S.tank].forEach((o) => { if (o.stage !== 'in') dressed(c, o, o.dressed >= 1 ? 3 : o.dressed > 0.7 ? 2 : o.dressed > 0.3 ? 1 : 0, o.moving, A.hatOf(o.c.job)); });
     if (S.state === 'walk') { const p = S.me, w = S.mine, go = p.v > 0.4 || !!w && w.run; p.reach = w ? w.reach : lerp(p.reach || 0, S.hold > 0 || S.shoe > 0 ? 1 : 0, 0.18); const k = h.helmet ? 3 : h.coat ? 2 : h.pants ? 1 : 0; mine(p); if (D.ready.hidden(S)) { D.ready.steam(c, S); A.bareHead(c, p); } else { rim(p, (g, o) => dressed(g, o, k, go, 'driver'), '#ffd98a', 0.95, 0.035); dressed(c, p, k, go, 'driver'); } D.ready.over(c, S); }
   }
   // 손댈 수 있는 곳: 모서리 표시
@@ -202,7 +202,11 @@
     const t = G.truck, B = face(), open = D.offDoor(G.alight); c.save(); c.translate(t.x, t.y); c.rotate(t.a); for (const side of [1, -1]) for (const u of [4.95, 3.75]) { c.save(); c.translate(u, side * 1.16); c.rotate(side * (PI - open * 1.15)); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0.05, -0.02, 0.95, 0.16); c.fillStyle = '#a8241a'; c.fillRect(0, -0.07, 0.95, 0.14); c.fillStyle = '#e8573f'; c.fillRect(0, -0.07, 0.95, 0.05); c.restore(); } c.restore();
     D.alight(t, G.alight, [B.x, B.y]).forEach((o) => fighter(c, o, o.moving, o.who));
   }
+  // 하나탱크 (tank.js). 차고에 서 있다가 펌프차 뒤를 따라 나온다
+  const tanker = (G) => { const k = G.tank; if (k && k.state !== 'gone' && seen(k.x, k.y, 6)) D.cars.draw(c, 'tanker', 0, k.x, k.y, k.a); };
+  function tankBeat(G) { const k = G.tank, S = G.S; if (!k || k.state === 'gone' || S && !D.tankReady(S) || !seen(k.x, k.y, 9)) return; const [r, b] = beat(), q = Math.cos(k.a), s = Math.sin(k.a), x = k.x + q * 3.3, y = k.y + s * 3.3; c.globalCompositeOperation = 'lighter'; [[L.blue, -0.6, b], [L.red, 0.6, r]].forEach(([im, d, v]) => [[4.4, 0.16], [0.8, 0.9]].forEach(([R, a]) => { c.globalAlpha = v * a; c.drawImage(im, x - s * d - R, y + q * d - R, R * 2, R * 2); })); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   function vehicles(G) {
+    tanker(G);
     const t = G.truck; if (city.stalls) city.stalls.forEach((s) => { if (seen((s.b[0] + s.b[2]) / 2, (s.b[1] + s.b[3]) / 2, 6)) stall(s); }); (G.folk || []).forEach((o) => { if (!seen(o.x, o.y, 3)) return; if (o.cart) cart(o); man(c, o, o.look % 9, { moving: o.moving }); }); city.parked.forEach((o) => { if (seen(o.x, o.y, 4)) D.cars.draw(c, o.car, o.color, o.x, o.y, o.a); });
     G.F.cars.forEach((o) => { if (seen(o.x, o.y, 7)) D.cars.draw(c, o.kind, o.color, o.x, o.y, o.a); });
     G.F.peds.forEach((o) => { if (seen(o.x, o.y, 2)) man(c, o, o.look % 9, { moving: o.moving }); }); city.people.forEach((o) => { if (seen(o.x, o.y, 2)) man(c, { x: o.x, y: o.y, a: o.a + Math.sin(V.t * 1.3 + o.look) * 0.12, step: 0 }, o.look % 9, { reach: o.wave && Math.sin(V.t * 7) > 0 ? 2 : 0 }); });
@@ -246,8 +250,8 @@
   // 경광등: 빨강과 파랑이 번갈아 돈다. 골목에서는 벽이 가까워 더 밝게 비친다
   const beat = () => { const u = (V.t * 2.1) % 1; return [Math.max(0, Math.sin(u * PI * 2)), Math.max(0, -Math.sin(u * PI * 2))]; };
   function strobe(G) {
-    { const S = G.S || G.was, k = G.S ? 1 : 1 - V.roof; if (S && k > 0.02 && D.aidReady(S)) { const [r, b] = beat(); c.globalCompositeOperation = 'lighter'; [[L.blue, -7.25, r], [L.red, -6.35, b]].forEach(([im, x, v]) => [[4.2, 0.16], [0.8, 0.9]].forEach(([R, a]) => { c.globalAlpha = v * a * k; c.drawImage(im, x - R, 24.9 - R, R * 2, R * 2); })); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } } // 구급대가 다 타면 구급차 경광등이 돈다
-    const t = G.truck; if (!t.siren && !G.lights) return; const [r, b] = beat(), q = Math.cos(t.a), s = Math.sin(t.a), x = t.x + q * 4.72, y = t.y + s * 4.72, k = 0.2 + (G.alleyK || 0) * 0.14; c.globalCompositeOperation = 'lighter'; const p = (im, d, R, a) => { c.globalAlpha = a; c.drawImage(im, x - s * d - R, y + q * d - R, R * 2, R * 2); }; p(L.red, -3, 12, r * k); p(L.blue, 3, 12, b * k * 1.2); p(L.red, -0.6, 1.5, r); p(L.blue, 0.6, 1.5, b); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    { const S = G.S || G.was, k = G.S ? 1 : 1 - V.roof; if (S && k > 0.02 && D.aidReady(S)) { const [r, b] = beat(); c.globalCompositeOperation = 'lighter'; [[L.blue, -10.35, r], [L.red, -9.45, b]].forEach(([im, x, v]) => [[4.2, 0.16], [0.8, 0.9]].forEach(([R, a]) => { c.globalAlpha = v * a * k; c.drawImage(im, x - R, 24.9 - R, R * 2, R * 2); })); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } } // 구급대가 다 타면 구급차 경광등이 돈다
+    tankBeat(G); const t = G.truck; if (!t.siren && !G.lights) return; const [r, b] = beat(), q = Math.cos(t.a), s = Math.sin(t.a), x = t.x + q * 4.72, y = t.y + s * 4.72, k = 0.2 + (G.alleyK || 0) * 0.14; c.globalCompositeOperation = 'lighter'; const p = (im, d, R, a) => { c.globalAlpha = a; c.drawImage(im, x - s * d - R, y + q * d - R, R * 2, R * 2); }; p(L.red, -3, 12, r * k); p(L.blue, 3, 12, b * k * 1.2); p(L.red, -0.6, 1.5, r); p(L.blue, 0.6, 1.5, b); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
 
   // ---- 건물
