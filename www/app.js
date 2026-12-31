@@ -46,7 +46,7 @@ function trackMenuClick(menuName) {
 // ── 패치노트 설정 (여기만 수정하면 됩니다) ──────────────────────────────
 const PATCH_NOTES = {
   version: "v1.1.3",
-  date: "2026-12-30",
+  date: "2026-12-31",
   // type: notice(맨 위 문장) / event(감사 이벤트 카드, 마감 후 자동으로 빠짐) / new(아이콘 카드) / improve(바뀐 점) / fix(고친 점)
   // new 항목은 desc(한 줄 설명), icon(index.html의 <symbol> id) 또는 img(그림 파일), accent(red/green/blue/amber),
   // open(누르면 실행할 메인 메뉴 버튼 id), label("새 기능" 대신 쓸 말)을 선택으로 적는다.
@@ -4386,7 +4386,6 @@ const MULTIUSE_HISTORY_NOTE = {
   game_multi:   "복합유통게임제공업은 2002년 3월 30일부터 다중이용업소로 지정되었습니다.",
   game_pc:      "게임제공업·인터넷컴퓨터게임시설제공업(PC방·오락실)은 2001년 5월 21일부터 다중이용업소로 지정되었습니다.",
   sauna:        "찜질방·황토방 등 발한시설을 갖춘 목욕장업은 2003년 1월 17일부터 다중이용업소로 지정되었습니다.",
-  bath_general: null,
   postpartum:   "산후조리업은 2003년 1월 17일부터 다중이용업소로 지정되었습니다.",
   massage:      "안마시술소는 2010년 11월 12일부터 다중이용업소로 지정되었습니다.",
   gosiwon:      "고시원업은 2003년 1월 17일부터 다중이용업소로 지정되었습니다.",
@@ -4456,15 +4455,14 @@ const multiuseNodes = {
       { label: "영화상영관", sub: "극장", next: { result: "yes", historyKey: "movie", type: "영화상영관", law: "시행령 제2조제2호", reason: "영화상영관은 다중이용업소에 해당합니다." } },
       { label: "비디오물감상실업 · 비디오물소극장업 · 복합영상물제공업", sub: "비디오방 등", next: { result: "yes", historyKey: "video", type: "비디오물감상실업·비디오물소극장업·복합영상물제공업", law: "시행령 제2조제2호", reason: "비디오물감상실업, 비디오물소극장업, 복합영상물제공업은 다중이용업소에 해당합니다." } },
       { label: "게임제공업 · 인터넷컴퓨터게임시설제공업", sub: "PC방·오락실 등", next: "game_complex" },
-      { label: "복합유통게임제공업", sub: "게임과 다른 영업을 복합 운영", next: { result: "yes", historyKey: "game_multi", type: "복합유통게임제공업", law: "시행령 제2조제5호", reason: "복합유통게임제공업은 층수·출입구 조건에 관계없이 다중이용업소에 해당합니다." } },
+      { label: "복합유통게임제공업", sub: "게임과 다른 영업을 복합 운영", next: { result: "yes", historyKey: "game_multi", lawCut: "game_multi", type: "복합유통게임제공업", law: "시행령 제2조제5호", reason: "복합유통게임제공업은 층수·출입구 조건에 관계없이 다중이용업소에 해당합니다." } },
     ],
   },
   cat_health: {
     title: "어떤 위생·건강 업종인가요?",
     help: "",
     options: [
-      { label: "목욕장업 (찜질방·황토방·맥반석방 등)", sub: "열기·원적외선 이용 발한시설을 갖춘 목욕장", next: "sauna_capacity" },
-      { label: "목욕장업 (일반 목욕탕)", sub: "맥반석·황토·옥 등을 직접 또는 간접 가열해 발생한 열기·원적외선으로 땀을 낼 수 있는 시설을 갖춘 목욕장", next: { result: "yes", historyKey: "bath_general", type: "목욕장업(일반 목욕탕)", law: "시행령 제2조제4호나목", reason: "개인 위생처리 공간(세면·탈의 등 시설)을 갖춘 일반 목욕탕은 다중이용업소에 해당합니다." } },
+      { label: "목욕장업", sub: "목욕탕·사우나·찜질방 등", next: "bath_type" },
       { label: "산후조리업", sub: "「모자보건법」 제2조제10호에 따른 산후조리업", next: { result: "yes", historyKey: "postpartum", type: "산후조리업", law: "시행령 제2조제7호", reason: "산후조리업은 다중이용업소에 해당합니다." } },
       { label: "안마시술소", sub: "「의료법」 제82조제4항에 따른 안마시술소", next: { result: "yes", historyKey: "massage", type: "안마시술소", law: "시행령 제2조제7호의5", reason: "안마시술소는 다중이용업소에 해당합니다." } },
     ],
@@ -4474,8 +4472,8 @@ const multiuseNodes = {
     help: "",
     options: [
       { label: "고시원업", sub: "구획된 실 안에 학습·숙박 또는 숙식을 제공하는 영업", next: { result: "yes", historyKey: "gosiwon", type: "고시원업", law: "시행령 제2조제7호의2", reason: "고시원업은 다중이용업소에 해당합니다." } },
-      { label: "전화방 · 화상대화방업", sub: "구획된 실에 전화·모니터 등 대화 시설을 갖춘 영업", next: { result: "yes", historyKey: "phonebooth", type: "전화방·화상대화방업", law: "시행규칙 별표 1의2 제1호", reason: "전화방·화상대화방업은 다중이용업소에 해당합니다." } },
-      { label: "수면방업", sub: "구획된 실에 침대·간이침대 등 휴식 시설을 갖춘 영업", next: { result: "yes", historyKey: "sleeproom", type: "수면방업", law: "시행규칙 별표 1의2 제2호", reason: "수면방업은 다중이용업소에 해당합니다." } },
+      { label: "전화방 · 화상대화방업", sub: "구획된 실에 전화·모니터 등 대화 시설을 갖춘 영업", next: { result: "yes", historyKey: "phonebooth", type: "전화방·화상대화방업", law: "시행규칙 제2조제1호", reason: "전화방·화상대화방업은 다중이용업소에 해당합니다." } },
+      { label: "수면방업", sub: "구획된 실에 침대·간이침대 등 휴식 시설을 갖춘 영업", next: { result: "yes", historyKey: "sleeproom", type: "수면방업", law: "시행규칙 제2조제2호", reason: "수면방업은 다중이용업소에 해당합니다." } },
     ],
   },
   cat_leisure: {
@@ -4483,9 +4481,9 @@ const multiuseNodes = {
     help: "",
     options: [
       { label: "노래연습장업", sub: "노래방·코인노래방 등", next: { result: "yes", historyKey: "karaoke", type: "노래연습장업", law: "시행령 제2조제6호", reason: "노래연습장업은 다중이용업소에 해당합니다." } },
-      { label: "콜라텍업", sub: "주류 판매 없는 댄스홀", next: { result: "yes", historyKey: "kollatec", type: "콜라텍업", law: "시행규칙 별표 1의2 제3호", reason: "콜라텍업은 다중이용업소에 해당합니다." } },
-      { label: "방탈출카페업", sub: "제한 시간 내에 방을 탈출하는 놀이 형태의 영업", next: { result: "yes", historyKey: "escaperoom", type: "방탈출카페업", law: "시행규칙 별표 1의2 제4호", reason: "방탈출카페업은 다중이용업소에 해당합니다." } },
-      { label: "키즈카페업", sub: "실내 공간에서 어린이에게 놀이를 제공하는 영업", next: { result: "yes", historyKey: "kidscafe", type: "키즈카페업", law: "시행규칙 별표 1의2 제5호", reason: "키즈카페업은 다중이용업소에 해당합니다." } },
+      { label: "콜라텍업", sub: "주류 판매 없는 댄스홀", next: { result: "yes", historyKey: "kollatec", type: "콜라텍업", law: "시행규칙 제2조제3호", reason: "콜라텍업은 다중이용업소에 해당합니다." } },
+      { label: "방탈출카페업", sub: "제한 시간 내에 방을 탈출하는 놀이 형태의 영업", next: { result: "yes", historyKey: "escaperoom", type: "방탈출카페업", law: "시행규칙 제2조제4호", reason: "방탈출카페업은 다중이용업소에 해당합니다." } },
+      { label: "키즈카페업", sub: "실내 공간에서 어린이에게 놀이를 제공하는 영업", next: { result: "yes", historyKey: "kidscafe", type: "키즈카페업", law: "시행규칙 제2조제5호", reason: "키즈카페업은 다중이용업소에 해당합니다." } },
       { label: "만화카페업 · 만화방", sub: "다수의 도서를 갖춘 음식점·열람공간 운영 영업", next: "manga_area" },
       { label: "권총사격장 (실내)", sub: "실내사격장에 한정 (종합사격장 내 설치 포함)", next: { result: "yes", historyKey: "gunrange", type: "권총사격장(실내)", law: "시행령 제2조제7호의3", reason: "실내 권총사격장은 다중이용업소에 해당합니다." } },
       { label: "가상체험 체육시설업", sub: "실내에 1개 이상의 구획된 실을 만들어 운동이 가능한 시설", next: "virtual_sports_type" },
@@ -4515,7 +4513,7 @@ const multiuseNodes = {
     title: "영업장 바닥면적 합계가 66㎡ 이상인가요?",
     help: "영업장으로 사용하는 바닥면적의 합계 기준입니다.",
     options: [
-      { label: "예 (66㎡ 이상)", next: { result: "yes", historyKey: "food_basement", type: "휴게음식점·제과점·일반음식점", law: "시행령 제2조제1호가목", reason: "지하층 영업장으로 바닥면적 합계가 66㎡ 이상이므로 다중이용업소에 해당합니다." } },
+      { label: "예 (66㎡ 이상)", next: { result: "yes", historyKey: "food_basement", lawCut: "food_basement", type: "휴게음식점·제과점·일반음식점", law: "시행령 제2조제1호가목", reason: "지하층 영업장으로 바닥면적 합계가 66㎡ 이상이므로 다중이용업소에 해당합니다." } },
       { label: "아니오 (66㎡ 미만)", next: { result: "no", type: "", law: "", reason: "지하층 영업장이나 바닥면적 합계가 66㎡ 미만이므로 다중이용업소에 해당하지 않습니다." } },
     ],
   },
@@ -4531,7 +4529,7 @@ const multiuseNodes = {
     title: "내부계단으로 연결된 복층구조 영업장인가요?",
     help: "복층구조(내부계단 연결)이면 층수·출입구 조건에 관계없이 다중이용업소에 해당합니다.",
     options: [
-      { label: "예 (복층 + 내부계단 연결)", info: "하나의 영업장이 2개 층에 걸쳐 있고, 층 사이를 영업장 내부 계단으로 오르내리는 구조입니다.\n예) 1층과 2층이 모두 같은 음식점이고, 손님이 내부 계단으로 2층을 이용하는 구조", next: { result: "yes", historyKey: "food_duplex", type: "휴게음식점·제과점·일반음식점", law: "시행령 제2조제1호가목", reason: "내부계단으로 연결된 복층구조 영업장은 층수·출입구 제외 규정이 적용되지 않으므로 다중이용업소에 해당합니다." } },
+      { label: "예 (복층 + 내부계단 연결)", info: "하나의 영업장이 2개 층에 걸쳐 있고, 층 사이를 영업장 내부 계단으로 오르내리는 구조입니다.\n예) 1층과 2층이 모두 같은 음식점이고, 손님이 내부 계단으로 2층을 이용하는 구조", next: { result: "yes", historyKey: "food_duplex", lawCut: "food_duplex", type: "휴게음식점·제과점·일반음식점", law: "시행령 제2조제1호가목", reason: "내부계단으로 연결된 복층구조 영업장은 층수·출입구 제외 규정이 적용되지 않으므로 다중이용업소에 해당합니다." } },
       { label: "아니오 (단층 또는 외부계단)", next: "food_floor" },
     ],
   },
@@ -4540,15 +4538,15 @@ const multiuseNodes = {
     help: "반지하·필로티 등 지면과 직접 맞닿는 층도 '지상과 직접 접하는 층'에 해당할 수 있습니다.",
     options: [
       { label: "예 (지상 1층 또는 지상 직접 접하는 층)", next: "food_entrance" },
-      { label: "아니오 (2층 이상 또는 기타 층)", next: { result: "yes", historyKey: "food_ground", type: "휴게음식점·제과점·일반음식점", law: "시행령 제2조제1호가목", reason: "지상 1층·지상 직접 접하는 층이 아닌 곳에 영업장이 있으므로 다중이용업소에 해당합니다." } },
+      { label: "아니오 (2층 이상 또는 기타 층)", next: { result: "yes", historyKey: "food_ground", lawCut: "food_ground", type: "휴게음식점·제과점·일반음식점", law: "시행령 제2조제1호가목", reason: "지상 1층·지상 직접 접하는 층이 아닌 곳에 영업장이 있으므로 다중이용업소에 해당합니다." } },
     ],
   },
   food_entrance: {
     title: "영업장의 주된 출입구가 건물 외부 지면과 직접 연결되나요?",
     help: "내부 복도·로비를 거치지 않고 외부 지면으로 바로 나갈 수 있는 경우입니다.",
     options: [
-      { label: "예 (외부 지면과 직접 연결)", next: { result: "no", type: "", law: "시행령 제2조제1호가목 단서", reason: "지상 1층 또는 지상과 직접 접하는 층에 있고 주된 출입구가 건물 외부 지면과 직접 연결되어 있어 다중이용업소 적용에서 제외됩니다." } },
-      { label: "아니오 (내부 통로 경유)", next: { result: "yes", historyKey: "food_ground", type: "휴게음식점·제과점·일반음식점", law: "시행령 제2조제1호가목", reason: "주된 출입구가 건물 외부 지면과 직접 연결되지 않으므로 다중이용업소에 해당합니다." } },
+      { label: "예 (외부 지면과 직접 연결)", next: { result: "no", type: "", law: "시행령 제2조제1호가목 단서", lawCut: "food_excluded", reason: "지상 1층 또는 지상과 직접 접하는 층에 있고 주된 출입구가 건물 외부 지면과 직접 연결되어 있어 다중이용업소 적용에서 제외됩니다." } },
+      { label: "아니오 (내부 통로 경유)", next: { result: "yes", historyKey: "food_ground", lawCut: "food_ground", type: "휴게음식점·제과점·일반음식점", law: "시행령 제2조제1호가목", reason: "주된 출입구가 건물 외부 지면과 직접 연결되지 않으므로 다중이용업소에 해당합니다." } },
     ],
   },
 
@@ -4581,7 +4579,7 @@ const multiuseNodes = {
     title: "내부계단으로 연결된 복층구조 영업장인가요?",
     help: "",
     options: [
-      { label: "예 (복층 + 내부계단 연결)", info: "하나의 영업장이 2개 층에 걸쳐 있고, 층 사이를 영업장 내부 계단으로 오르내리는 구조입니다.\n예) 1층과 2층이 모두 같은 공유주방이고, 내부 계단으로 연결된 구조", next: { result: "yes", historyKey: "shared_food", type: "공유주방 운영업", law: "시행령 제2조제1호의2", reason: "내부계단으로 연결된 복층구조 영업장은 층수·출입구 제외 규정이 적용되지 않으므로 다중이용업소에 해당합니다." } },
+      { label: "예 (복층 + 내부계단 연결)", info: "하나의 영업장이 2개 층에 걸쳐 있고, 층 사이를 영업장 내부 계단으로 오르내리는 구조입니다.\n예) 1층과 2층이 모두 같은 공유주방이고, 내부 계단으로 연결된 구조", next: { result: "yes", historyKey: "shared_food", type: "공유주방 운영업", law: "시행령 제2조제1호의2", lawCut: "shared_duplex", reason: "내부계단으로 연결된 복층구조 영업장은 층수·출입구 제외 규정이 적용되지 않으므로 다중이용업소에 해당합니다." } },
       { label: "아니오", next: "shared_floor" },
     ],
   },
@@ -4590,15 +4588,15 @@ const multiuseNodes = {
     help: "",
     options: [
       { label: "예", next: "shared_entrance" },
-      { label: "아니오", next: { result: "yes", historyKey: "shared_food", type: "공유주방 운영업", law: "시행령 제2조제1호의2", reason: "지상 1층·지상 직접 접하는 층이 아닌 층에 있으므로 다중이용업소에 해당합니다." } },
+      { label: "아니오", next: { result: "yes", historyKey: "shared_food", type: "공유주방 운영업", law: "시행령 제2조제1호의2", lawCut: "shared_ground", reason: "지상 1층·지상 직접 접하는 층이 아닌 층에 있으므로 다중이용업소에 해당합니다." } },
     ],
   },
   shared_entrance: {
     title: "영업장의 주된 출입구가 건물 외부 지면과 직접 연결되나요?",
     help: "",
     options: [
-      { label: "예 (외부 지면과 직접 연결)", next: { result: "no", type: "", law: "시행령 제2조제1호의2 단서", reason: "지상 1층 또는 지상과 직접 접하는 층에 있고 주된 출입구가 건물 외부 지면과 직접 연결되어 다중이용업소 적용에서 제외됩니다." } },
-      { label: "아니오 (내부 통로 경유)", next: { result: "yes", historyKey: "shared_food", type: "공유주방 운영업", law: "시행령 제2조제1호의2", reason: "주된 출입구가 건물 외부 지면과 직접 연결되지 않으므로 다중이용업소에 해당합니다." } },
+      { label: "예 (외부 지면과 직접 연결)", next: { result: "no", type: "", law: "시행령 제2조제1호의2 단서", lawCut: "shared_excluded", reason: "지상 1층 또는 지상과 직접 접하는 층에 있고 주된 출입구가 건물 외부 지면과 직접 연결되어 다중이용업소 적용에서 제외됩니다." } },
+      { label: "아니오 (내부 통로 경유)", next: { result: "yes", historyKey: "shared_food", type: "공유주방 운영업", law: "시행령 제2조제1호의2", lawCut: "shared_ground", reason: "주된 출입구가 건물 외부 지면과 직접 연결되지 않으므로 다중이용업소에 해당합니다." } },
     ],
   },
 
@@ -4626,18 +4624,28 @@ const multiuseNodes = {
     title: "학원 사용 부분과 다른 용도 부분이 방화구획으로 구분되어 있나요?",
     help: "「건축법 시행령」 제46조에 따른 방화구획으로 나누어진 경우에는 다중이용업소 적용에서 제외됩니다.",
     options: [
-      { label: "예 (방화구획으로 구분)", next: { result: "no", type: "", law: "시행령 제2조제3호나목 단서", reason: "학원 사용 부분과 다른 용도 부분이 방화구획으로 구분되어 있어 다중이용업소 적용에서 제외됩니다." } },
+      { label: "예 (방화구획으로 구분)", next: { result: "no", type: "", law: "시행령 제2조제3호나목 단서", lawCut: "academy_excluded", reason: "학원 사용 부분과 다른 용도 부분이 방화구획으로 구분되어 있어 다중이용업소 적용에서 제외됩니다." } },
       { label: "아니오 (방화구획 없음)", next: { result: "yes", historyKey: "academy", type: "학원", law: "시행령 제2조제3호나목", reason: "수용인원 100~300명 미만이나 부가 조건(기숙사·복수 학원·다중이용업소 혼재)에 해당하고 방화구획으로 구분되어 있지 않으므로 다중이용업소에 해당합니다." } },
     ],
   },
 
-  // ── 목욕장업 (찜질방) ──
+  // ── 목욕장업 ──
+  // 시행령 제2조제4호: 가목 = 물 목욕장(공중위생관리법 제2조제1항제3호가목) + 발한시설 100명 이상, 나목 = 발한시설 목욕장(같은 호 나목, 인원 무관)
+  bath_type: {
+    title: "어떤 목욕장업인가요?",
+    help: "",
+    options: [
+      { label: "물 목욕만 하는 일반 목욕탕", sub: "찜질 시설 없이 물로 목욕하는 시설만 있는 곳", next: { result: "no", type: "", law: "시행령 제2조제4호", reason: "물로 목욕하는 시설만 있고 맥반석·황토·옥 등을 가열해 땀을 내는 시설이 없는 목욕장은 다중이용업소에 해당하지 않습니다." } },
+      { label: "목욕탕 + 찜질 시설", sub: "물로 목욕하는 목욕장에 맥반석·황토·옥 등을 가열해 땀을 내는 시설을 함께 갖춘 곳", next: "sauna_capacity" },
+      { label: "찜질방·황토방·맥반석방 등", sub: "물 목욕 시설 없이 맥반석·황토·옥 등을 가열해 땀을 내는 시설로 영업하는 곳", next: { result: "yes", type: "목욕장업(찜질방·황토방 등)", law: "시행령 제2조제4호나목", reason: "맥반석·황토·옥 등을 가열해 땀을 내는 시설을 갖춘 목욕장업은 수용인원과 관계없이 다중이용업소에 해당합니다." } },
+    ],
+  },
   sauna_capacity: {
     title: "찜질·발한 시설 부분의 수용인원이 100명 이상인가요?",
     help: "물로 목욕할 수 있는 시설 부분의 수용인원은 제외하고 계산합니다.",
     options: [
-      { label: "예 (100명 이상)", next: { result: "yes", historyKey: "sauna", type: "목욕장업(찜질방·황토방 등)", law: "시행령 제2조제4호가목", reason: "열기·원적외선 이용 발한시설의 수용인원이 100명 이상이므로 다중이용업소에 해당합니다." } },
-      { label: "아니오 (100명 미만)", next: { result: "no", type: "", law: "", reason: "발한시설 부분의 수용인원이 100명 미만이므로 다중이용업소에 해당하지 않습니다." } },
+      { label: "예 (100명 이상)", next: { result: "yes", historyKey: "sauna", type: "목욕장업(목욕탕 + 찜질 시설)", law: "시행령 제2조제4호가목", reason: "열기·원적외선 이용 발한시설의 수용인원이 100명 이상이므로 다중이용업소에 해당합니다." } },
+      { label: "아니오 (100명 미만)", next: { result: "no", type: "", law: "시행령 제2조제4호가목", reason: "발한시설 부분의 수용인원이 100명 미만이므로 다중이용업소에 해당하지 않습니다." } },
     ],
   },
 
@@ -4655,7 +4663,7 @@ const multiuseNodes = {
     help: "",
     options: [
       { label: "예 (지상 1층 또는 지상 직접 접하는 층)", next: "game_entrance" },
-      { label: "아니오 (2층 이상 또는 지하층 등)", next: { result: "yes", historyKey: "game_pc", type: "게임제공업·인터넷컴퓨터게임시설제공업", law: "시행령 제2조제5호", reason: "지상 1층·지상 직접 접하는 층이 아닌 층에 있으므로 다중이용업소에 해당합니다." } },
+      { label: "아니오 (2층 이상 또는 지하층 등)", next: { result: "yes", historyKey: "game_pc", type: "게임제공업·인터넷컴퓨터게임시설제공업", law: "시행령 제2조제5호", lawCut: "game_ground", reason: "지상 1층·지상 직접 접하는 층이 아닌 층에 있으므로 다중이용업소에 해당합니다." } },
     ],
   },
   game_entrance: {
@@ -4663,7 +4671,7 @@ const multiuseNodes = {
     help: "",
     options: [
       { label: "예 (외부 지면과 직접 연결)", next: { result: "no", type: "", law: "시행령 제2조제5호 단서", reason: "지상 1층 또는 지상과 직접 접하는 층에 있고 주된 출입구가 건물 외부 지면과 직접 연결되어 있어 다중이용업소 적용에서 제외됩니다." } },
-      { label: "아니오 (내부 통로 경유)", next: { result: "yes", historyKey: "game_pc", type: "게임제공업·인터넷컴퓨터게임시설제공업", law: "시행령 제2조제5호", reason: "주된 출입구가 건물 외부 지면과 직접 연결되지 않으므로 다중이용업소에 해당합니다." } },
+      { label: "아니오 (내부 통로 경유)", next: { result: "yes", historyKey: "game_pc", type: "게임제공업·인터넷컴퓨터게임시설제공업", law: "시행령 제2조제5호", lawCut: "game_ground", reason: "주된 출입구가 건물 외부 지면과 직접 연결되지 않으므로 다중이용업소에 해당합니다." } },
     ],
   },
 
@@ -4681,10 +4689,171 @@ const multiuseNodes = {
     help: "단순히 도서를 대여하거나 판매만 하는 경우는 만화카페업에서 제외됩니다.",
     options: [
       { label: "예 (도서 대여·판매만)", next: { result: "no", type: "", law: "", reason: "도서 대여·판매만 하는 영업은 만화카페업에 해당하지 않아 다중이용업소 적용에서 제외됩니다." } },
-      { label: "아니오 (음식 제공·열람공간 운영·구획된 실 설치 등)", next: { result: "yes", historyKey: "mangacafe", type: "만화카페업", law: "시행규칙 별표 1의2 제6호", reason: "50㎡ 이상이고 단순 대여·판매 외 음식 제공이나 열람공간·구획된 실 운영 등을 하므로 다중이용업소에 해당합니다." } },
+      { label: "아니오 (음식 제공·열람공간 운영·구획된 실 설치 등)", next: { result: "yes", historyKey: "mangacafe", type: "만화카페업", law: "시행규칙 제2조제6호", reason: "50㎡ 이상이고 단순 대여·판매 외 음식 제공이나 열람공간·구획된 실 운영 등을 하므로 다중이용업소에 해당합니다." } },
     ],
   },
 };
+
+// ── 판독기 결과의 법령 원문 보기 ──
+// 시행령·시행규칙 제2조 원문(법제처). 법이 바뀌면 eff·no·rows를 함께 고친다.
+// rows: [호·목, 들여쓰기, 원문]. 목이 없는 호의 아래 항목(제외 층 등)은 호 번호를 그대로 쓴다.
+const MULTIUSE_LAW = {
+  "시행령": {
+    eff: "2026. 7. 1.", no: "대통령령 제36432호",
+    lead: "「다중이용업소의 안전관리에 관한 특별법」(이하 “법”이라 한다) 제2조제1항제1호에서 “대통령령으로 정하는 영업”이란 다음 각 호의 영업을 말한다. 다만, 영업을 옥외 시설 또는 옥외 장소에서 하는 경우 그 영업은 제외한다.",
+    rows: [
+      ["1", 0, "1. 「식품위생법 시행령」 제21조제8호에 따른 식품접객업 중 다음 각 목의 어느 하나에 해당하는 것"],
+      ["1가", 1, "가. 휴게음식점영업ㆍ제과점영업 또는 일반음식점영업으로서 영업장으로 사용하는 바닥면적(「건축법 시행령」 제119조제1항제3호에 따라 산정한 면적을 말한다. 이하 같다)의 합계가 100제곱미터(영업장이 지하층에 설치된 경우에는 그 영업장의 바닥면적 합계가 66제곱미터) 이상인 것. 다만, 영업장(내부계단으로 연결된 복층구조의 영업장을 제외한다)이 다음의 어느 하나에 해당하는 층에 설치되고 그 영업장의 주된 출입구가 건축물 외부의 지면과 직접 연결되는 곳에서 하는 영업을 제외한다."],
+      ["1가", 2, "1) 지상 1층"],
+      ["1가", 2, "2) 지상과 직접 접하는 층"],
+      ["1나", 1, "나. 단란주점영업과 유흥주점영업"],
+      ["1의2", 0, "1의2. 「식품위생법 시행령」 제21조제9호에 따른 공유주방 운영업 중 휴게음식점영업ㆍ제과점영업 또는 일반음식점영업에 사용되는 공유주방을 운영하는 영업으로서 영업장 바닥면적의 합계가 100제곱미터(영업장이 지하층에 설치된 경우에는 그 바닥면적 합계가 66제곱미터) 이상인 것. 다만, 영업장(내부계단으로 연결된 복층구조의 영업장은 제외한다)이 다음 각 목의 어느 하나에 해당하는 층에 설치되고 그 영업장의 주된 출입구가 건축물 외부의 지면과 직접 연결되는 곳에서 하는 영업은 제외한다."],
+      ["1의2", 1, "가. 지상 1층"],
+      ["1의2", 1, "나. 지상과 직접 접하는 층"],
+      ["2", 0, "2. 「영화 및 비디오물의 진흥에 관한 법률」 제2조제10호, 같은 조 제16호가목ㆍ나목 및 라목에 따른 영화상영관ㆍ비디오물감상실업ㆍ비디오물소극장업 및 복합영상물제공업"],
+      ["3", 0, "3. 「학원의 설립ㆍ운영 및 과외교습에 관한 법률」 제2조제1호에 따른 학원(이하 “학원”이라 한다)으로서 다음 각 목의 어느 하나에 해당하는 것"],
+      ["3가", 1, "가. 「소방시설 설치 및 관리에 관한 법률 시행령」 별표 7에 따라 산정된 수용인원(이하 “수용인원”이라 한다)이 300명 이상인 것"],
+      ["3나", 1, "나. 수용인원 100명 이상 300명 미만으로서 다음의 어느 하나에 해당하는 것. 다만, 학원으로 사용하는 부분과 다른 용도로 사용하는 부분(학원의 운영권자를 달리하는 학원과 학원을 포함한다)이 「건축법 시행령」 제46조에 따른 방화구획으로 나누어진 경우는 제외한다."],
+      ["3나", 2, "(1) 하나의 건축물에 학원과 기숙사가 함께 있는 학원"],
+      ["3나", 2, "(2) 하나의 건축물에 학원이 둘 이상 있는 경우로서 학원의 수용인원이 300명 이상인 학원"],
+      ["3나", 2, "(3) 하나의 건축물에 제1호, 제2호, 제4호부터 제7호까지, 제7호의2부터 제7호의5까지 및 제8호의 다중이용업 중 어느 하나 이상의 다중이용업과 학원이 함께 있는 경우"],
+      ["4", 0, "4. 목욕장업으로서 다음 각 목에 해당하는 것"],
+      ["4가", 1, "가. 하나의 영업장에서 「공중위생관리법」 제2조제1항제3호가목에 따른 목욕장업 중 맥반석ㆍ황토ㆍ옥 등을 직접 또는 간접 가열하여 발생하는 열기나 원적외선 등을 이용하여 땀을 배출하게 할 수 있는 시설 및 설비를 갖춘 것으로서 수용인원(물로 목욕을 할 수 있는 시설부분의 수용인원은 제외한다)이 100명 이상인 것"],
+      ["4나", 1, "나. 「공중위생관리법」 제2조제1항제3호나목의 시설 및 설비를 갖춘 목욕장업"],
+      ["5", 0, "5. 「게임산업진흥에 관한 법률」 제2조제6호ㆍ제6호의2ㆍ제7호 및 제8호의 게임제공업ㆍ인터넷컴퓨터게임시설제공업 및 복합유통게임제공업. 다만, 게임제공업 및 인터넷컴퓨터게임시설제공업의 경우에는 영업장(내부계단으로 연결된 복층구조의 영업장은 제외한다)이 다음 각 목의 어느 하나에 해당하는 층에 설치되고 그 영업장의 주된 출입구가 건축물 외부의 지면과 직접 연결된 구조에 해당하는 경우는 제외한다."],
+      ["5", 1, "가. 지상 1층"],
+      ["5", 1, "나. 지상과 직접 접하는 층"],
+      ["6", 0, "6. 「음악산업진흥에 관한 법률」 제2조제13호에 따른 노래연습장업"],
+      ["7", 0, "7. 「모자보건법」 제2조제10호에 따른 산후조리업"],
+      ["7의2", 0, "7의2. 고시원업[구획된 실(室) 안에 학습자가 공부할 수 있는 시설을 갖추고 숙박 또는 숙식을 제공하는 형태의 영업]"],
+      ["7의3", 0, "7의3. 「사격 및 사격장 안전관리에 관한 법률 시행령」 제2조제1항 및 별표 1에 따른 권총사격장(실내사격장에 한정하며, 같은 조 제1항에 따른 종합사격장에 설치된 경우를 포함한다)"],
+      ["7의4", 0, "7의4. 「체육시설의 설치ㆍ이용에 관한 법률」 제10조제1항제2호에 따른 가상체험 체육시설업(실내에 1개 이상의 별도의 구획된 실을 만들어 골프 종목의 운동이 가능한 시설을 경영하는 영업으로 한정한다)"],
+      ["7의5", 0, "7의5. 「의료법」 제82조제4항에 따른 안마시술소"],
+      ["8", 0, "8. 법 제15조제2항에 따른 화재안전등급(이하 “화재안전등급”이라 한다)이 제11조제1항에 해당하거나 화재발생시 인명피해가 발생할 우려가 높은 불특정다수인이 출입하는 영업으로서 행정안전부령으로 정하는 영업. 이 경우 소방청장은 관계 중앙행정기관의 장과 미리 협의하여야 한다."],
+    ],
+  },
+  "시행규칙": {
+    eff: "2026. 7. 1.", no: "행정안전부령 제628호",
+    lead: "「다중이용업소의 안전관리에 관한 특별법 시행령」(이하 “영”이라 한다) 제2조제8호에서 “행정안전부령으로 정하는 영업”이란 다음 각 호의 어느 하나에 해당하는 영업을 말한다.",
+    rows: [
+      ["1", 0, "1. 전화방업ㆍ화상대화방업 : 구획된 실(室) 안에 전화기ㆍ텔레비전ㆍ모니터 또는 카메라 등 상대방과 대화할 수 있는 시설을 갖춘 형태의 영업"],
+      ["2", 0, "2. 수면방업 : 구획된 실(室) 안에 침대ㆍ간이침대 그 밖에 휴식을 취할 수 있는 시설을 갖춘 형태의 영업"],
+      ["3", 0, "3. 콜라텍업 : 손님이 춤을 추는 시설 등을 갖춘 형태의 영업으로서 주류판매가 허용되지 아니하는 영업"],
+      ["4", 0, "4. 방탈출카페업 : 제한된 시간 내에 방을 탈출하는 놀이 형태의 영업"],
+      ["5", 0, "5. 키즈카페업 : 다음 각 목의 영업"],
+      ["5", 1, "가.「관광진흥법 시행령」 제2조제1항제5호다목에 따른 기타유원시설업으로서 실내공간에서 어린이(「어린이안전관리에 관한 법률」 제3조제1호에 따른 어린이를 말한다. 이하 같다)에게 놀이를 제공하는 영업"],
+      ["5", 1, "나. 실내에 「어린이놀이시설 안전관리법」 제2조제2호 및 같은 법 시행령 별표 2 제13호에 해당하는 어린이놀이시설을 갖춘 영업"],
+      ["5", 1, "다.「식품위생법 시행령」 제21조제8호가목에 따른 휴게음식점영업으로서 실내공간에서 어린이에게 놀이를 제공하고 부수적으로 음식류를 판매ㆍ제공하는 영업"],
+      ["6", 0, "6. 만화카페업 : 만화책 등 다수의 도서를 갖춘 다음 각 목의 영업. 다만, 도서를 대여ㆍ판매만 하는 영업인 경우와 영업장으로 사용하는 바닥면적의 합계가 50제곱미터 미만인 경우는 제외한다."],
+      ["6", 1, "가. 「식품위생법 시행령」 제21조제8호가목에 따른 휴게음식점영업"],
+      ["6", 1, "나. 도서의 열람, 휴식공간 등을 제공할 목적으로 실내에 다수의 구획된 실(室)을 만들거나 입체 형태의 구조물을 설치한 영업"],
+    ],
+  },
+};
+
+// (중략) 규칙: 결과별로 생략할 원문 조각. 판정에 영향을 주는 조건(복층 괄호 등)은 그 결과와 무관할 때만 생략한다.
+// reviewed = 검토한 법의 시행일. 법의 시행일과 다르거나 조각이 원문에 없으면 생략하지 않고 전부 보여준다.
+const MULTIUSE_LAW_CUT_REVIEWED = "2026. 7. 1.";
+const MULTIUSE_LAW_CUTS = (() => {
+  const AREA = "(「건축법 시행령」 제119조제1항제3호에 따라 산정한 면적을 말한다. 이하 같다)";
+  const FOOD_B = "(영업장이 지하층에 설치된 경우에는 그 영업장의 바닥면적 합계가 66제곱미터)";
+  const SHARED_B = "(영업장이 지하층에 설치된 경우에는 그 바닥면적 합계가 66제곱미터)";
+  const DUP_FOOD = "(내부계단으로 연결된 복층구조의 영업장을 제외한다)";
+  const DUP = "(내부계단으로 연결된 복층구조의 영업장은 제외한다)";
+  return {
+    food_basement: { omit: [AREA] },
+    food_duplex: { omit: [AREA, FOOD_B] },
+    food_ground: { omit: [AREA, FOOD_B, DUP_FOOD] },
+    food_excluded: { omit: ["영업장으로 사용하는 바닥면적" + AREA + "의 합계가 100제곱미터" + FOOD_B + " 이상인 것."] },
+    shared_duplex: { omit: [SHARED_B] },
+    shared_ground: { omit: [SHARED_B, DUP] },
+    shared_excluded: { omit: ["영업장 바닥면적의 합계가 100제곱미터" + SHARED_B + " 이상인 것."] },
+    game_ground: { omit: [DUP] },
+    game_multi: { omit: ["영업장" + DUP + "이 다음 각 목의 어느 하나에 해당하는 층에 설치되고 그 영업장의 주된 출입구가 건축물 외부의 지면과 직접 연결된 구조에 해당하는 경우는 제외한다."], hideSub: true },
+    academy_excluded: { omit: ["다음의 어느 하나에 해당하는 것."], hideSub: true },
+  };
+})();
+
+// 결과의 law 문구("시행령 제2조제1호가목 단서")로 원문 위치를 찾는다. 못 찾으면 null → 기존처럼 문구만 표시
+function getMultiuseLawRef(law) {
+  const m = /^(시행령|시행규칙) 제2조제(\d+)호(의\d+)?(?:([가-하])목)?( 단서)?$/.exec(law || "");
+  if (!m) return null;
+  const base = m[2] + (m[3] || "");
+  const key = base + (m[4] || "");
+  const source = MULTIUSE_LAW[m[1]];
+  const baseOf = (k) => k.replace(/[가-하]$/, "");
+  const isTarget = (k) => k === key || (!m[4] && baseOf(k) === base);
+  if (!source.rows.some((r) => isTarget(r[0]))) return null;
+  return { name: m[1], source, base, isTarget, proviso: !!m[5] };
+}
+
+function buildMultiuseLawBox(result) {
+  const ref = getMultiuseLawRef(result.law);
+  if (!ref) return null;
+  const { source, name } = ref;
+  const gap = `<span class="lawtx-gap">(중략)</span>`;
+  const cut = result.lawCut && source.eff === MULTIUSE_LAW_CUT_REVIEWED ? MULTIUSE_LAW_CUTS[result.lawCut] : null;
+  const targets = source.rows.filter((r) => ref.isTarget(r[0]));
+  const cutOk = !!cut && cut.omit.every((s) => targets.some((r) => r[2].includes(s)));
+
+  const box = document.createElement("div");
+  box.className = "lawtx-wrap";
+  box.innerHTML = `
+    <button type="button" class="lawtx-btn" aria-expanded="false"><span>${result.law}</span><b>원문 보기</b></button>
+    <div class="lawtx" hidden>
+      <div class="lawtx-name">다중이용업소의 안전관리에 관한 특별법 ${name}</div>
+      <div class="lawtx-art">제2조(다중이용업)</div>
+      <label class="lawtx-check"><input type="checkbox" checked>해당하는 부분만 보기</label>
+      <div class="lawtx-body"></div>
+      <a class="lawtx-link" href="https://www.law.go.kr/법령/다중이용업소의안전관리에관한특별법${name}/제2조" target="_blank" rel="noopener">법제처에서 보기</a>
+      <div class="lawtx-date"></div>
+    </div>`;
+  const toggle = box.querySelector(".lawtx-btn");
+  const panel = box.querySelector(".lawtx");
+  const check = box.querySelector("input");
+  const body = box.querySelector(".lawtx-body");
+
+  // 체크: 해당 조문만(중략 적용). 해제: 제2조 전체 + 해당 부분 형광
+  const render = () => {
+    const only = check.checked;
+    let html = only ? "" : `<p>${source.lead}</p>`;
+    source.rows.forEach(([key, level, text]) => {
+      const target = ref.isTarget(key);
+      const isMain = target && (level === 0 || key !== ref.base);
+      const isSub = target && level > 0 && (key === ref.base || level === 2);
+      let out = text;
+      if (only) {
+        if (!target && key !== ref.base) return;
+        if (cutOk && target) {
+          if (cut.hideSub && isSub) return;
+          cut.omit.forEach((s) => { out = out.replace(s, gap); });
+        }
+      } else if (target) {
+        const at = ref.proviso ? text.indexOf("다만, ") : 0;
+        if (at >= 0 && isMain && !isSub) out = `${text.slice(0, at)}<mark>${text.slice(at)}</mark>`;
+        // 단서 결과에서 학원 (1)~(3)은 단서가 아니라 본문 조건이라 칠하지 않는다
+        else if (!(ref.proviso && key === "3나")) out = `<mark>${text}</mark>`;
+      }
+      html += `<p class="l${level}">${out}</p>`;
+    });
+    body.innerHTML = html;
+    body.classList.toggle("full", !only);
+    if (only) body.removeAttribute("tabindex"); else body.tabIndex = 0;
+    box.querySelector(".lawtx-date").innerHTML = `${only && cutOk ? "(중략)된 내용은 위 체크를 풀면 모두 보입니다.<br>" : ""}시행 ${source.eff} · ${source.no}`;
+    const mark = only ? null : body.querySelector("mark");
+    body.scrollTop = mark ? Math.max(0, mark.offsetTop - 40) : 0;
+  };
+
+  toggle.addEventListener("click", () => {
+    const open = panel.hidden;
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.querySelector("b").textContent = open ? "원문 닫기" : "원문 보기";
+    if (open) { check.checked = true; render(); }
+  });
+  check.addEventListener("change", render);
+  return box;
+}
 
 const multiuseState = {
   history: [],
@@ -4749,15 +4918,17 @@ function renderMultiuse() {
     const isYes = current.result === "yes";
     const card = document.createElement("div");
     card.className = "wq-card";
+    const lawBox = buildMultiuseLawBox(current);
     card.innerHTML = `
       <div class="insp-result ${isYes ? "insp-comprehensive" : "insp-operational"}">
         <div class="ir-badge">${isYes ? "다중이용업소 해당" : "해당 없음"}</div>
         <div class="ir-title">${isYes ? "다중이용업소에 해당합니다." : "다중이용업소에 해당하지 않습니다."}</div>
         ${current.type ? `<div class="mu-type">${current.type}</div>` : ""}
         <p class="ir-reason">${current.reason}</p>
-        ${current.law ? `<div class="mu-law">${current.law}</div>` : ""}
+        ${current.law && !lawBox ? `<div class="mu-law">${current.law}</div>` : ""}
       </div>
     `;
+    if (lawBox) card.appendChild(lawBox);
     // 법 편입 시기 안내 (해당 업종만)
     if (isYes && current.historyKey) {
       const note = MULTIUSE_HISTORY_NOTE[current.historyKey];
@@ -6088,7 +6259,7 @@ const yearState = {
     yEraChoice: "after2004",
     yOccupancyType: "neighborhood",
     yAutoCalcAreas: "yes",
-    yPermitdate: "2026-12-30",
+    yPermitdate: "2026-12-31",
     yTotalArea: "1500",
     yAboveGroundFloors: "4",
     yBasementFloors: "0",

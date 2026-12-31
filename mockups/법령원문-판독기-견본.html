@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="../">
+<title>판독기 법령 원문 보기 견본</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body { max-width: 460px; padding: 16px; min-height: auto; }
+  .mk-top h1 { font-size: 18px; margin: 0 0 6px; letter-spacing: -0.4px; }
+  .mk-top p { margin: 0 0 12px; color: var(--text-muted); font-size: 13px; line-height: 1.7; word-break: keep-all; }
+  .mk-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+  .mk-pick button { min-height: 44px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text-muted); font: inherit; font-size: 12px; cursor: pointer; word-break: keep-all; }
+  .mk-pick button[aria-pressed="true"] { border-color: var(--text-muted); color: var(--text); font-weight: 700; }
+  .mk-theme { grid-column: 1 / -1; }
+  .mk-phone { border: 1px solid var(--border2); border-radius: 18px; overflow: hidden; background: var(--bg); }
+  .mk-phone .topbar { position: static; }
+  .mk-phone .scroll-content { padding: 14px; }
+
+  @media (max-width: 480px) { body { padding: 8px; } .mk-phone { border: 0; border-radius: 0; } .mk-phone .scroll-content { padding: 8px 0; } .mk-phone .wq-card { padding: 14px; } }
+  /* ── 여기부터가 앱에 새로 들어갈 부분 ── */
+  .lawtx-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--border2); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+  .lawtx-btn b { font-weight: 700; white-space: nowrap; }
+  .lawtx-btn span { color: var(--text-muted); word-break: keep-all; }
+  .lawtx { margin: 8px 0 16px; padding: 16px; border: 1px solid var(--border2); border-radius: 10px; background: var(--surface); text-align: left; }
+  .lawtx[hidden] { display: none; }
+  .lawtx-name { font-size: 12px; line-height: 1.6; color: var(--text-muted); word-break: keep-all; }
+  .lawtx-art { margin: 2px 0 12px; font-size: 14px; font-weight: 700; color: var(--text); }
+  .lawtx p { margin: 0 0 10px; font-size: 14px; line-height: 1.8; color: var(--text); word-break: normal; overflow-wrap: anywhere; }
+  .lawtx p.l1 { padding-left: 10px; }
+  .lawtx p.l2 { padding-left: 20px; }
+  .lawtx mark { background: rgba(249, 171, 0, 0.24); color: inherit; border-radius: 3px; padding: 1px 0; }
+  .lawtx-check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 10px; border-bottom: 1px solid var(--border); color: var(--text); font-size: 13px; cursor: pointer; }
+  .lawtx-check input { width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--red); cursor: pointer; }
+  .lawtx.full .lawtx-body { position: relative; max-height: 50vh; overflow-y: auto; }
+  .lawtx-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .lawtx-foot button, .lawtx-foot a { flex: 1 1 130px; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); color: var(--text); font: inherit; font-size: 12px; text-decoration: none; cursor: pointer; }
+  .lawtx-gap { color: var(--text-muted); font-size: 12px; }
+  .lawtx-date { margin-top: 12px; font-size: 11px; line-height: 1.6; color: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<div class="mk-top">
+  <h1>판독기 결과 · 법령 원문 보기 견본</h1>
+  <p>예시를 고른 뒤 결과 아래 "원문 보기"를 누르세요. "해당하는 부분만 보기" 체크를 풀면 조 전체에서 해당 부분이 형광으로 표시됩니다. 조문은 법제처에서 가져온 실제 현행 원문입니다.</p>
+</div>
+
+<div class="mk-pick" id="pick"></div>
+
+<div class="mk-phone">
+  <div class="topbar">
+    <button class="back-btn" type="button">←</button>
+    <span class="tb-title">다중이용업소 해당 여부 판독기</span>
+  </div>
+  <div class="scroll-content"><div class="wq-card" id="card"></div></div>
+</div>
+
+<script>
+// 시행령 제2조 현행 원문. [호 번호, 들여쓰기, 문장]
+const LEAD = "「다중이용업소의 안전관리에 관한 특별법」(이하 “법”이라 한다) 제2조제1항제1호에서 “대통령령으로 정하는 영업”이란 다음 각 호의 영업을 말한다. 다만, 영업을 옥외 시설 또는 옥외 장소에서 하는 경우 그 영업은 제외한다.";
+const FOOD_EXC = "다만, 영업장(내부계단으로 연결된 복층구조의 영업장을 제외한다)이 다음의 어느 하나에 해당하는 층에 설치되고 그 영업장의 주된 출입구가 건축물 외부의 지면과 직접 연결되는 곳에서 하는 영업을 제외한다.";
+const ART = [
+  ["1", 0, "1. 「식품위생법 시행령」 제21조제8호에 따른 식품접객업 중 다음 각 목의 어느 하나에 해당하는 것"],
+  ["1가", 1, "가. 휴게음식점영업ㆍ제과점영업 또는 일반음식점영업으로서 영업장으로 사용하는 바닥면적(「건축법 시행령」 제119조제1항제3호에 따라 산정한 면적을 말한다. 이하 같다)의 합계가 100제곱미터(영업장이 지하층에 설치된 경우에는 그 영업장의 바닥면적 합계가 66제곱미터) 이상인 것. " + FOOD_EXC],
+  ["1가", 2, "1) 지상 1층"],
+  ["1가", 2, "2) 지상과 직접 접하는 층"],
+  ["1나", 1, "나. 단란주점영업과 유흥주점영업"],
+  ["1의2", 0, "1의2. 「식품위생법 시행령」 제21조제9호에 따른 공유주방 운영업 중 휴게음식점영업ㆍ제과점영업 또는 일반음식점영업에 사용되는 공유주방을 운영하는 영업으로서 영업장 바닥면적의 합계가 100제곱미터(영업장이 지하층에 설치된 경우에는 그 바닥면적 합계가 66제곱미터) 이상인 것. 다만, 영업장(내부계단으로 연결된 복층구조의 영업장은 제외한다)이 다음 각 목의 어느 하나에 해당하는 층에 설치되고 그 영업장의 주된 출입구가 건축물 외부의 지면과 직접 연결되는 곳에서 하는 영업은 제외한다."],
+  ["1의2", 1, "가. 지상 1층"],
+  ["1의2", 1, "나. 지상과 직접 접하는 층"],
+  ["2", 0, "2. 「영화 및 비디오물의 진흥에 관한 법률」 제2조제10호, 같은 조 제16호가목ㆍ나목 및 라목에 따른 영화상영관ㆍ비디오물감상실업ㆍ비디오물소극장업 및 복합영상물제공업"],
+  ["3", 0, "3. 「학원의 설립ㆍ운영 및 과외교습에 관한 법률」 제2조제1호에 따른 학원(이하 “학원”이라 한다)으로서 다음 각 목의 어느 하나에 해당하는 것"],
+  ["3", 1, "가. 「소방시설 설치 및 관리에 관한 법률 시행령」 별표 7에 따라 산정된 수용인원(이하 “수용인원”이라 한다)이 300명 이상인 것"],
+  ["3", 1, "나. 수용인원 100명 이상 300명 미만으로서 다음의 어느 하나에 해당하는 것. 다만, 학원으로 사용하는 부분과 다른 용도로 사용하는 부분(학원의 운영권자를 달리하는 학원과 학원을 포함한다)이 「건축법 시행령」 제46조에 따른 방화구획으로 나누어진 경우는 제외한다."],
+  ["3", 2, "(1) 하나의 건축물에 학원과 기숙사가 함께 있는 학원"],
+  ["3", 2, "(2) 하나의 건축물에 학원이 둘 이상 있는 경우로서 학원의 수용인원이 300명 이상인 학원"],
+  ["3", 2, "(3) 하나의 건축물에 제1호, 제2호, 제4호부터 제7호까지, 제7호의2부터 제7호의5까지 및 제8호의 다중이용업 중 어느 하나 이상의 다중이용업과 학원이 함께 있는 경우"],
+  ["4", 0, "4. 목욕장업으로서 다음 각 목에 해당하는 것"],
+  ["4", 1, "가. 하나의 영업장에서 「공중위생관리법」 제2조제1항제3호가목에 따른 목욕장업 중 맥반석ㆍ황토ㆍ옥 등을 직접 또는 간접 가열하여 발생하는 열기나 원적외선 등을 이용하여 땀을 배출하게 할 수 있는 시설 및 설비를 갖춘 것으로서 수용인원(물로 목욕을 할 수 있는 시설부분의 수용인원은 제외한다)이 100명 이상인 것"],
+  ["4", 1, "나. 「공중위생관리법」 제2조제1항제3호나목의 시설 및 설비를 갖춘 목욕장업"],
+  ["5", 0, "5. 「게임산업진흥에 관한 법률」 제2조제6호ㆍ제6호의2ㆍ제7호 및 제8호의 게임제공업ㆍ인터넷컴퓨터게임시설제공업 및 복합유통게임제공업. 다만, 게임제공업 및 인터넷컴퓨터게임시설제공업의 경우에는 영업장(내부계단으로 연결된 복층구조의 영업장은 제외한다)이 다음 각 목의 어느 하나에 해당하는 층에 설치되고 그 영업장의 주된 출입구가 건축물 외부의 지면과 직접 연결된 구조에 해당하는 경우는 제외한다."],
+  ["5", 1, "가. 지상 1층"],
+  ["5", 1, "나. 지상과 직접 접하는 층"],
+  ["6", 0, "6. 「음악산업진흥에 관한 법률」 제2조제13호에 따른 노래연습장업"],
+  ["7", 0, "7. 「모자보건법」 제2조제10호에 따른 산후조리업"],
+  ["7의2", 0, "7의2. 고시원업[구획된 실(室) 안에 학습자가 공부할 수 있는 시설을 갖추고 숙박 또는 숙식을 제공하는 형태의 영업]"],
+  ["7의3", 0, "7의3. 「사격 및 사격장 안전관리에 관한 법률 시행령」 제2조제1항 및 별표 1에 따른 권총사격장(실내사격장에 한정하며, 같은 조 제1항에 따른 종합사격장에 설치된 경우를 포함한다)"],
+  ["7의4", 0, "7의4. 「체육시설의 설치ㆍ이용에 관한 법률」 제10조제1항제2호에 따른 가상체험 체육시설업(실내에 1개 이상의 별도의 구획된 실을 만들어 골프 종목의 운동이 가능한 시설을 경영하는 영업으로 한정한다)"],
+  ["7의5", 0, "7의5. 「의료법」 제82조제4항에 따른 안마시술소"],
+  ["8", 0, "8. 법 제15조제2항에 따른 화재안전등급(이하 “화재안전등급”이라 한다)이 제11조제1항에 해당하거나 화재발생시 인명피해가 발생할 우려가 높은 불특정다수인이 출입하는 영업으로서 행정안전부령으로 정하는 영업. 이 경우 소방청장은 관계 중앙행정기관의 장과 미리 협의하여야 한다."],
+];
+
+// 시행규칙 제2조 현행 원문
+const RULE_LEAD = "「다중이용업소의 안전관리에 관한 특별법 시행령」(이하 “영”이라 한다) 제2조제8호에서 “행정안전부령으로 정하는 영업”이란 다음 각 호의 어느 하나에 해당하는 영업을 말한다.";
+const RULE_ART = [
+  ["1", 0, "1. 전화방업ㆍ화상대화방업 : 구획된 실(室) 안에 전화기ㆍ텔레비전ㆍ모니터 또는 카메라 등 상대방과 대화할 수 있는 시설을 갖춘 형태의 영업"],
+  ["2", 0, "2. 수면방업 : 구획된 실(室) 안에 침대ㆍ간이침대 그 밖에 휴식을 취할 수 있는 시설을 갖춘 형태의 영업"],
+  ["3", 0, "3. 콜라텍업 : 손님이 춤을 추는 시설 등을 갖춘 형태의 영업으로서 주류판매가 허용되지 아니하는 영업"],
+  ["4", 0, "4. 방탈출카페업 : 제한된 시간 내에 방을 탈출하는 놀이 형태의 영업"],
+  ["5", 0, "5. 키즈카페업 : 다음 각 목의 영업"],
+  ["5", 1, "가.「관광진흥법 시행령」 제2조제1항제5호다목에 따른 기타유원시설업으로서 실내공간에서 어린이(「어린이안전관리에 관한 법률」 제3조제1호에 따른 어린이를 말한다. 이하 같다)에게 놀이를 제공하는 영업"],
+  ["5", 1, "나. 실내에 「어린이놀이시설 안전관리법」 제2조제2호 및 같은 법 시행령 별표 2 제13호에 해당하는 어린이놀이시설을 갖춘 영업"],
+  ["5", 1, "다.「식품위생법 시행령」 제21조제8호가목에 따른 휴게음식점영업으로서 실내공간에서 어린이에게 놀이를 제공하고 부수적으로 음식류를 판매ㆍ제공하는 영업"],
+  ["6", 0, "6. 만화카페업 : 만화책 등 다수의 도서를 갖춘 다음 각 목의 영업. 다만, 도서를 대여ㆍ판매만 하는 영업인 경우와 영업장으로 사용하는 바닥면적의 합계가 50제곱미터 미만인 경우는 제외한다."],
+  ["6", 1, "가. 「식품위생법 시행령」 제21조제8호가목에 따른 휴게음식점영업"],
+  ["6", 1, "나. 도서의 열람, 휴식공간 등을 제공할 목적으로 실내에 다수의 구획된 실(室)을 만들거나 입체 형태의 구조물을 설치한 영업"],
+];
+// (중략) 규칙: 남길 원문 조각을 순서대로 적는다. 조각 사이가 (중략)이 된다.
+// reviewed = 이 조각을 검토한 법의 시행일. 법의 시행일이 달라지거나 조각이 원문과 다르면 자르지 않고 전부 보여준다.
+const CUTS = {
+  // 2층: 지상층 100㎡ 기준 + 층 요건. 면적 산정 방법, 지하층 66㎡, 복층 괄호는 이 판정과 무관해 생략
+  food_upper: { reviewed: "2026. 7. 1.", key: "1가", keep: [
+    "가. 휴게음식점영업ㆍ제과점영업 또는 일반음식점영업으로서 영업장으로 사용하는 바닥면적",
+    "의 합계가 100제곱미터",
+    " 이상인 것. 다만, 영업장",
+    "이 다음의 어느 하나에 해당하는 층에 설치되고 그 영업장의 주된 출입구가 건축물 외부의 지면과 직접 연결되는 곳에서 하는 영업을 제외한다.",
+  ] },
+  // 1층 제외: 면적 기준만 생략. 복층 괄호는 제외를 못 받는 조건이라 반드시 남긴다
+  food_excluded: { reviewed: "2026. 7. 1.", key: "1가", keep: [
+    "가. 휴게음식점영업ㆍ제과점영업 또는 일반음식점영업으로서 ",
+    FOOD_EXC,
+  ] },
+};
+function cutText(text, cut, eff) {
+  if (!cut || cut.reviewed !== eff) return null;
+  let pos = 0, out = "";
+  for (const seg of cut.keep) {
+    const at = text.indexOf(seg, pos);
+    if (at < 0) return null;
+    if (at > pos) out += `<span class="lawtx-gap">(중략)</span>${/\s$/.test(out) ? " " : ""}`;
+    out += seg;
+    pos = at + seg.length;
+  }
+  return pos < text.length ? out + ` <span class="lawtx-gap">(중략)</span>` : out;
+}
+const LAWS = {
+  decree: { name: "시행령", eff: "2026. 7. 1.", lead: LEAD, art: ART, date: "시행 2026. 7. 1. · 대통령령 제36432호" },
+  rule: { name: "시행규칙", eff: "2026. 7. 1.", lead: RULE_LEAD, art: RULE_ART, date: "시행 2026. 7. 1. · 행정안전부령 제628호" },
+};
+
+// 결과 문구(type·reason)는 현재 app.js 그대로. 시행규칙 근거 표기만 별표 1의2 → 제2조로 바로잡음
+const CASES = [
+  { tab: "노래연습장", yes: true, type: "노래연습장업", law: "시행령 제2조제6호", reason: "노래연습장업은 다중이용업소에 해당합니다.", keys: ["6"] },
+  { tab: "음식점 (2층)", yes: true, type: "휴게음식점·제과점·일반음식점", law: "시행령 제2조제1호가목", reason: "지상 1층·지상 직접 접하는 층이 아닌 곳에 영업장이 있으므로 다중이용업소에 해당합니다.", keys: ["1", "1가"], cut: CUTS.food_upper },
+  { tab: "음식점 (1층, 제외)", yes: false, type: "", law: "시행령 제2조제1호가목 단서", reason: "지상 1층 또는 지상과 직접 접하는 층에 있고 주된 출입구가 건물 외부 지면과 직접 연결되어 있어 다중이용업소 적용에서 제외됩니다.", keys: ["1", "1가"], mark: FOOD_EXC, cut: CUTS.food_excluded },
+  { tab: "키즈카페 (시행규칙)", yes: true, type: "키즈카페업", law: "시행규칙 제2조제5호", reason: "키즈카페업은 다중이용업소에 해당합니다.", src: "rule", keys: ["5"] },
+];
+
+const LAW_URL = "https://www.law.go.kr/법령/다중이용업소의안전관리에관한특별법";
+let cur = 0, open = false, full = false;
+
+function lawBox(c) {
+  const L = LAWS[c.src || "decree"];
+  let trimmed = false;
+  const rows = L.art.filter((r) => full || c.keys.includes(r[0])).map(([k, lv, t]) => {
+    // 체크 해제(전체 보기)일 때만 형광 표시. 단서가 근거면 그 문장만 칠한다
+    let body = t;
+    if (!full && lv === 1 && c.cut && c.cut.key === k) {
+      const short = cutText(t, c.cut, L.eff);
+      if (short) { body = short; trimmed = true; }
+    }
+    if (full && k === c.keys[c.keys.length - 1]) {
+      const target = c.mark && t.includes(c.mark) ? c.mark : t;
+      body = t.replace(target, `<mark>${target}</mark>`);
+    }
+    return `<p class="l${lv}">${body}</p>`;
+  }).join("");
+  return `<div class="lawtx${full ? " full" : ""}" id="lawtx" ${open ? "" : "hidden"}>
+    <div class="lawtx-name">다중이용업소의 안전관리에 관한 특별법 ${L.name}</div>
+    <div class="lawtx-art">제2조(다중이용업)</div>
+    <label class="lawtx-check"><input type="checkbox" id="onlyChk" ${full ? "" : "checked"}>해당하는 부분만 보기</label>
+    <div class="lawtx-body" ${full ? 'tabindex="0"' : ""}>${full ? `<p>${L.lead}</p>` : ""}${rows}</div>
+    <div class="lawtx-foot">
+      <a href="${LAW_URL}${L.name}/제2조" target="_blank" rel="noopener">법제처에서 보기</a>
+    </div>
+    <div class="lawtx-date">${trimmed ? "(중략)된 내용은 위 체크를 풀면 모두 보입니다.<br>" : ""}${L.date}</div>
+  </div>`;
+}
+
+function render() {
+  const c = CASES[cur];
+  document.getElementById("pick").innerHTML = CASES.map((x, i) => `<button type="button" data-i="${i}" aria-pressed="${i === cur}">${x.tab}</button>`).join("")
+    + `<button type="button" class="mk-theme" id="themeBtn">밝은 화면 / 어두운 화면 바꾸기</button>`;
+  const action = `<button type="button" class="lawtx-btn" id="openBtn" aria-expanded="${open}" aria-controls="lawtx"><span>${c.law}</span><b>${open ? "원문 닫기" : "원문 보기"}</b></button>`;
+  document.getElementById("card").innerHTML = `
+    <div class="insp-result ${c.yes ? "insp-comprehensive" : "insp-operational"}">
+      <div class="ir-badge">${c.yes ? "다중이용업소 해당" : "해당 없음"}</div>
+      <div class="ir-title">${c.yes ? "다중이용업소에 해당합니다." : "다중이용업소에 해당하지 않습니다."}</div>
+      ${c.type ? `<div class="mu-type">${c.type}</div>` : ""}
+      <p class="ir-reason">${c.reason}</p>
+    </div>
+    ${action}${lawBox(c)}
+    <button type="button" class="btn btn-ghost" style="width:100%">이전으로</button>
+    <button type="button" class="btn-restart">처음부터 다시</button>`;
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.i) { cur = +b.dataset.i; open = false; full = false; }
+  else if (b.id === "openBtn") { open = !open; full = false; }
+  else if (b.id === "themeBtn") {
+    const h = document.documentElement;
+    h.dataset.theme = h.dataset.theme === "dark" ? "official" : "dark";
+  } else return;
+  render();
+});
+document.addEventListener("change", (e) => {
+  if (e.target.id !== "onlyChk") return;
+  full = !e.target.checked;
+  render();
+  document.getElementById("onlyChk").focus({ preventScroll: true });
+  // 전체 보기에서는 형광 부분이 바로 보이게 조문 칸 안에서만 스크롤
+  const m = document.querySelector(".lawtx-body mark");
+  if (m) { const p = m.closest("p"); p.parentElement.scrollTop = p.offsetTop - 40 + (m.offsetTop - p.offsetTop); }
+});
+render();
+</script>
+</body>
+</html>

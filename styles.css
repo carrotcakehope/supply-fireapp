@@ -4085,6 +4085,69 @@ html[data-theme="blossom"] #date-content .info-box.amber { border-left-color: va
   color: var(--text-dim);
 }
 
+/* 판독기 결과: 법령 원문 보기 */
+.lawtx-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.lawtx-btn b { font-weight: 700; white-space: nowrap; }
+.lawtx-btn span { color: var(--text-muted); word-break: keep-all; }
+.lawtx {
+  margin-top: 8px;
+  padding: 16px;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.lawtx[hidden] { display: none; }
+.lawtx-name { font-size: 12px; line-height: 1.6; color: var(--text-muted); word-break: keep-all; }
+.lawtx-art { margin-top: 2px; font-size: 14px; font-weight: 700; color: var(--text); }
+.lawtx-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+.lawtx-check input { width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--red); cursor: pointer; }
+.lawtx-body p { margin: 0 0 10px; font-size: 14px; line-height: 1.8; color: var(--text); word-break: normal; overflow-wrap: anywhere; }
+.lawtx-body p.l1 { padding-left: 10px; }
+.lawtx-body p.l2 { padding-left: 20px; }
+.lawtx-body.full { position: relative; max-height: 50vh; overflow-y: auto; }
+.lawtx-body mark { background: rgba(249, 171, 0, 0.24); color: inherit; border-radius: 3px; padding: 1px 0; }
+.lawtx-gap { color: var(--text-muted); font-size: 12px; }
+.lawtx-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface2);
+  color: var(--text);
+  font-size: 12px;
+  text-decoration: none;
+}
+.lawtx-date { margin-top: 12px; font-size: 11px; line-height: 1.6; color: var(--text-muted); }
+
 /* ?�?� Toast Notification ?�?� */
 .toast {
   position: fixed;
