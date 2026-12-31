@@ -4513,8 +4513,17 @@ const multiuseNodes = {
     title: "영업장 바닥면적 합계가 66㎡ 이상인가요?",
     help: "영업장으로 사용하는 바닥면적의 합계 기준입니다.",
     options: [
-      { label: "예 (66㎡ 이상)", next: { result: "yes", historyKey: "food_basement", lawCut: "food_basement", type: "휴게음식점·제과점·일반음식점", law: "시행령 제2조제1호가목", reason: "지하층 영업장으로 바닥면적 합계가 66㎡ 이상이므로 다중이용업소에 해당합니다." } },
+      { label: "예 (66㎡ 이상)", next: "food_direct_b" },
       { label: "아니오 (66㎡ 미만)", next: { result: "no", type: "", law: "", reason: "지하층 영업장이나 바닥면적 합계가 66㎡ 미만이므로 다중이용업소에 해당하지 않습니다." } },
+    ],
+  },
+  // 지하층 단서(지상 접함 + 출입구 외부 직접 연결, 내부계단 복층 제외)는 질문 하나로만 묻는다. 나누지 말 것
+  food_direct_b: {
+    title: "지하층이 지상과 직접 접하고, 주된 출입구가 건물 외부 지면과 직접 연결되나요?",
+    help: "경사지 건물처럼 지하층이지만 바깥 지면으로 바로 드나드는 경우입니다. 내부계단으로 연결된 복층구조 영업장이면 '아니오'를 선택하세요.",
+    options: [
+      { label: "예 (둘 다 맞음)", next: { result: "no", type: "", law: "시행령 제2조제1호가목 단서", lawCut: "food_excluded", reason: "지하층이지만 지상과 직접 접하고 주된 출입구가 건물 외부 지면과 직접 연결되어 있어 다중이용업소 적용에서 제외됩니다." } },
+      { label: "아니오 (일반적인 지하층 등)", next: { result: "yes", historyKey: "food_basement", lawCut: "food_basement", type: "휴게음식점·제과점·일반음식점", law: "시행령 제2조제1호가목", reason: "지하층 영업장으로 바닥면적 합계가 66㎡ 이상이므로 다중이용업소에 해당합니다." } },
     ],
   },
   food_area_g: {
@@ -4563,8 +4572,16 @@ const multiuseNodes = {
     title: "영업장 바닥면적 합계가 66㎡ 이상인가요?",
     help: "",
     options: [
-      { label: "예 (66㎡ 이상)", next: { result: "yes", historyKey: "shared_food", type: "공유주방 운영업", law: "시행령 제2조제1호의2", reason: "지하층 공유주방으로 바닥면적 합계 66㎡ 이상이므로 다중이용업소에 해당합니다." } },
+      { label: "예 (66㎡ 이상)", next: "shared_direct_b" },
       { label: "아니오 (66㎡ 미만)", next: { result: "no", type: "", law: "", reason: "바닥면적 합계가 66㎡ 미만이므로 다중이용업소에 해당하지 않습니다." } },
+    ],
+  },
+  shared_direct_b: {
+    title: "지하층이 지상과 직접 접하고, 주된 출입구가 건물 외부 지면과 직접 연결되나요?",
+    help: "경사지 건물처럼 지하층이지만 바깥 지면으로 바로 드나드는 경우입니다. 내부계단으로 연결된 복층구조 영업장이면 '아니오'를 선택하세요.",
+    options: [
+      { label: "예 (둘 다 맞음)", next: { result: "no", type: "", law: "시행령 제2조제1호의2 단서", lawCut: "shared_excluded", reason: "지하층이지만 지상과 직접 접하고 주된 출입구가 건물 외부 지면과 직접 연결되어 있어 다중이용업소 적용에서 제외됩니다." } },
+      { label: "아니오 (일반적인 지하층 등)", next: { result: "yes", historyKey: "shared_food", type: "공유주방 운영업", law: "시행령 제2조제1호의2", reason: "지하층 공유주방으로 바닥면적 합계 66㎡ 이상이므로 다중이용업소에 해당합니다." } },
     ],
   },
   shared_area_g: {
