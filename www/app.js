@@ -5565,45 +5565,59 @@ function buildKeyLawPanel(law, omit) {
 
 // styles.css의 .klaw-side 폭 조건과 같아야 한다
 const keyLawWide = window.matchMedia("(min-width: 960px)");
-keyLawWide.addEventListener("change", () => renderKeyLaw());
+keyLawWide.addEventListener("change", () => {
+  closeKeyLawSheet();
+  renderKeyLaw();
+});
 
-// 한 줄 답. 줄을 누르면 설명과 조문 원문이 바로 나온다 (좁은 화면은 줄 아래, 넓은 화면은 오른쪽 칸)
+// 좁은 화면에서 법령을 보여주는 아래 창
+const keyLawSheet = document.createElement("div");
+keyLawSheet.className = "klaw-sheet hidden";
+keyLawSheet.innerHTML = `
+  <div class="klaw-sheet-box" role="dialog" aria-modal="true" aria-label="근거 법령">
+    <div class="klaw-sheet-body"></div>
+    <button type="button" class="klaw-sheet-close">닫기</button>
+  </div>`;
+document.body.appendChild(keyLawSheet);
+keyLawSheet.addEventListener("click", (e) => {
+  if (e.target === keyLawSheet || e.target.closest(".klaw-sheet-close")) closeKeyLawSheet();
+});
+
+// 열려 있던 창을 닫았으면 true (뒤로가기 처리에서도 쓴다)
+function closeKeyLawSheet() {
+  if (keyLawSheet.classList.contains("hidden")) return false;
+  keyLawSheet.classList.add("hidden");
+  screens.keyLaw.inert = false;
+  document.querySelector('#key-law-content .klaw-line[aria-current="true"]')?.focus({ preventScroll: true });
+  return true;
+}
+
+// 한 줄 답. 줄을 누르면 설명과 조문 원문이 바로 나온다 (넓은 화면은 오른쪽 칸, 좁은 화면은 아래 창)
+// 목록 안에서 펼치지 말 것: 먼저 열린 긴 원문이 닫힐 때 목록이 밀려 화면이 튄다
 function buildKeyLawRow(row, omit) {
   const el = document.createElement("div");
   el.className = "klaw-row";
   el.innerHTML = `
-    <button type="button" class="klaw-line" aria-expanded="false">
+    <button type="button" class="klaw-line">
       <span>${row.label}${row.ex ? ` <em>예외</em>` : ""}</span><strong>${row.value}</strong>
-    </button>
-    <div class="klaw-more" hidden>
-      ${row.sub ? `<p>${row.sub}</p>` : ""}
-      <div class="klaw-panel"></div>
-    </div>`;
+    </button>`;
   const line = el.querySelector(".klaw-line");
-  const more = el.querySelector(".klaw-more");
-  const panel = el.querySelector(".klaw-panel");
   line.addEventListener("click", () => {
-    // 넓은 화면: 목록은 그대로 두고 오른쪽 칸에 보여준다. 목록 안에서 펼치면 위쪽 원문이 닫힐 때 누른 줄이 튄다
-    if (keyLawWide.matches) {
-      document.querySelectorAll("#key-law-content .klaw-line").forEach((l) => l.setAttribute("aria-expanded", String(l === line)));
-      const side = document.querySelector("#key-law-content .klaw-side");
-      side.innerHTML = `
-        <div class="klaw-side-head"><span>${row.label}</span><strong>${row.value}</strong></div>
-        ${row.sub ? `<p>${row.sub}</p>` : ""}
-        <div class="klaw-panel"></div>`;
-      side.querySelector(".klaw-panel").append(...row.laws.map((law) => buildKeyLawPanel(law, omit)));
-      side.scrollTop = 0;
-      return;
+    document.querySelectorAll("#key-law-content .klaw-line").forEach((l) => l.toggleAttribute("aria-current", false));
+    line.setAttribute("aria-current", "true");
+    const wide = keyLawWide.matches;
+    const box = wide ? document.querySelector("#key-law-content .klaw-side") : keyLawSheet.querySelector(".klaw-sheet-body");
+    box.innerHTML = `
+      <div class="klaw-side-head"><span>${row.label}</span><strong>${row.value}</strong></div>
+      ${row.sub ? `<p>${row.sub}</p>` : ""}
+      <div class="klaw-panel"></div>`;
+    box.querySelector(".klaw-panel").append(...row.laws.map((law) => buildKeyLawPanel(law, omit)));
+    if (!wide) {
+      keyLawSheet.classList.remove("hidden");
+      screens.keyLaw.inert = true;
+      keyLawSheet.querySelector(".klaw-sheet-close").focus({ preventScroll: true });
     }
-    const open = more.hidden;
-    const top = line.getBoundingClientRect().top;
-    // 한 번에 하나만: 먼저 열려 있던 줄을 닫는다
-    if (open) document.querySelectorAll('#key-law-content .klaw-line[aria-expanded="true"]').forEach((other) => other.click());
-    panel.replaceChildren(...(open ? row.laws.map((law) => buildKeyLawPanel(law, omit)) : []));
-    more.hidden = !open;
-    line.setAttribute("aria-expanded", String(open));
-    // 위쪽 원문이 닫혀도 누른 줄이 제자리에 있게 한다
-    window.scrollBy({ top: line.getBoundingClientRect().top - top, behavior: "instant" });
+    box.scrollTop = 0;
   });
   return el;
 }
@@ -18583,6 +18597,9 @@ history.replaceState({ screen: 'home' }, '');
       return;
     }
 
+    // 핵심 법령의 아래 창이 열려 있으면 창만 닫기
+    if (closeKeyLawSheet()) return;
+
     const current = getCurrentScreen();
     if (window.__bl) window.__bl('HB scr=' + current + ' len=' + history.length);
 
@@ -21337,7 +21354,7 @@ function goToRgGuideSection(tab, sectionId) {
       },
     },
     {
-      icon: "i-clip:amber", title: "자체점검 가이드", desc: "자체점검 실시결과 보고서 작성·읽기 안내",
+      icon: "i-inspect:amber", title: "자체점검 가이드", desc: "자체점검 실시결과 보고서 작성·읽기 안내",
       keywords: ["보고서", "읽는법", "자체점검", "작성", "점검표", "가이드"],
       action: () => { showScreen("reportGuide"); },
     },
@@ -21403,7 +21420,7 @@ function goToRgGuideSection(tab, sectionId) {
       action: () => showScreen("sites"),
     },
     ...KEY_LAW_TOPICS.map((t) => ({
-      icon: "i-highlight:blue", title: t.title, desc: "핵심 법령 · " + t.desc,
+      icon: "i-scale:blue", title: t.title, desc: "핵심 법령 · " + t.desc,
       keywords: ["핵심 법령", keyLawFieldOf(t), "법령", "원문", t.title, t.desc],
       action: () => openKeyLaw(t.id),
     })),
@@ -21985,7 +22002,7 @@ function goToRgGuideSection(tab, sectionId) {
     { id: "open-explorer", short: "소방시설 탐색기", icon: "i-ext:fire" },
     { id: "open-multiuse-decoder", short: "다중이용업소 탐색기", icon: "i-exit:green" },
     { id: "open-date-calculator", short: "법정기한 계산기", icon: "i-alarm:blue" },
-    { id: "open-report-guide", short: "자체점검 가이드", icon: "i-clip:amber" },
+    { id: "open-report-guide", short: "자체점검 가이드", icon: "i-inspect:amber" },
     { id: "open-facilities", short: "소방시설 도감", icon: "i-index:purple" },
     { id: "open-occupancy-calculator", short: "유틸리티 도구함", icon: "i-toolbox:amber" },
     { id: "open-building-register", short: "건축물대장 조회", icon: "i-plan:blue" },
