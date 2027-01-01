@@ -17940,6 +17940,18 @@ history.replaceState({ screen: 'home' }, '');
     setInstalledFlag(true);
   });
 
+  // ── 이용 안내의 설치 방법 탭: 지금 쓰는 기기 것을 먼저 보여준다 ──
+  const giTabs = document.querySelectorAll('[data-gi-tab]');
+  function showInstallTab(key) {
+    giTabs.forEach(function (b) {
+      const on = b.dataset.giTab === key;
+      b.setAttribute('aria-selected', String(on));
+      document.getElementById('gi-' + b.dataset.giTab).hidden = !on;
+    });
+  }
+  giTabs.forEach(function (b) { b.addEventListener('click', function () { showInstallTab(b.dataset.giTab); }); });
+  showInstallTab(isIOS ? 'iphone' : isAndroid ? 'android' : 'pc');
+
   // ── 메인 바로가기 버튼: 앱으로 실행 중이거나 이미 설치돼 있으면 숨김 ──
   const cardBtn = document.getElementById('open-install-guide');
   if (cardBtn) {

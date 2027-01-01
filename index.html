@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>예방업무 어시스턴트</title>
-  <link rel="stylesheet" href="./styles.css?v=307">
+  <link rel="stylesheet" href="./styles.css?v=310">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap">
@@ -844,8 +844,8 @@
       <div class="guide-hero">
         <div>
           <div class="guide-hero-kicker">HOW TO USE</div>
-          <h2 class="guide-hero-title">7가지 도구, 이렇게 쓰세요</h2>
-          <p class="guide-hero-desc">각 기능을 탭하면 사용법과 주의사항을 확인할 수 있습니다.</p>
+          <h2 class="guide-hero-title">8가지 메뉴, 이렇게 쓰세요</h2>
+          <p class="guide-hero-desc">메뉴를 누르면 사용 방법과 참고할 점을 볼 수 있습니다. 화면 위 <strong>근거 법령</strong> 버튼이 있는 메뉴에서는 관련 법령도 바로 볼 수 있습니다.</p>
         </div>
         <div class="guide-hero-btns">
           <button id="open-intro-video" class="guide-intro-video-btn" type="button">소개 영상 보기</button>
@@ -867,76 +867,76 @@
             <span class="guide-tool-chevron">›</span>
           </summary>
           <div class="guide-tool-body">
-            <p class="guide-tool-desc">건물 조건을 입력하면 설치 의무가 있는 소방시설 목록을 확인하고, 시설명을 눌러 역할·설치 위치·주의사항 등 상세 내용을 볼 수 있습니다.</p>
+            <p class="guide-tool-desc">건축허가일과 건물 조건을 입력하면 허가 당시 법령에 따라 설치해야 하는 소방시설을 알려줍니다.</p>
             <div class="guide-steps">
-              <div class="guide-step"><span class="gs-num">1</span><span>건물 용도·건축허가일 등 기본 조건 선택</span></div>
-              <div class="guide-step"><span class="gs-num">2</span><span>연면적·층수·지하층 등 세부 조건 질문에 차례로 답하기</span></div>
-              <div class="guide-step"><span class="gs-num">3</span><span>결과에서 <strong>설치 필요 시설</strong>, <strong>제외·검토 시설</strong>, <strong>판정 이유</strong>를 확인하고 시설명을 눌러 상세 설명 보기</span></div>
+              <div class="guide-step"><span class="gs-num">1</span><span><strong>건축허가일</strong> 입력 (1981년 11월 6일 이후 허가분부터 확인 가능)</span></div>
+              <div class="guide-step"><span class="gs-num">2</span><span>용도, 연면적, 층수 등 질문에 차례로 답하기</span></div>
+              <div class="guide-step"><span class="gs-num">3</span><span><strong>설치 필요한 소방시설</strong>과 <strong>설치 이유</strong>, <strong>설치 제외·대체 안내</strong> 확인</span></div>
             </div>
-            <div class="guide-tip">결과 목록은 보고서의 소방시설 현황과 비교할 기준을 잡는 데 쓰고, 낯선 시설은 항목을 눌러 어떤 시설인지 먼저 확인하면 좋습니다. 결과 아래 <span class="tip-btn"><svg class="ic-inline" aria-hidden="true"><use href="#i-copy-sm"/></svg> 결과 복사</span> 버튼으로 판정 내용을 메모·보고서에 바로 붙여넣을 수 있습니다.</div>
+            <div class="guide-tip">결과에서 시설 이름을 누르면 상세 설명이 나옵니다. 자체점검 보고서의 소방시설 현황과 비교할 때 기준으로 쓰기 좋습니다. <span class="tip-btn"><svg class="ic-inline" aria-hidden="true"><use href="#i-copy-sm"/></svg> 결과 복사</span> 버튼을 누르면 결과를 메모나 보고서에 붙여넣을 수 있습니다.</div>
           </div>
         </details>
 
-        <!-- 02 다중이용업소 탐색기 -->
-        <details class="guide-tool-card">
-          <summary class="guide-tool-summary">
-            <div class="guide-tool-icon ic-art"><svg class="ic a-green" aria-hidden="true"><use href="#i-exit"/></svg></div>
-            <div class="guide-tool-meta">
-              <span class="guide-tool-num">02</span>
-              <span class="guide-tool-title">다중이용업소 탐색기</span>
-            </div>
-            <span class="guide-tool-chevron">›</span>
-          </summary>
-          <div class="guide-tool-body">
-            <p class="guide-tool-desc">업종과 영업장 조건을 입력하면 다중이용업소 해당 여부와 필요한 안전시설을 확인합니다.</p>
-            <div class="guide-steps">
-              <div class="guide-step"><span class="gs-num">1</span><span>업종 선택 — 음식점·노래연습장·PC방·고시원 등</span></div>
-              <div class="guide-step"><span class="gs-num">2</span><span>면적·층수·영업 형태·구획 여부 등 조건 질문에 답하기</span></div>
-              <div class="guide-step"><span class="gs-num">3</span><span>판정 결과, 근거, <strong>설치해야 할 안전시설 목록</strong> 확인</span></div>
-            </div>
-            <div class="guide-tip">동일 업종이라도 영업장 면적·층·복층 여부에 따라 결과가 달라질 수 있습니다. 결과 아래 <span class="tip-btn"><svg class="ic-inline" aria-hidden="true"><use href="#i-copy-sm"/></svg> 결과 복사</span> 버튼으로 판정 내용을 메모·보고서에 바로 붙여넣을 수 있습니다.</div>
-          </div>
-        </details>
-
-        <!-- 03 법정기한 계산기 -->
+        <!-- 02 법정기한 계산기 -->
         <details class="guide-tool-card">
           <summary class="guide-tool-summary">
             <div class="guide-tool-icon ic-art"><svg class="ic a-blue" aria-hidden="true"><use href="#i-alarm"/></svg></div>
             <div class="guide-tool-meta">
-              <span class="guide-tool-num">03</span>
+              <span class="guide-tool-num">02</span>
               <span class="guide-tool-title">법정기한 계산기</span>
             </div>
             <span class="guide-tool-chevron">›</span>
           </summary>
           <div class="guide-tool-body">
-            <p class="guide-tool-desc">자체점검 제출기한, 소방안전관리자·보조자 선임기한, 부적합 조치기한을 자동으로 계산합니다.</p>
+            <p class="guide-tool-desc">자체점검 결과 제출기한, 안전관리자 선임·신고기한, 부적합 조치기한을 공휴일까지 반영해 계산합니다.</p>
             <div class="guide-steps">
-              <div class="guide-step"><span class="gs-num">1</span><span>상단 탭에서 계산 유형 선택 — 자체점검 / 안전관리자 / 보조자 / 부적합조치</span></div>
-              <div class="guide-step"><span class="gs-num">2</span><span>점검일·해임일·사용승인일·보고일 등 필요한 기준일 입력</span></div>
-              <div class="guide-step"><span class="gs-num">3</span><span>결과 확인 후 <strong>"메인화면에 표시"</strong>로 알림판에 저장</span></div>
+              <div class="guide-step"><span class="gs-num">1</span><span>위쪽 탭에서 종류 선택: 자체점검, 소방안전관리자, 소방안전관리보조자, 위험물안전관리자, 부적합 조치기한</span></div>
+              <div class="guide-step"><span class="gs-num">2</span><span>달력에서 기산일 선택 (부적합 조치기한은 조치 종류도 선택)</span></div>
+              <div class="guide-step"><span class="gs-num">3</span><span>기한을 확인하고, 필요하면 <strong>메인화면에 표시</strong>를 눌러 알림판에 저장</span></div>
             </div>
-            <div class="guide-tip">알림판에 저장하면 D-7 이내 기한이 빨간색으로 강조됩니다. 결과 아래 <span class="tip-btn"><svg class="ic-inline" aria-hidden="true"><use href="#i-copy-sm"/></svg> 결과 복사</span> 버튼으로 계산 내용을 메모·보고서에 바로 붙여넣을 수 있습니다.</div>
+            <div class="guide-tip">임시공휴일이 빠져 있으면 달력 위 <strong>공휴일 추가</strong> 버튼으로 직접 넣을 수 있습니다. <span class="tip-btn"><svg class="ic-inline" aria-hidden="true"><use href="#i-copy-sm"/></svg> 결과 복사</span> 버튼을 누르면 계산 결과를 메모나 보고서에 붙여넣을 수 있습니다.</div>
           </div>
         </details>
 
-        <!-- 04 자체점검 가이드 -->
+        <!-- 03 건축물대장 조회 -->
         <details class="guide-tool-card">
           <summary class="guide-tool-summary">
-            <div class="guide-tool-icon ic-art"><svg class="ic a-amber" aria-hidden="true"><use href="#i-clip"/></svg></div>
+            <div class="guide-tool-icon ic-art"><svg class="ic a-blue" aria-hidden="true"><use href="#i-plan"/></svg></div>
             <div class="guide-tool-meta">
-              <span class="guide-tool-num">04</span>
-              <span class="guide-tool-title">자체점검 가이드</span>
+              <span class="guide-tool-num">03</span>
+              <span class="guide-tool-title">건축물대장 조회</span>
             </div>
             <span class="guide-tool-chevron">›</span>
           </summary>
           <div class="guide-tool-body">
-            <p class="guide-tool-desc">자체점검 대상 여부 판정과 실시결과 보고서 읽기·작성 방법을 안내합니다.</p>
+            <p class="guide-tool-desc">세움터에 로그인하지 않아도 주소만으로 건축물대장의 주요 내용을 볼 수 있습니다.</p>
             <div class="guide-steps">
-              <div class="guide-step"><span class="gs-num">1</span><span>첫 화면에서 <strong>대상 판독기</strong> 또는 <strong>보고서 읽는법</strong> 선택</span></div>
-              <div class="guide-step"><span class="gs-num">2</span><span>보고서 읽는법은 표지(1p)·대상물정보(2p)·소방시설선택(3p)·점검표(4~8p)를 탭으로 이동</span></div>
-              <div class="guide-step"><span class="gs-num">3</span><span>보고서 화면은 모바일에서 두 손가락 확대가 가능하고, 항목 탭 시 작성 방법과 읽는 요령 표시</span></div>
+              <div class="guide-step"><span class="gs-num">1</span><span>도로명, 지번, 건물명 중 하나로 검색한 뒤 목록에서 건물 선택</span></div>
+              <div class="guide-step"><span class="gs-num">2</span><span>면적, 층수, 구조, 세대수, 승강기, 주차장과 <strong>허가일·착공일·사용승인일</strong> 확인</span></div>
+              <div class="guide-step"><span class="gs-num">3</span><span><strong>층별 개요 보기</strong>에서 층마다 용도와 면적을, <strong>추가 정보 보기</strong>에서 대지면적, 건폐율, 용적률, 내진설계 등을 확인</span></div>
             </div>
-            <div class="guide-tip">작은 글씨가 많은 보고서 이미지는 확대해서 보고, 3p에서 등급·시설을 선택하면 관련 점검표 항목만 좁혀 볼 수 있습니다.</div>
+            <div class="guide-tip">아파트처럼 건물이 여러 동이면 동을 골라 볼 수 있습니다. 처음에는 가장 높은 동이 나오고, 상가나 관리동 같은 부속건물은 접혀 있습니다.<br>국토교통부 공개 데이터를 쓰기 때문에 참고용입니다. 변동사항과 소유자는 나오지 않고, 최근에 바뀐 내용은 늦게 반영될 수 있습니다. 정확한 내용은 <span class="tip-btn">세움터 바로가기</span>에서 확인하세요.</div>
+          </div>
+        </details>
+
+        <!-- 04 다중이용업소 탐색기 -->
+        <details class="guide-tool-card">
+          <summary class="guide-tool-summary">
+            <div class="guide-tool-icon ic-art"><svg class="ic a-green" aria-hidden="true"><use href="#i-exit"/></svg></div>
+            <div class="guide-tool-meta">
+              <span class="guide-tool-num">04</span>
+              <span class="guide-tool-title">다중이용업소 탐색기</span>
+            </div>
+            <span class="guide-tool-chevron">›</span>
+          </summary>
+          <div class="guide-tool-body">
+            <p class="guide-tool-desc">다중이용업소에 해당하는지, 해당한다면 어떤 안전시설을 설치해야 하는지 확인합니다.</p>
+            <div class="guide-steps">
+              <div class="guide-step"><span class="gs-num">1</span><span><strong>해당 여부 판독기</strong>와 <strong>안전시설 탐색</strong> 중 선택</span></div>
+              <div class="guide-step"><span class="gs-num">2</span><span>업종, 면적, 층수 등 질문에 차례로 답하기</span></div>
+              <div class="guide-step"><span class="gs-num">3</span><span>판정 결과와 이유, 또는 <strong>설치해야 하는 안전시설</strong> 확인</span></div>
+            </div>
+            <div class="guide-tip">같은 업종이라도 면적, 층, 구조에 따라 결과가 달라질 수 있습니다. <span class="tip-btn"><svg class="ic-inline" aria-hidden="true"><use href="#i-copy-sm"/></svg> 결과 복사</span> 버튼을 누르면 결과를 메모나 보고서에 붙여넣을 수 있습니다.</div>
           </div>
         </details>
 
@@ -951,54 +951,75 @@
             <span class="guide-tool-chevron">›</span>
           </summary>
           <div class="guide-tool-body">
-            <p class="guide-tool-desc">소방시설별 개요·종류·구성·설치기준을 한눈에 확인합니다. 탐색기나 보고서에서 모르는 시설이 나왔을 때 바로 찾아볼 수 있습니다.</p>
+            <p class="guide-tool-desc">소방시설이 어떻게 생겼고 무엇을 하는 시설인지 사진과 함께 설명합니다.</p>
             <div class="guide-steps">
-              <div class="guide-step"><span class="gs-num">1</span><span>목록에서 시설 선택 — 소화기·스프링클러·감지기·유도등 등</span></div>
-              <div class="guide-step"><span class="gs-num">2</span><span>개요·종류·구성요소 확인</span></div>
-              <div class="guide-step"><span class="gs-num">3</span><span>설치기준 탭에서 <strong>면적·층수별 설치 조건</strong> 확인</span></div>
+              <div class="guide-step"><span class="gs-num">1</span><span>위쪽 탭에서 분류 선택: 소화설비, 경보설비, 피난구조설비, 소화용수설비, 소화활동설비</span></div>
+              <div class="guide-step"><span class="gs-num">2</span><span>시설 이름을 눌러 현장에서 알아보는 법, 종류, 점검할 때 볼 것 확인</span></div>
+              <div class="guide-step"><span class="gs-num">3</span><span>아래쪽 <strong>더 자세히</strong>를 눌러 구성요소, 설치기준, 사용법 확인 (시설마다 내용이 다름)</span></div>
             </div>
-            <div class="guide-tip">탐색기 결과나 자체점검 보고서 3페이지 시설명 확인용으로 같이 쓰면 좋습니다.</div>
+            <div class="guide-tip">탐색기 결과나 자체점검 보고서에서 모르는 시설이 나왔을 때 찾아보면 좋습니다.</div>
           </div>
         </details>
 
-        <!-- 06 유틸리티 도구함 -->
+        <!-- 06 자체점검 가이드 -->
+        <details class="guide-tool-card">
+          <summary class="guide-tool-summary">
+            <div class="guide-tool-icon ic-art"><svg class="ic a-amber" aria-hidden="true"><use href="#i-clip"/></svg></div>
+            <div class="guide-tool-meta">
+              <span class="guide-tool-num">06</span>
+              <span class="guide-tool-title">자체점검 가이드</span>
+            </div>
+            <span class="guide-tool-chevron">›</span>
+          </summary>
+          <div class="guide-tool-body">
+            <p class="guide-tool-desc">작동점검과 종합점검 중 어느 대상인지 확인하고, 자체점검 보고서를 쓰고 읽는 방법을 안내합니다.</p>
+            <div class="guide-steps">
+              <div class="guide-step"><span class="gs-num">1</span><span><strong>작동·종합 대상 판독기</strong>와 <strong>자체점검 보고서 읽는법</strong> 중 선택</span></div>
+              <div class="guide-step"><span class="gs-num">2</span><span>판독기는 질문에 답하면 점검 대상을 알려주고, 보고서는 쪽별로 표지(1쪽), 대상물 정보(2쪽), 소방시설 선택(3쪽), 점검표(4~8쪽)를 골라 보기</span></div>
+              <div class="guide-step"><span class="gs-num">3</span><span>보고서 항목을 누르면 작성 방법 확인</span></div>
+            </div>
+            <div class="guide-tip">보고서의 글씨가 작으면 휴대폰에서 두 손가락으로 확대해서 볼 수 있습니다.</div>
+          </div>
+        </details>
+
+        <!-- 07 유틸리티 도구함 -->
         <details class="guide-tool-card">
           <summary class="guide-tool-summary">
             <div class="guide-tool-icon ic-art"><svg class="ic a-amber" aria-hidden="true"><use href="#i-toolbox"/></svg></div>
             <div class="guide-tool-meta">
-              <span class="guide-tool-num">06</span>
+              <span class="guide-tool-num">07</span>
               <span class="guide-tool-title">유틸리티 도구함</span>
             </div>
             <span class="guide-tool-chevron">›</span>
           </summary>
           <div class="guide-tool-body">
-            <p class="guide-tool-desc">수용인원 산정과 소방안전관리보조자 선임 필요인원 계산을 모아둔 현장용 계산 도구입니다.</p>
+            <p class="guide-tool-desc">수용인원과 소방안전관리보조자 선임인원을 계산합니다.</p>
             <div class="guide-steps">
-              <div class="guide-step"><span class="gs-num">1</span><span>상단 탭에서 <strong>수용인원 계산기</strong> 또는 <strong>보조자 선임인원</strong> 선택</span></div>
-              <div class="guide-step"><span class="gs-num">2</span><span>수용인원은 용도·세부 유형·면적 등을 입력하고, 보조자는 아파트 세대수 또는 건축물 연면적 입력</span></div>
-              <div class="guide-step"><span class="gs-num">3</span><span>산정 결과와 <strong>적용 기준·계산식</strong> 확인</span></div>
+              <div class="guide-step"><span class="gs-num">1</span><span>위쪽 탭에서 <strong>수용인원 계산기</strong>와 <strong>보조자 선임인원</strong> 중 선택</span></div>
+              <div class="guide-step"><span class="gs-num">2</span><span>수용인원은 용도와 세부 유형에 맞는 값을, 보조자는 아파트 세대수나 건물 연면적을 입력</span></div>
+              <div class="guide-step"><span class="gs-num">3</span><span>계산 결과와 적용 기준 확인</span></div>
             </div>
           </div>
         </details>
 
-        <!-- 07 건축물대장 조회 -->
+        <!-- 08 참고 사이트 -->
         <details class="guide-tool-card">
           <summary class="guide-tool-summary">
-            <div class="guide-tool-icon ic-art"><svg class="ic a-blue" aria-hidden="true"><use href="#i-plan"/></svg></div>
+            <div class="guide-tool-icon ic-art"><svg class="ic a-green" aria-hidden="true"><use href="#i-globe"/></svg></div>
             <div class="guide-tool-meta">
-              <span class="guide-tool-num">07</span>
-              <span class="guide-tool-title">건축물대장 조회</span>
+              <span class="guide-tool-num">08</span>
+              <span class="guide-tool-title">참고 사이트</span>
             </div>
             <span class="guide-tool-chevron">›</span>
           </summary>
           <div class="guide-tool-body">
-            <p class="guide-tool-desc">주소만 입력하면 세움터 로그인 없이 건축물대장의 주요 내용을 한 장으로 확인합니다.</p>
+            <p class="guide-tool-desc">예방업무에 자주 쓰는 사이트를 모아 두었습니다. 누르면 새 탭으로 열립니다.</p>
             <div class="guide-steps">
-              <div class="guide-step"><span class="gs-num">1</span><span>도로명·지번·건물명으로 검색한 뒤 후보 목록에서 건물 선택</span></div>
-              <div class="guide-step"><span class="gs-num">2</span><span>연면적·건축면적·층수·구조·높이·세대수·승강기·주차장과 <strong>허가·착공·사용승인일</strong> 확인</span></div>
-              <div class="guide-step"><span class="gs-num">3</span><span><strong>층별 개요</strong>로 층마다 용도·면적을, <strong>추가 정보</strong>로 대지면적·건폐율·용적률·내진설계 등을 확인</span></div>
+              <div class="guide-step"><span class="gs-num">·</span><span><strong>국가법령정보센터</strong>: 소방 법령과 화재안전기준 찾기</span></div>
+              <div class="guide-step"><span class="gs-num">·</span><span><strong>소방청</strong>, <strong>한국소방안전원</strong>: 정책 자료, 소방안전관리자 교육과 자격</span></div>
+              <div class="guide-step"><span class="gs-num">·</span><span><strong>세움터</strong>: 건축물대장 발급</span></div>
             </div>
-            <div class="guide-tip">국토교통부 공개 데이터를 불러오므로 참고용이며 법적 효력은 없습니다. 한 대지에 건물이 여러 동이면 동을 골라 볼 수 있고, 처음에는 가장 높은 동이 선택됩니다. 상가·관리동 같은 부속건물은 접혀 있습니다. 변동사항·소유자는 제공되지 않고, 최근에 새로 생기거나 바뀐 대장은 공개 데이터에 늦게 반영되어 조회되지 않거나 예전 내용으로 나올 수 있으니 <span class="tip-btn">세움터 바로가기</span>로 원본을 확인하세요.</div>
+            <div class="guide-tip"><strong>화재출동 체험 게임</strong>도 여기에 있습니다. 소방관이 불을 끄고 사람을 구하는 과정을 시민이 체험해 볼 수 있는 게임으로, 키보드와 마우스가 있는 PC에서 할 수 있습니다.</div>
           </div>
         </details>
 
@@ -1015,22 +1036,40 @@
           </div>
         </div>
         <div class="guide-info-body">
-          <p>메인화면 하단의 <strong>설치 버튼</strong>을 누르면 기기에 맞게 설치가 진행됩니다. 이미 설치한 기기에서는 버튼이 보이지 않을 수 있습니다.</p>
-          <div class="guide-info-rows">
-            <div class="guide-info-row">
-              <span class="guide-info-row-label">PC</span>
-              <span class="guide-info-row-text"><strong>PC에 앱으로 설치하기</strong> 버튼 → 설치창에서 <strong>설치</strong>. 바탕화면에 아이콘이 없으면 시작 메뉴에서 앱을 찾아 끌어다 놓기</span>
-            </div>
-            <div class="guide-info-row">
-              <span class="guide-info-row-label">Android</span>
-              <span class="guide-info-row-text"><strong>홈 화면에 앱 설치하기</strong> 버튼 → 설치창에서 <strong>설치</strong></span>
-            </div>
-            <div class="guide-info-row">
-              <span class="guide-info-row-label">iPhone</span>
-              <span class="guide-info-row-text">Safari로 접속 → <strong>공유 버튼</strong> → <strong>홈 화면에 추가</strong> → <strong>추가</strong></span>
-            </div>
+          <p>메인화면 하단의 <strong>설치 버튼</strong>을 누르면 기기에 맞는 설치 방법이 나옵니다. 이미 설치했다면 버튼이 보이지 않을 수 있습니다.</p>
+          <div class="gi-tabs" role="tablist" aria-label="설치할 기기">
+            <button type="button" role="tab" id="gi-tab-pc" aria-controls="gi-pc" aria-selected="true" data-gi-tab="pc">PC</button>
+            <button type="button" role="tab" id="gi-tab-android" aria-controls="gi-android" aria-selected="false" data-gi-tab="android">안드로이드</button>
+            <button type="button" role="tab" id="gi-tab-iphone" aria-controls="gi-iphone" aria-selected="false" data-gi-tab="iphone">아이폰</button>
           </div>
-          <p class="guide-info-note">설치창이 뜨지 않으면 화면에 나오는 순서대로 진행하세요. 한번 설치하면 인터넷 없이도 기본 기능을 사용할 수 있습니다.</p>
+          <div class="gi-panel" id="gi-pc" role="tabpanel" aria-labelledby="gi-tab-pc">
+            <ol class="gi-steps">
+              <li><p><b>1</b><span>메인화면 맨 아래 왼쪽의 <strong>PC에 앱으로 설치하기</strong> 버튼을 누르세요.</span></p><div class="gi-pic"><img src="./image/install/pc-where.png" alt="메인화면 맨 아래 왼쪽의 PC에 앱으로 설치하기 버튼에 빨간 동그라미 표시" loading="lazy"></div></li>
+              <li><p><b>2</b><span>앱 설치 창이 나오면 <strong>다음</strong>을 누르세요.</span></p><div class="gi-pic"><img src="./image/install/pc1.png" style="width:300px" alt="앱 설치 창. 다음과 취소 버튼이 있음" loading="lazy"></div></li>
+              <li><p><b>3</b><span><strong>바탕화면 바로가기 추가</strong>에 체크하고 <strong>설치</strong>를 누르세요.</span></p><div class="gi-pic"><img src="./image/install/pc2.png" style="width:340px" alt="바탕화면 바로가기 추가에 체크된 앱 설치 창" loading="lazy"></div></li>
+              <li><p><b>4</b><span>설치가 끝났습니다. <strong>앱에서 탭 열기</strong>를 누르면 바로 앱으로 열립니다.</span></p><div class="gi-pic"><img src="./image/install/pc3.png" style="width:340px" alt="설치되었습니다 안내 창" loading="lazy"></div></li>
+              <li><p><b>5</b><span>다음부터는 바탕화면의 <strong>Fire Assistant</strong> 아이콘을 두 번 눌러 여세요.</span></p><div class="gi-pic"><img src="./image/install/pc4.png" style="width:121px" alt="바탕화면에 생긴 Fire Assistant 아이콘" loading="lazy"></div></li>
+            </ol>
+            <p class="gi-note">크롬 기준입니다. 바탕화면에 아이콘이 없으면 시작 메뉴에서 Fire Assistant를 찾으세요.</p>
+          </div>
+          <div class="gi-panel" id="gi-android" role="tabpanel" aria-labelledby="gi-tab-android" hidden>
+            <ol class="gi-steps">
+              <li><p><b>1</b><span>메인화면 맨 아래 왼쪽의 <strong>홈 화면에 앱 설치하기</strong> 버튼을 누르세요.</span></p><div class="gi-pic"><img src="./image/install/and-where.png" alt="메인화면 맨 아래 왼쪽의 홈 화면에 앱 설치하기 버튼에 빨간 동그라미 표시" loading="lazy"></div></li>
+              <li><p><b>2</b><span>앱 설치 창이 나오면 <strong>설치</strong>를 누르세요.</span></p><div class="gi-pic"><img src="./image/install/and2.png" style="width:300px" alt="앱 설치 창. 취소와 설치 버튼이 있음" loading="lazy"></div></li>
+              <li><p><b>3</b><span><strong>설치 중</strong> 안내가 나오면 잠시 기다리세요.</span></p><div class="gi-pic"><img src="./image/install/and3.png" style="width:198px" alt="Fire Assistant 설치 중 안내" loading="lazy"></div></li>
+              <li><p><b>4</b><span>다음부터는 홈 화면의 <strong>Fire Assistant</strong> 아이콘을 눌러 여세요.</span></p><div class="gi-pic"><img src="./image/install/and4.png" style="width:140px" alt="휴대폰 홈 화면에 생긴 Fire Assistant 아이콘" loading="lazy"></div></li>
+            </ol>
+            <p class="gi-note">크롬 기준입니다. 홈 화면에 아이콘이 없으면 앱 목록에서 Fire Assistant를 찾으세요.</p>
+          </div>
+          <div class="gi-panel" id="gi-iphone" role="tabpanel" aria-labelledby="gi-tab-iphone" hidden>
+            <ol class="gi-steps">
+              <li><p><b>1</b><span><strong>Safari</strong>로 이 사이트를 여세요.</span></p></li>
+              <li><p><b>2</b><span><strong>공유 버튼</strong>을 누르세요.</span></p></li>
+              <li><p><b>3</b><span>목록에서 <strong>홈 화면에 추가</strong>를 누르세요.</span></p></li>
+              <li><p><b>4</b><span><strong>추가</strong>를 누르면 홈 화면에 아이콘이 생깁니다.</span></p></li>
+            </ol>
+          </div>
+          <p class="guide-info-note">기기나 브라우저 버전에 따라 창 모양이 조금 다를 수 있습니다. 설치한 뒤에는 인터넷이 없어도 기본 기능을 쓸 수 있습니다. 건축물대장 조회와 참고 사이트는 인터넷이 필요합니다.</p>
         </div>
       </div>
 
@@ -1077,7 +1116,7 @@
           </div>
         </div>
         <div class="guide-info-body">
-          <p>버튼을 누를 때마다 <strong>계절 → 낮 → 밤</strong> 순으로 순환됩니다. 계절 테마는 현재 계절에 맞게 자동으로 적용됩니다.</p>
+          <p>메인화면 오른쪽 위 버튼을 누를 때마다 <strong>계절 → 낮 → 밤</strong> 순서로 바뀝니다. 계절 테마는 지금 계절에 맞춰 자동으로 정해집니다.</p>
           <div class="guide-theme-chips">
             <div class="guide-theme-chip">
               <div class="guide-theme-chip-swatch theme-swatch-blossom"></div>
@@ -1126,25 +1165,29 @@
       </div>
 
       <!-- 알림판 -->
-      <p class="section-label">메인화면 알림판</p>
+      <p class="section-label">제출기한 알림판</p>
       <div class="guide-info-card">
         <div class="guide-info-head">
           <div class="guide-tool-icon ic-art"><svg class="ic a-amber" aria-hidden="true"><use href="#i-bell"/></svg></div>
           <div class="guide-info-meta">
             <span class="guide-info-kicker">DASHBOARD</span>
-            <span class="guide-info-title">계산 결과 저장 · D-day 알림</span>
+            <span class="guide-info-title">기한 저장과 남은 날짜 표시</span>
           </div>
         </div>
         <div class="guide-info-body">
-          <p>법정기한 계산기에서 계산 후 <strong>"메인화면에 표시"</strong> 버튼을 누르면 메인화면 알림판에 기한이 저장됩니다.</p>
+          <p>챙겨야 할 기한을 메인화면에 모아 두고 볼 수 있습니다.</p>
           <div class="guide-info-rows">
             <div class="guide-info-row">
-              <span class="guide-info-row-label">D-7 이내</span>
-              <span class="guide-info-row-text">빨간색으로 강조 표시되어 다가오는 기한을 한눈에 확인</span>
+              <span class="guide-info-row-label">저장</span>
+              <span class="guide-info-row-text">법정기한 계산기에서 <strong>메인화면에 표시</strong>를 누르거나, 알림판의 <strong>+</strong> 버튼으로 직접 등록</span>
+            </div>
+            <div class="guide-info-row">
+              <span class="guide-info-row-label">강조</span>
+              <span class="guide-info-row-text">기한이 7일 이내로 남거나 지나면 눈에 띄게 표시</span>
             </div>
             <div class="guide-info-row">
               <span class="guide-info-row-label">정렬</span>
-              <span class="guide-info-row-text">기한이 임박한 순서대로 자동 정렬</span>
+              <span class="guide-info-row-text">기한이 가까운 순서로 자동 정렬</span>
             </div>
           </div>
         </div>
@@ -1161,8 +1204,8 @@
           </div>
         </div>
         <div class="guide-info-body">
-          <p>표시되는 결과는 <strong>현행 법령 기준</strong>으로 자동 산출한 참고값입니다.</p>
-          <p>건축허가 연도·현장 조건·경과규정 등에 따라 실제 적용과 다를 수 있으므로, 반드시 <strong>예방과 담당자</strong> 또는 <strong>관련 법령</strong>을 통해 교차검증하시기 바랍니다.</p>
+          <p>결과는 입력한 내용에 <strong>관련 법령</strong>을 적용해 자동으로 계산한 참고값입니다. 소방시설 탐색기는 건축허가일 당시 법령을 적용합니다.</p>
+          <p>현장 조건이나 경과규정 등에 따라 실제와 다를 수 있으니, 반드시 <strong>관련 법령</strong>이나 <strong>관할 소방서 담당자</strong>에게 한 번 더 확인하세요.</p>
         </div>
       </div>
 
@@ -1567,7 +1610,7 @@
   </div>
 
   <!-- pdf.min.js는 자체점검 보고서 화면 진입 시 app.js의 ensurePdfJs()가 동적 로드 -->
-  <script src="./app.js?v=309"></script>
+  <script src="./app.js?v=310"></script>
   <script src="./citizen.js?v=5"></script>
   <script src="./facilities-data-v2.js?v=305"></script>
   <script src="./facilities.js?v=301"></script>

@@ -1,4 +1,4 @@
-const CACHE = 'fireapp-v516';
+const CACHE = 'fireapp-v517';
 
 const PRECACHE_FILES = [
   './index.html',
