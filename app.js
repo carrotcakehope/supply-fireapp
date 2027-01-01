@@ -55,6 +55,7 @@ const PATCH_NOTES = {
     { type: "event",   title: "12월 30일까지 연장합니다", text: "써주시는 분들에 비해 신청이 적어 기간을 늘렸습니다. <strong>오래 쓰신 분도, 오늘 처음 쓰신 분도 누구나 신청하실 수 있습니다.</strong> 여러분 덕분에 소방청 하반기 특별성과에 선정되어, 감사한 마음을 새해 선물로 돌려드리고 싶습니다. 추첨을 통해 12월 31일~1월 1일에 커피 기프티콘을 보내드립니다. 이름, 전화번호, 한 줄 소감만 적으시면 됩니다." },
     { type: "new",     text: "참고 사이트", desc: "업무에 쓰는 사이트 모음 (8번째 메뉴)", icon: "i-globe", accent: "green", open: "open-sites" },
     { type: "new",     text: "화재출동 체험 게임", desc: "시민이 해보는 소방관의 진압·구조<br>참고 사이트 안에 있어요 (PC용)", img: "./image/site-marks/dispatch.jpg", open: "open-dispatch" },
+    { type: "improve", text: "이용 안내: 앱 설치 방법을 사진으로 차근차근 안내 (PC·안드로이드)" },
     { type: "improve", text: "건축물대장 조회: 아파트 등 공동주택은 동별로 내용을 볼 수 있게 수정" },
     { type: "improve", text: "다중이용업소 탐색기: 근거 법령 읽기 추가" },
     { type: "improve", text: "메인화면 메뉴 순서 변경" },
