@@ -1,5 +1,5 @@
-/* 관계인용 화면과 참고 사이트 (일반 사용자에게는 아직 안 보임).
-   - 전환 버튼·8번 메뉴: 개발자 모드에서만 보임. 앱은 늘 소방관용으로 시작한다.
+/* 관계인용 화면(일반 사용자에게는 아직 안 보임)과 참고 사이트(8번 메뉴, 모두에게 공개).
+   - 관계인용 전환 버튼: 개발자 모드에서만 보임. 앱은 늘 소방관용으로 시작한다.
    - 관계인 전용 주소: ?citizen (소방관용으로 넘어가는 버튼 없음). ?citizen=alarm, ?citizen=report, ?citizen=due 는 그 안내를 바로 연다.
      잠금은 주소로만 하고 저장하지 않는다 (소방관이 QR을 찍어 봐도 자기 앱은 그대로).
    app.js 다음에 불러온다: showScreen, setPinchZoom, showToast, trackMenuClick과 법정기한 계산기의 날짜 함수 사용. */
@@ -165,6 +165,7 @@ $('citizen-jump').onchange = (e) => goStep(Number(e.target.value));
 $('citizen-prev').onclick = () => { if (step) goStep(step - 1); };
 $('citizen-next').onclick = () => { if (step < GUIDE[guide][1].length - 1) goStep(step + 1); else showScreen('home'); };
 $('open-sites').onclick = () => { trackMenuClick('참고 사이트'); showScreen('sites'); };
+$('open-dispatch').addEventListener('click', () => trackMenuClick('화재출동 게임'));
 
 drawMenu();
 setMode(LINK ? 'citizen' : 'officer');

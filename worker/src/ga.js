@@ -1,12 +1,15 @@
 // 개발자 모드용: 구글 애널리틱스(GA4) 어제 활성 사용자 수
 // - 키: GA_SA_KEY (구글 클라우드 서비스 계정 키 JSON 전체를 secret으로 등록)
 //   그 서비스 계정 이메일을 GA 속성에 "뷰어"로 추가해 둬야 읽을 수 있다.
-// - 응답: { date: "YYYY-MM-DD"(어제, 한국 시각), activeUsers: 숫자 }
+// - 응답: { date: "YYYY-MM-DD"(어제, 한국 시각), activeUsers: 앱 사용자 수, gameUsers: 화재출동 게임 사용자 수(못 읽으면 null) }
+// - 게임은 앱과 섞이지 않게 따로 만든 속성이라, 서비스 계정을 그 속성에도 "뷰어"로 추가해야 한다.
 // - 어제 숫자는 새벽엔 아직 집계 중일 수 있어 3시간마다 새로 묻고, 그 사이엔 KV 저장본을 쓴다.
 
 const GA_PROPERTY = "535179439";
-const GA_KEY = "ga:yesterday";
+const GA_GAME_PROPERTY = "572178903"; // 화재출동 게임
+const GA_KEY = "ga:yesterday2";
 const GA_FRESH_MS = 3 * 3600 * 1000;
+const GA_RETRY_MS = 10 * 60 * 1000; // 게임 수를 못 읽었을 때는 10분 뒤에 다시 묻는다
 
 export async function handleGaUsers(env, ctx) {
   const kv = env.FEEDBACK_KV;
@@ -15,10 +18,16 @@ export async function handleGaUsers(env, ctx) {
   if (kv) {
     try { saved = await kv.get(GA_KEY, "json"); } catch {}
   }
-  if (saved && saved.data.date === date && Date.now() - saved.savedAt < GA_FRESH_MS) return saved.data;
+  if (saved && saved.data.date === date && Date.now() - saved.savedAt < (saved.data.gameUsers === null ? GA_RETRY_MS : GA_FRESH_MS)) return saved.data;
   let data;
   try {
-    data = { date, activeUsers: await fetchActiveUsers(env, date) };
+    if (!env.GA_SA_KEY) throw new Error("GA_SA_KEY가 등록되지 않음");
+    const token = await googleAccessToken(JSON.parse(env.GA_SA_KEY));
+    const [activeUsers, gameUsers] = await Promise.all([
+      fetchActiveUsers(token, GA_PROPERTY, date),
+      fetchActiveUsers(token, GA_GAME_PROPERTY, date).catch((e) => { console.log("게임 사용자 수 실패:", e.message); return null; }),
+    ]);
+    data = { date, activeUsers, gameUsers };
   } catch (e) {
     if (saved && saved.data.date === date) return saved.data;
     throw e;
@@ -37,11 +46,8 @@ function kstYesterday() {
   return d.toISOString().slice(0, 10);
 }
 
-async function fetchActiveUsers(env, date) {
-  if (!env.GA_SA_KEY) throw new Error("GA_SA_KEY가 등록되지 않음");
-  const sa = JSON.parse(env.GA_SA_KEY);
-  const token = await googleAccessToken(sa);
-  const res = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${GA_PROPERTY}:runReport`, {
+async function fetchActiveUsers(token, property, date) {
+  const res = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${property}:runReport`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     // 날짜를 직접 지정 (GA 속성 시간대 기준 그 날짜)

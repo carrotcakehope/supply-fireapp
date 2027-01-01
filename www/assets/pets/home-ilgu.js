@@ -26,7 +26,8 @@
     { id: "dig", winter: true, text: "눈에 묻힌 소화전 꺼내기" },
     { id: "hose", winter: false, text: "옥내소화전으로 불 끄기" }
   ].filter(s => s.winter === WINTER);
-  let img = {}, state = 0, now = 0, stateAt = 0, fire = 1, parts = [];
+  let img = {}, state = Math.floor(Math.random() * STATES.length), now = 0,   // 첫 장면은 열 때마다 무작위
+ stateAt = 0, fire = 1, parts = [];
 
   function rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
 

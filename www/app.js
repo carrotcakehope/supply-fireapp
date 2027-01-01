@@ -46,21 +46,19 @@ function trackMenuClick(menuName) {
 // ── 패치노트 설정 (여기만 수정하면 됩니다) ──────────────────────────────
 const PATCH_NOTES = {
   version: "v1.1.3",
-  date: "2026-12-31",
-  // type: notice(맨 위 문장) / event(감사 이벤트 카드, 마감 후 자동으로 빠짐) / new(아이콘 카드) / improve(바뀐 점) / fix(고친 점)
+  date: "2027-01-01",
+  // type: notice(맨 위 문장) / event(감사 이벤트 카드, 마감 후 자동으로 빠짐) / new(아이콘 카드) / improve(이것도 달라졌어요) / fix(고친 점)
   // new 항목은 desc(한 줄 설명), icon(index.html의 <symbol> id) 또는 img(그림 파일), accent(red/green/blue/amber),
   // open(누르면 실행할 메인 메뉴 버튼 id), label("새 기능" 대신 쓸 말)을 선택으로 적는다.
   // 없는 type은 자동으로 빠진다.
   items: [
     { type: "event",   title: "12월 30일까지 연장합니다", text: "써주시는 분들에 비해 신청이 적어 기간을 늘렸습니다. <strong>오래 쓰신 분도, 오늘 처음 쓰신 분도 누구나 신청하실 수 있습니다.</strong> 여러분 덕분에 소방청 하반기 특별성과에 선정되어, 감사한 마음을 새해 선물로 돌려드리고 싶습니다. 추첨을 통해 12월 31일~1월 1일에 커피 기프티콘을 보내드립니다. 이름, 전화번호, 한 줄 소감만 적으시면 됩니다." },
-    { type: "new",     text: "일구가 홈 화면에 놀러 왔어요", desc: "검색창 위 일구를 누르면 다른 모습을 보여줘요", img: "./assets/pets/mailpup/summon-face.png" },
-    { type: "new",     text: "건축물대장 조회", desc: "메인화면 7번째 메뉴", icon: "i-plan", accent: "blue", open: "open-building-register" },
+    { type: "new",     text: "참고 사이트", desc: "업무에 쓰는 사이트 모음 (8번째 메뉴)", icon: "i-globe", accent: "green", open: "open-sites" },
+    { type: "new",     text: "화재출동 체험 게임", desc: "시민이 해보는 소방관의 진압·구조<br>참고 사이트 안에 있어요 (PC용)", img: "./image/site-marks/dispatch.jpg", open: "open-dispatch" },
     { type: "improve", text: "건축물대장 조회: 아파트 등 공동주택은 동별로 내용을 볼 수 있게 수정" },
-    { type: "improve", text: "의견보내기 기능 개선" },
-    { type: "improve", text: "메인 아이콘 외관 변경" },
-    { type: "improve", text: "소방시설 도감 수록 내용 등 리뉴얼 중" },
-    { type: "improve", text: "업데이트 소식 창 디자인 변경" },
-    { type: "fix",     text: "첫 화면에서 강제 뒤로가기 현상 버그 수정" },
+    { type: "improve", text: "다중이용업소 탐색기: 근거 법령 읽기 추가" },
+    { type: "improve", text: "메인화면 메뉴 순서 변경" },
+    { type: "improve", text: "홈 화면에 일구 등장: 누르면 다른 모습을 보여줘요" },
   ],
 };
 
@@ -6276,7 +6274,7 @@ const yearState = {
     yEraChoice: "after2004",
     yOccupancyType: "neighborhood",
     yAutoCalcAreas: "yes",
-    yPermitdate: "2026-12-31",
+    yPermitdate: "2027-01-01",
     yTotalArea: "1500",
     yAboveGroundFloors: "4",
     yBasementFloors: "0",
@@ -17055,6 +17053,7 @@ document.getElementById("open-guide").addEventListener("click", () => {
 });
 
 (function initIntroVideo() {
+  const INTRO_AUTOPLAY = false;   // 첫 진입 자동재생 끔 (2027-01-01). 이용 안내의 "소개 영상 보기"는 그대로. true로 바꾸면 다시 켜짐
   const INTRO_SEEN_KEY = "introVideoSeen_v5";
   const INTRO_DURATION_MS = 105000;
   const overlay = document.getElementById("intro-video-overlay");
@@ -17122,7 +17121,7 @@ document.getElementById("open-guide").addEventListener("click", () => {
   }
 
   // 관계인 전용 주소(?citizen)로 온 사람에게는 소방관용 소개 영상을 띄우지 않는다
-  if (!window.__citizenLink && !localStorage.getItem(INTRO_SEEN_KEY)) {
+  if (INTRO_AUTOPLAY && !window.__citizenLink && !localStorage.getItem(INTRO_SEEN_KEY)) {
     document.documentElement.setAttribute("data-intro-active", "true");
     requestAnimationFrame(() => openIntroVideo(true));
   }
@@ -20142,7 +20141,7 @@ document.getElementById('contact-confirm-ok').addEventListener('click', function
 })();
 
 // home-meta를 PATCH_NOTES와 동기화
-// 개발자 모드면 구글 애널리틱스 어제 활성 사용자 수도 붙인다 (Worker /ga-users, 페이지당 한 번만 불러옴)
+// 개발자 모드면 구글 애널리틱스 어제 활성 사용자 수와 화재출동 게임을 한 사람 수도 붙인다 (Worker /ga-users, 페이지당 한 번만 불러옴)
 var gaUsersReq = null;
 function renderHomeMeta() {
   var on = localStorage.getItem('devMode') === 'true';
@@ -20150,8 +20149,10 @@ function renderHomeMeta() {
   meta.innerHTML =
     PATCH_NOTES.version + ' / 최종 수정 ' + PATCH_NOTES.date +
     (on ? ' <span class="home-meta-dev">DEV MODE</span>' : '');
-  var old = document.getElementById('home-ga-line');
-  if (old) old.remove();
+  ['home-ga-line', 'home-ga-game'].forEach(function (id) {
+    var old = document.getElementById(id);
+    if (old) old.remove();
+  });
   if (!on) return;
   if (!gaUsersReq) {
     gaUsersReq = fetch(BUILDING_API + '/ga-users')
@@ -20160,25 +20161,32 @@ function renderHomeMeta() {
   }
   gaUsersReq.then(function (g) {
     if (localStorage.getItem('devMode') !== 'true' || document.getElementById('home-ga-line')) return;
-    // 버전 줄 아래 한 줄: 초록 점 + "어제 N명이 사용했어요"
-    var line = document.createElement('div');
-    line.id = 'home-ga-line';
-    line.className = 'home-ga-line';
-    var dot = document.createElement('i');
-    line.appendChild(dot);
-    if (g && typeof g.activeUsers === 'number') {
-      var b = document.createElement('b');
-      b.textContent = g.activeUsers.toLocaleString('ko-KR') + '명';
-      line.appendChild(document.createTextNode('어제 '));
-      line.appendChild(b);
-      line.appendChild(document.createTextNode('이 사용했어요'));
-      if (g.date) line.title = g.date + ' 기준 (구글 애널리틱스)';
-    } else {
-      line.classList.add('is-fail');
-      line.appendChild(document.createTextNode('어제 사용자 수를 불러오지 못했어요'));
-    }
+    // 버전 줄 아래: 초록 점 + "어제 N명이 사용했어요", 그 아래 "어제 N명이 게임했어요" (앱과 게임은 통계가 따로라 합치지 않는다)
+    var line = gaLine('home-ga-line', g && g.activeUsers, '이 사용했어요', '어제 사용자 수를 불러오지 못했어요', g);
     meta.insertAdjacentElement('afterend', line);
+    // 서버가 예전 판이면 gameUsers가 아예 없다. 그때는 게임 줄을 안 띄운다
+    if (g && g.gameUsers !== undefined) {
+      line.insertAdjacentElement('afterend', gaLine('home-ga-game', g.gameUsers, '이 게임했어요', '어제 게임한 사람 수를 불러오지 못했어요', g));
+    }
   });
+}
+function gaLine(id, n, tail, fail, g) {
+  var line = document.createElement('div');
+  line.id = id;
+  line.className = 'home-ga-line';
+  line.appendChild(document.createElement('i'));
+  if (typeof n === 'number') {
+    var b = document.createElement('b');
+    b.textContent = n.toLocaleString('ko-KR') + '명';
+    line.appendChild(document.createTextNode('어제 '));
+    line.appendChild(b);
+    line.appendChild(document.createTextNode(tail));
+    if (g.date) line.title = g.date + ' 기준 (구글 애널리틱스)';
+  } else {
+    line.classList.add('is-fail');
+    line.appendChild(document.createTextNode(fail));
+  }
+  return line;
 }
 renderHomeMeta();
 
@@ -20228,7 +20236,7 @@ renderHomeMeta();
 // ── 개발자 모드 숨겨진 토글 (버전 5번 탭) ────────────────────────────────
 function applyDevMode() {
   var on = localStorage.getItem('devMode') === 'true';
-  document.documentElement.toggleAttribute('data-dev', on);   // .dev-only 보이기 (8번 참고 사이트, 관계인용 전환 버튼)
+  document.documentElement.toggleAttribute('data-dev', on);   // .dev-only 보이기 (관계인용 전환 버튼, 참고 사이트의 일구의 화재예방)
   if (window.syncCitizenMode) window.syncCitizenMode(on);
   renderHomeMeta();
   if (typeof window.syncIlguAssistantAvailability === 'function') {
@@ -20310,7 +20318,7 @@ applyDevMode();
       '</' + tag + '>';
   });
 
-  var sections = [['improve', '바뀐 점'], ['fix', '고친 점']];
+  var sections = [['improve', '이것도 달라졌어요'], ['fix', '고친 점']];
   var changesHtml = sections.map(function (sec) {
     var list = ofType(sec[0]);
     if (!list.length) return '';
@@ -20534,12 +20542,17 @@ function goToRgGuideSection(tab, sectionId) {
       keywords: ["건축물대장", "대장", "표제부", "세움터", "연면적", "사용승인", "주소", "층별"],
       action: () => document.getElementById("open-building-register").click(),
     },
+    {
+      icon: "i-globe:green", title: "참고 사이트", desc: "법령·소방청·세움터 등 업무에 쓰는 사이트",
+      keywords: ["사이트", "법령", "국가법령정보센터", "소방청", "소방안전원", "세움터", "화재출동", "게임"],
+      action: () => showScreen("sites"),
+    },
   ];
   // 개발자 모드에서만 찾아지는 항목 (공개할 때 SEARCH_ITEMS로 옮기기)
   const DEV_SEARCH_ITEMS = [
     {
-      icon: "i-globe:green", title: "참고 사이트", desc: "홍보자료·소방교육·법령 등 업무에 쓰는 사이트",
-      keywords: ["사이트", "일구의 화재예방", "홍보", "포스터", "교육", "법령", "소방청", "소방안전원", "세움터"],
+      icon: "i-globe:green", title: "일구의 화재예방", desc: "참고 사이트 · 소방교육 일정, 홍보자료",
+      keywords: ["일구의 화재예방", "홍보", "포스터", "교육"],
       action: () => showScreen("sites"),
     },
   ];
