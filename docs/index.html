@@ -515,7 +515,7 @@
         <button id="open-explorer" class="menu-card" type="button">
           <div class="menu-icon ic-art"><svg class="ic a-fire" aria-hidden="true"><use href="#i-ext"/></svg></div>
           <div class="menu-text">
-            <div class="mt-num">01</div>
+            <div class="mt-num"></div>
             <div class="mt-title">소방시설 탐색기</div>
             <div class="mt-desc">건물 정보 입력 후 의무 설치 소방시설 도출</div>
           </div>
@@ -524,7 +524,7 @@
         <button id="open-date-calculator" class="menu-card" type="button">
           <div class="menu-icon ic-art"><svg class="ic a-blue" aria-hidden="true"><use href="#i-alarm"/></svg></div>
           <div class="menu-text">
-            <div class="mt-num">02</div>
+            <div class="mt-num"></div>
             <div class="mt-title">법정기한 계산기</div>
             <div class="mt-desc">자체점검·선임·부적합 조치기한 계산</div>
           </div>
@@ -533,7 +533,7 @@
         <button id="open-building-register" class="menu-card" type="button">
           <div class="menu-icon ic-art"><svg class="ic a-blue" aria-hidden="true"><use href="#i-plan"/></svg></div>
           <div class="menu-text">
-            <div class="mt-num">03</div>
+            <div class="mt-num"></div>
             <div class="mt-title">건축물대장 조회</div>
             <div class="mt-desc">주소로 연면적·용도·층수·사용승인일 바로 확인</div>
           </div>
@@ -542,16 +542,26 @@
         <button id="open-multiuse-decoder" class="menu-card" type="button">
           <div class="menu-icon ic-art"><svg class="ic a-green" aria-hidden="true"><use href="#i-exit"/></svg></div>
           <div class="menu-text">
-            <div class="mt-num">04</div>
+            <div class="mt-num"></div>
             <div class="mt-title">다중이용업소 탐색기</div>
             <div class="mt-desc">해당 여부 판정·설치 안전시설 확인</div>
+          </div>
+        </button>
+
+        <!-- 시안: 개발자 모드에서만 보임. 공개할 때 dev-only를 뺀다 -->
+        <button id="open-key-law" class="menu-card dev-only" type="button">
+          <div class="menu-icon ic-art"><svg class="ic a-blue" aria-hidden="true"><use href="#i-highlight"/></svg></div>
+          <div class="menu-text">
+            <div class="mt-num"></div>
+            <div class="mt-title">핵심 법령</div>
+            <div class="mt-desc">자체점검 기한·대상·과태료와 법령 원문</div>
           </div>
         </button>
 
         <button id="open-facilities" class="menu-card" type="button">
           <div class="menu-icon ic-art"><svg class="ic a-purple" aria-hidden="true"><use href="#i-index"/></svg></div>
           <div class="menu-text">
-            <div class="mt-num">05</div>
+            <div class="mt-num"></div>
             <div class="mt-title">소방시설 도감</div>
             <div class="mt-desc">소방시설별 개요·종류·구성·설치기준</div>
           </div>
@@ -560,7 +570,7 @@
         <button id="open-report-guide" class="menu-card" type="button">
           <div class="menu-icon ic-art"><svg class="ic a-amber" aria-hidden="true"><use href="#i-clip"/></svg></div>
           <div class="menu-text">
-            <div class="mt-num">06</div>
+            <div class="mt-num"></div>
             <div class="mt-title">자체점검 가이드</div>
             <div class="mt-desc">자체점검 대상 판정·보고서 작성·읽기 안내</div>
           </div>
@@ -569,7 +579,7 @@
         <button id="open-occupancy-calculator" class="menu-card" type="button">
           <div class="menu-icon ic-art"><svg class="ic a-amber" aria-hidden="true"><use href="#i-toolbox"/></svg></div>
           <div class="menu-text">
-            <div class="mt-num">07</div>
+            <div class="mt-num"></div>
             <div class="mt-title">유틸리티 도구함</div>
             <div class="mt-desc">수용인원·소방안전관리보조자 선임인원 계산</div>
           </div>
@@ -578,7 +588,7 @@
         <button id="open-sites" class="menu-card" type="button">
           <div class="menu-icon ic-art"><svg class="ic a-green" aria-hidden="true"><use href="#i-globe"/></svg></div>
           <div class="menu-text">
-            <div class="mt-num">08</div>
+            <div class="mt-num"></div>
             <div class="mt-title">참고 사이트</div>
             <div class="mt-desc">법령·소방청·세움터 등 업무에 쓰는 사이트</div>
           </div>
@@ -635,6 +645,14 @@
         <a class="dev-only" href="./ilgu/index.html"><img src="./ilgu/img/salute.png" alt="" loading="lazy"><b>일구의 화재예방</b><small>소방교육 일정, 홍보자료 (만드는 중)</small></a>
       </div>
     </div>
+  </section>
+
+  <section id="screen-key-law" class="screen">
+    <div class="topbar">
+      <button class="back-btn" type="button" aria-label="뒤로">←</button>
+      <span class="tb-title">핵심 법령 · 자체점검</span>
+    </div>
+    <div class="scroll-content" id="key-law-content"></div>
   </section>
 
   <section id="screen-explorer-year" class="screen">

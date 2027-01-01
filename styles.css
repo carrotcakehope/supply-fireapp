@@ -575,6 +575,11 @@ input:focus-visible {
   margin-bottom: 3px;
 }
 
+/* 홈 메뉴 번호: 보이는 카드만 순서대로 센다 (숨은 카드는 건너뜀) */
+.menu-left { counter-reset: menu; }
+.menu-left > .menu-card { counter-increment: menu; }
+.menu-left .mt-num::before { content: counter(menu, decimal-leading-zero); }
+
 .mt-title {
   font-size: 15px;
   font-weight: 700;
@@ -4147,6 +4152,36 @@ html[data-theme="blossom"] #date-content .info-box.amber { border-left-color: va
   text-decoration: none;
 }
 .lawtx-date { margin-top: 12px; font-size: 11px; line-height: 1.6; color: var(--text-muted); }
+
+/* 핵심 법령 */
+.klaw { max-width: 720px; margin: 0 auto; }
+.klaw-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 18px; }
+.klaw-tabs button { min-height: 44px; padding: 0 2px; border: 1px solid var(--border2); border-radius: 10px; background: var(--surface); color: var(--text-muted); font: inherit; font-size: 13.5px; white-space: nowrap; cursor: pointer; }
+.klaw-tabs [aria-pressed="true"] { border-color: var(--blue); color: var(--blue); font-weight: 700; }
+.klaw-groups { display: grid; gap: 12px; margin-bottom: 14px; }
+.klaw-group { min-width: 0; border: 1px solid var(--border2); border-radius: 12px; background: var(--surface); overflow: hidden; word-break: keep-all; }
+.klaw-group h2 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 10px; margin: 0; padding: 11px 16px; font-size: 17px; line-height: 1.5; }
+.klaw-group h2 b { font-weight: 700; }
+.klaw-group h2 span { font-size: 13px; font-weight: 400; }
+.klaw-group.blue h2 { background: var(--blue-dim); color: var(--blue); }
+.klaw-group.green h2 { background: var(--green-dim); color: var(--green); }
+.klaw-group.gray h2 { background: var(--surface2); color: var(--text); }
+.klaw-row { border-top: 1px solid var(--border); }
+.klaw-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 16px; border: 0; background: none; color: var(--text); font: inherit; font-size: 15px; line-height: 1.5; text-align: left; cursor: pointer; }
+.klaw-line:hover { background: var(--surface2); }
+.klaw-line strong { flex: none; font-weight: 700; text-align: right; }
+.klaw-line em { display: inline-block; margin-left: 4px; padding: 0 6px; border: 1px solid var(--border2); border-radius: 6px; font-size: 11px; font-style: normal; line-height: 1.6; color: var(--text-muted); }
+.klaw-more { padding: 0 16px 8px; }
+.klaw-more > p { margin: 0 0 12px; font-size: 14px; line-height: 1.6; color: var(--text); }
+.klaw-panel { padding: 12px 0 8px; border-top: 1px solid var(--border); }
+.klaw-more[hidden] { display: none; }
+.klaw-note { margin: 0 0 14px; padding: 12px 16px; border: 1px solid var(--border2); border-radius: 12px; background: var(--surface2); font-size: 13.5px; line-height: 1.7; color: var(--text); word-break: keep-all; }
+.klaw-links { display: grid; gap: 8px; margin-bottom: 22px; }
+.klaw-links:empty { display: none; }
+.klaw-links .btn { width: 100%; min-height: 44px; }
+.klaw-hint { color: var(--blue, #2f6fd0); font-weight: 600; }
+.klaw-law + .klaw-law { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border2); }
+.klaw-fine { display: inline-block; margin-left: 8px; font-weight: 700; white-space: nowrap; }
 
 /* ?�?� Toast Notification ?�?� */
 .toast {
