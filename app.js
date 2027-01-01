@@ -1470,10 +1470,12 @@ function setPinchZoom(enabled) {
 }
 
 let prevScreenName = "";  // 의견 보내기에 "직전 화면"으로 붙인다
+let sitesReturn = "";     // 근거 법령 창에서 참고 사이트로 간 경우, 뒤로가기로 돌아갈 화면
 
 function showScreen(name) {
   const activeKey = Object.keys(screens).find(k => screens[k].classList.contains("active"));
   if (activeKey && activeKey !== name) prevScreenName = activeKey;
+  if (name !== "sites") sitesReturn = "";
   Object.entries(screens).forEach(([key, element]) => {
     element.classList.toggle("active", key === name);
   });
@@ -18737,6 +18739,12 @@ history.replaceState({ screen: 'home' }, '');
     // 관계인용 안내: 지나온 칸으로 한 칸씩, 첫 칸이면 홈
     if (current === "citizen" && window.citizenBack && window.citizenBack()) return true;
 
+    // 참고 사이트: 근거 법령 창에서 왔으면 보던 화면으로
+    if (current === "sites" && sitesReturn) {
+      showScreen(sitesReturn);
+      return true;
+    }
+
     // 그 외 모든 화면 → 홈으로
     showScreen("home");
     return false;
@@ -19116,19 +19124,21 @@ history.replaceState({ screen: 'home' }, '');
       // PC: 설치 프롬프트가 아직 없을 때(앱 삭제 직후 등) 브라우저 메뉴로 안내.
       // .url 파일 다운로드는 브라우저가 보안상 '.download'로 이름을 바꿔버려 쓸 수 없음.
       modalTitle.textContent = 'PC에 앱 설치';
-      modalBody.innerHTML = isEdge
-        ? '<p class="ios-guide-desc">Edge 메뉴에서 앱으로 설치할 수 있습니다.</p>' +
+      // 이미 설치돼 있어도 프롬프트가 오지 않아 이 창이 뜨므로, 아이콘 확인을 먼저 안내한다.
+      const already = '<p class="ios-guide-desc"><strong>이미 설치되어 있으면 이 안내가 나올 수 있습니다.</strong> 바탕화면에 <strong>Fire Assistant</strong> 아이콘이 있는지 먼저 확인하세요.</p>';
+      modalBody.innerHTML = already + (isEdge
+        ? '<p class="ios-guide-desc">아이콘이 없으면 Edge 메뉴에서 설치하세요.</p>' +
           '<div class="ios-guide-steps">' +
             step(1, '주소창 오른쪽 <strong>⋯ 메뉴</strong> 클릭') +
             step(2, '<strong>앱 → 이 사이트를 앱으로 설치</strong> 선택') +
             step(3, '<strong>설치</strong> 클릭') +
           '</div>' + pcDesktopShortcutTip()
-        : '<p class="ios-guide-desc">Chrome 메뉴에서 앱으로 설치할 수 있습니다.</p>' +
+        : '<p class="ios-guide-desc">아이콘이 없으면 Chrome 메뉴에서 설치하세요.</p>' +
           '<div class="ios-guide-steps">' +
             step(1, '주소창 오른쪽 <strong>⋮ 메뉴</strong> 클릭') +
             step(2, '<strong>전송, 저장, 공유 → 페이지를 앱으로 설치</strong> 선택') +
             step(3, '<strong>설치</strong> 클릭') +
-          '</div>' + pcDesktopShortcutTip();
+          '</div>' + pcDesktopShortcutTip());
     }
 
     modal.classList.remove('hidden');
@@ -21595,7 +21605,7 @@ function goToRgGuideSection(tab, sectionId) {
     },
     {
       icon: "i-globe:green", title: "참고 사이트", desc: "법령·소방청·세움터 등 업무에 쓰는 사이트",
-      keywords: ["사이트", "법령", "국가법령정보센터", "소방청", "소방안전원", "세움터", "화재출동", "게임"],
+      keywords: ["사이트", "법령", "연혁 법령", "국가법령정보센터", "소방청", "소방안전원", "세움터", "화재출동", "게임"],
       action: () => showScreen("sites"),
     },
     ...KEY_LAW_TOPICS.map((t) => ({
@@ -23141,7 +23151,19 @@ function goToRgGuideSection(tab, sectionId) {
 (function () {
   const LAW_SEARCH = "https://www.law.go.kr/lsSc.do?menuId=1&subMenuId=15&tabMenuId=81&query=";
   const ADMRUL_SEARCH = "https://www.law.go.kr/admRulSc.do?menuId=5&subMenuId=41&tabMenuId=183&query=";
+  // 연혁 목록: 시행일자 최신순, 한 쪽에 150건 (법제처 정렬 번호가 법령은 40, 행정규칙은 80)
+  const LAW_HISTORY = "https://www.law.go.kr/lsSc.do?menuId=1&subMenuId=17&tabMenuId=93&outmax=150&selSort=40desc&query=";
+  const ADMRUL_HISTORY = "https://www.law.go.kr/admRulSc.do?menuId=5&subMenuId=43&tabMenuId=193&outmax=150&selSort=80desc&query=";
+  const HISTORY_PRE2004 = [
+    { kind: "시행령", name: "소방법 시행령 (연혁, 2004년 폐지)", url: LAW_HISTORY + encodeURIComponent("소방법 시행령") },
+    { kind: "부령", name: "소방기술기준에 관한 규칙 (연혁, 2004년 폐지)", url: LAW_HISTORY + encodeURIComponent("소방기술기준에관한규칙") }
+  ];
+  const HISTORY_POST2004 = [
+    { kind: "시행령", name: "소방시설 설치 및 관리에 관한 법률 시행령 (연혁)", url: LAW_HISTORY + encodeURIComponent("소방시설 설치 및 유지관리에 관한 법률 시행령") },
+    { kind: "행정규칙", name: "화재안전기준 (연혁)", url: ADMRUL_HISTORY + encodeURIComponent("화재안전기준") }
+  ];
   const LAW_SOURCES = {
+    sites: [HISTORY_PRE2004[0], HISTORY_POST2004[0], HISTORY_PRE2004[1], HISTORY_POST2004[1]], // 시행령끼리, 기준끼리 옛것부터
     facilities: [
       { kind: "행정규칙", name: "화재안전기준", url: ADMRUL_SEARCH + encodeURIComponent("화재안전기준") }
     ],
@@ -23197,18 +23219,8 @@ function goToRgGuideSection(tab, sectionId) {
       { kind: "행정규칙", name: "화재안전기준",
         url: "https://www.law.go.kr/admRulSc.do?menuId=5&subMenuId=41&tabMenuId=183&query=%ED%99%94%EC%9E%AC%EC%95%88%EC%A0%84%EA%B8%B0%EC%A4%80" }
     ],
-    "explorer-year-pre": [
-      { kind: "시행령", name: "소방법 시행령 (연혁)",
-        url: "https://www.law.go.kr/lsSc.do?menuId=1&subMenuId=17&tabMenuId=93&query=%EC%86%8C%EB%B0%A9%EB%B2%95%20%EC%8B%9C%ED%96%89%EB%A0%B9" },
-      { kind: "부령", name: "소방기술기준에관한 규칙 (연혁)",
-        url: "https://www.law.go.kr/lsSc.do?menuId=1&subMenuId=17&tabMenuId=93&query=%EC%86%8C%EB%B0%A9%EA%B8%B0%EC%88%A0%EA%B8%B0%EC%A4%80%EC%97%90%EA%B4%80%ED%95%9C%EA%B7%9C%EC%B9%99" }
-    ],
-    "explorer-year-post": [
-      { kind: "시행령", name: "소방시설 설치 및 관리에 관한 법률 시행령 (연혁)",
-        url: "https://www.law.go.kr/lsSc.do?menuId=1&subMenuId=17&tabMenuId=93&query=%EC%86%8C%EB%B0%A9%EC%8B%9C%EC%84%A4%20%EC%84%A4%EC%B9%98%20%EB%B0%8F%20%EC%9C%A0%EC%A7%80%EA%B4%80%EB%A6%AC%EC%97%90%20%EA%B4%80%ED%95%9C%20%EB%B2%95%EB%A5%A0%20%EC%8B%9C%ED%96%89%EB%A0%B9" },
-      { kind: "행정규칙", name: "화재안전기준 (연혁)",
-        url: "https://www.law.go.kr/admRulSc.do?menuId=5&subMenuId=43&tabMenuId=193&query=%ED%99%94%EC%9E%AC%EC%95%88%EC%A0%84%EA%B8%B0%EC%A4%80" }
-    ]
+    "explorer-year-pre": HISTORY_PRE2004,
+    "explorer-year-post": HISTORY_POST2004
   };
 
   const LAW_NOTES = {
@@ -23221,6 +23233,10 @@ function goToRgGuideSection(tab, sectionId) {
   const noteEl = document.getElementById("law-link-note");
   const cancelBtn = document.getElementById("law-link-cancel");
   if (!modal || !list || !cancelBtn) return;
+  const titleEl = modal.querySelector(".reminder-modal-title");
+  const descEl = modal.querySelector(".reminder-modal-desc");
+  const LAW_HEAD = { title: titleEl.textContent, desc: descEl.textContent };
+  const LAW_HEADS = { sites: { title: "법제처 연혁 법령", desc: "시행일자 최신순으로 표시됩니다." } };
 
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -23231,6 +23247,11 @@ function goToRgGuideSection(tab, sectionId) {
   function openModal(key) {
     const items = LAW_SOURCES[key];
     if (!items || !items.length) return;
+    const head = LAW_HEADS[key] || LAW_HEAD;
+    titleEl.textContent = head.title;
+    descEl.textContent = head.desc;
+    const guideEl = document.getElementById("law-link-guide"); // 참고 사이트에서 연 창에는 안내가 필요 없음
+    if (guideEl) guideEl.classList.toggle("hidden", key === "sites");
     if (noteEl) {
       const note = LAW_NOTES[key];
       if (note) {
@@ -23256,13 +23277,19 @@ function goToRgGuideSection(tab, sectionId) {
   }
 
   document.addEventListener("click", function (e) {
-    const chip = e.target.closest(".law-link-chip");
+    const chip = e.target.closest(".law-link-chip, .site-list [data-law-key]");
     if (!chip || !chip.dataset.lawKey) return;
     e.preventDefault();
     openModal(chip.dataset.lawKey);
   });
 
   cancelBtn.addEventListener("click", closeModal);
+  document.getElementById("law-link-sites").addEventListener("click", function () {
+    const from = Object.keys(screens).find((k) => screens[k].classList.contains("active"));
+    closeModal();
+    showScreen("sites");
+    sitesReturn = from || "";
+  });
   modal.addEventListener("click", function (e) {
     if (e.target === modal) closeModal();
   });

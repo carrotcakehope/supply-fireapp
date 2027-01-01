@@ -655,6 +655,7 @@
       <div class="site-list">
         <a id="open-dispatch" href="./ilgu/dispatch/index.html" target="_blank" rel="noopener"><img src="./image/site-marks/dispatch.jpg" alt="" loading="lazy"><b>화재출동 체험 게임</b><small>시민이 해보는 진압·구조 (PC용)</small></a>
         <a href="https://www.law.go.kr" target="_blank" rel="noopener"><img src="./image/site-marks/law.svg" alt="" loading="lazy"><b>국가법령정보센터</b><small>소방 법령과 화재안전기준 찾기</small></a>
+        <button type="button" data-law-key="sites"><span class="site-mark" aria-hidden="true"><img src="./image/site-marks/law.svg" alt="" loading="lazy"><em>연혁</em></span><b>법제처 연혁 법령</b><small>소방법 시행령, 화재안전기준 등</small></button>
         <a href="https://www.nfa.go.kr" target="_blank" rel="noopener"><img src="./image/site-marks/nfa.png" alt="" loading="lazy"><b>소방청</b><small>공지와 정책 자료</small></a>
         <a href="https://www.kfsi.or.kr" target="_blank" rel="noopener"><img src="./image/site-marks/kfsi.png" alt="" loading="lazy"><b>한국소방안전원</b><small>소방안전관리자 교육과 자격</small></a>
         <a href="https://www.eais.go.kr" target="_blank" rel="noopener"><img src="./image/site-marks/eais.png" alt="" loading="lazy"><b>세움터</b><small>건축물대장 발급</small></a>
@@ -991,7 +992,7 @@
               <div class="guide-step"><span class="gs-num">2</span><span>대상, 기한, 과태료 등 확인할 내용을 탭에서 선택</span></div>
               <div class="guide-step"><span class="gs-num">3</span><span>항목을 선택해 <strong>법령 원문</strong> 확인 (PC는 오른쪽, 휴대폰은 아래쪽 창에 표시)</span></div>
             </div>
-            <div class="guide-tip">원문은 해당하는 부분만 먼저 표시됩니다. <strong>해당하는 부분만 보기</strong>를 해제하면 앞뒤 내용까지 볼 수 있고, 해당 부분은 형광펜으로 표시됩니다. 제외 대상이나 단서가 있는 항목은 원문 위에 <strong>예외</strong>로 따로 표시됩니다.<br>설치대상은 설비별 대표 기준입니다. 용도·규모에 따라 다른 기준도 있으므로 설비를 선택해 전체 기준을 확인하세요.<br>현재 기준으로 정리한 내용입니다. 최신 법령은 <span class="tip-btn">법제처에서 보기</span>에서 확인하세요.</div>
+            <div class="guide-tip">원문은 해당하는 부분만 먼저 표시됩니다. <strong>해당하는 부분만 보기</strong>를 해제하면 앞뒤 내용까지 볼 수 있고, 해당 부분은 형광펜으로 표시됩니다. 제외 대상이나 단서가 있는 항목은 원문 위에 <strong>예외</strong>로 따로 표시됩니다.<br>현재 기준으로 정리한 내용입니다. 최신 법령은 <span class="tip-btn">법제처에서 보기</span>에서 확인하세요.</div>
           </div>
         </details>
 
@@ -1071,6 +1072,7 @@
             <p class="guide-tool-desc">예방업무에 자주 쓰는 사이트를 모아 두었습니다. 누르면 새 탭으로 열립니다.</p>
             <div class="guide-steps">
               <div class="guide-step"><span class="gs-num">·</span><span><strong>국가법령정보센터</strong>: 소방 법령과 화재안전기준 찾기</span></div>
+              <div class="guide-step"><span class="gs-num">·</span><span><strong>법제처 연혁 법령</strong>: 소방법 시행령, 화재안전기준 등의 개정 연혁 (시행일자 최신순)</span></div>
               <div class="guide-step"><span class="gs-num">·</span><span><strong>소방청</strong>, <strong>한국소방안전원</strong>: 정책 자료, 소방안전관리자 교육과 자격</span></div>
               <div class="guide-step"><span class="gs-num">·</span><span><strong>세움터</strong>: 건축물대장 발급</span></div>
             </div>
@@ -1606,9 +1608,13 @@
   <div id="law-link-modal" class="reminder-modal-overlay hidden">
     <div class="reminder-modal-box">
       <h3 class="reminder-modal-title">근거 법령</h3>
-      <p class="reminder-modal-desc">해당 메뉴에서 사용하는 근거 법령입니다. 아래 항목을 선택하면 법제처에서 해당 법령 또는 법령 목록 페이지가 새 탭으로 열립니다.</p>
+      <p class="reminder-modal-desc">항목을 선택하면 법제처 페이지가 열립니다.</p>
       <p id="law-link-note" class="law-link-note hidden"></p>
       <ul id="law-link-list" class="law-link-list"></ul>
+      <div id="law-link-guide" class="law-link-guide">
+        <p>연혁 법령은 <strong>참고 사이트</strong>에서 통합하여 볼 수 있습니다.</p>
+        <button id="law-link-sites" class="btn btn-primary" type="button">참고 사이트로 이동</button>
+      </div>
       <div class="w-nav" style="margin-top:16px;">
         <button id="law-link-cancel" class="btn btn-ghost" type="button">취소</button>
       </div>

@@ -1110,16 +1110,17 @@ html[data-theme="official"] .law-link-chip {
 
 /* ── 근거 법령 모달 안내문 ── */
 .law-link-note {
-  margin: -6px 0 10px;
-  padding: 9px 12px;
-  border-left: 3px solid var(--amber);
-  background: var(--amber-dim);
-  color: #dfad39;
-  font-size: 12px;
+  /* 위 설명과 같은 본문 글씨. 강조색을 쓰면 테마마다 따로 튄다 */
+  margin: -6px 0 12px;
+  color: var(--text-muted);
+  font-size: 13px;
   line-height: 1.6;
-  border-radius: 6px;
   word-break: keep-all;
 }
+
+.law-link-guide p { margin: 0 0 8px; }
+.law-link-guide .btn { width: 100%; min-height: 44px; }
+.law-link-guide { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--surface2); color: var(--text); font-size: 13.5px; line-height: 1.6; word-break: keep-all; }
 
 /* ── 근거 법령 모달 리스트 ── */
 .law-link-list {
@@ -10380,9 +10381,13 @@ html:is(:not([data-theme]), [data-theme="dark"], [data-theme="summer-night"]) .c
 .cz-date { margin: 0; font-size: 25px; font-weight: 800; line-height: 1.35; word-break: keep-all; }
 .cz-left { margin: 0 0 10px; font-size: 16px; }
 .site-list { display: grid; gap: 10px; max-width: 720px; margin: 0 auto; }
-.site-list a { display: grid; grid-template-columns: 78px 1fr; column-gap: 12px; align-items: center; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; }
-.site-list a:hover { border-color: var(--border2); background: var(--surface2); }
+.site-list button { width: 100%; font: inherit; text-align: left; cursor: pointer; }
+.site-list a, .site-list button { display: grid; grid-template-columns: 78px 1fr; column-gap: 12px; align-items: center; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; }
+.site-list a:hover, .site-list button:hover { border-color: var(--border2); background: var(--surface2); }
 .site-list img { grid-row: 1 / 3; justify-self: center; max-width: 78px; height: 44px; object-fit: contain; }
+.site-list .site-mark { grid-row: 1 / 3; justify-self: center; display: grid; justify-items: center; gap: 2px; }
+.site-list .site-mark img { height: 28px; }
+.site-list .site-mark em { font-style: normal; font-size: 13px; font-weight: 700; line-height: 1.15; color: var(--text); }
 .site-list img[src*="eais"] { height: 36px; padding: 2px 4px; border-radius: 8px; background: #fff; } /* 검은 글자 로고라 어두운 테마에서 안 보임 */
 .site-list img[src*="dispatch"] { border-radius: 8px; }
 .site-list b { font-size: 16px; }
