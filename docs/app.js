@@ -4879,12 +4879,19 @@ function buildMultiuseLawBox(result) {
   return box;
 }
 
-// ── 핵심 법령 (시안: 자체점검만, 개발자 모드에서만 보임) ──
-// 법제처 현행 원문. 법이 바뀌면 eff·no·seq와 KEY_LAW_TEXT를 함께 고친다. 개정 여부 확인: node tests/law-check.js
+// ── 핵심 법령 (시안: 개발자 모드에서만 보임) ──
+// 법제처 현행 원문. 법이 바뀌면 eff·no·seq와 원문을 함께 고친다. 개정 여부 확인: node tests/law-check.js
+// 원문 위치: 자체점검은 아래 KEY_LAW_TEXT, 소방안전관리자·다중이용업소는 assets/key-law-data.js
 const KEY_LAW_SRC = {
   act: { name: "소방시설 설치 및 관리에 관한 법률", eff: "2024. 12. 1.", no: "법률 제18522호", seq: "236977" },
   decree: { name: "소방시설 설치 및 관리에 관한 법률 시행령", eff: "2027. 1. 1.", no: "대통령령 제35151호", seq: "267669" },
   rule: { name: "소방시설 설치 및 관리에 관한 법률 시행규칙", eff: "2026. 12. 4.", next: "2027. 3. 5.", no: "행정안전부령 제656호", seq: "292557" },
+  fAct: { name: "화재의 예방 및 안전관리에 관한 법률", eff: "2026. 2. 27.", no: "법률 제21396호", seq: "283705" },
+  fDecree: { name: "화재의 예방 및 안전관리에 관한 법률 시행령", eff: "2026. 7. 1.", no: "대통령령 제36432호", seq: "287389" },
+  fRule: { name: "화재의 예방 및 안전관리에 관한 법률 시행규칙", eff: "2026. 7. 1.", no: "행정안전부령 제628호", seq: "287849" },
+  mAct: { name: "다중이용업소의 안전관리에 관한 특별법", eff: "2024. 1. 4.", no: "법률 제19157호", seq: "247231" },
+  mDecree: { name: "다중이용업소의 안전관리에 관한 특별법 시행령", eff: "2026. 7. 1.", no: "대통령령 제36432호", seq: "287233" },
+  mRule: { name: "다중이용업소의 안전관리에 관한 특별법 시행규칙", eff: "2026. 7. 1.", no: "행정안전부령 제628호", seq: "287773" },
 };
 
 // rows: [키, 들여쓰기, 원문, 과태료 금액(만원)]. 키는 항.호 또는 별표의 호.목.번호
@@ -5146,15 +5153,26 @@ if (isContractDocInForce()) {
   KEY_LAW_SRC.rule.eff = KEY_LAW_SRC.rule.next;
 }
 
+// 다중이용업의 범위(시행령·시행규칙 제2조)는 해당 여부 판독기의 원문을 그대로 쓴다. "1가" → "1.가"
+[["mDecree2", "mDecree", "시행령"], ["mRule2", "mRule", "시행규칙"]].forEach(([key, src, name]) => {
+  const law = MULTIUSE_LAW[name];
+  KEY_LAW_TEXT[key] = {
+    src, art: "제2조(다중이용업)",
+    rows: [["0", 0, law.lead], ...law.rows.map(([k, level, raw]) => [k.replace(/([가-하])$/, ".$1"), level, raw])],
+  };
+});
+
 // rows: head가 있으면 덩어리 제목(hint=오른쪽 설명, tone=색), 없으면 한 줄 답
 // 한 줄 답: label, value=답, ex=눌러야 보이는 예외가 있음, sub=누르면 보이는 설명, laws=누르면 보이는 원문, ref=조문 이름(화면에는 안 나오는 메모)
 // laws: text=KEY_LAW_TEXT의 키, show=보여줄 줄(아래 줄 포함), lead=함께 보여줄 윗줄. omit=(중략)할 조각
+// field=분야. 없으면 자체점검
+const KEY_LAW_FIELDS = ["자체점검", "소방안전관리자", "다중이용업소"];
 const KEY_LAW_TOPICS = [
   {
     id: "target", tab: "대상", title: "자체점검 대상·종류", desc: "작동점검, 종합점검, 최초점검 구분",
     omit: ["(터널ㆍ지하구의 경우 그 길이와 평균 폭을 곱하여 계산된 값을 말한다)"],
     rows: [
-      { head: "종합점검", hint: "하나만 해당해도 대상" },
+      { head: "종합점검", hint: "하나만 해당해도 종합점검 대상" },
       { label: "스프링클러설비", value: "면적 무관", ref: "시행규칙 별표 3 제3호가목2)", laws: [{ text: "ruleB3", show: ["3.가.2"], lead: "3.가" }] },
       { label: "물분무등소화설비", value: "5,000㎡ 이상", ex: true,sub: "호스릴만 설치한 경우와 제조소등은 제외", ref: "시행규칙 별표 3 제3호가목3)", laws: [{ text: "ruleB3", show: ["3.가.3"], lead: "3.가" }] },
       { label: "다중이용업소(일부 업종)", value: "2,000㎡ 이상",sub: "단란주점·유흥주점, 영화상영관·비디오물감상실·복합영상물제공업, 노래연습장, 산후조리업, 고시원, 안마시술소", ref: "시행규칙 별표 3 제3호가목4)", laws: [{ text: "ruleB3", show: ["3.가.4"], lead: "3.가" }] },
@@ -5167,58 +5185,58 @@ const KEY_LAW_TOPICS = [
     links: [["작동·종합 대상 판독기", "inspection"]],
   },
   {
-    id: "when", tab: "시기", title: "점검 시기·횟수", desc: "몇 월에, 1년에 몇 번 하는지",
+    id: "when", tab: "시기", title: "점검 시기·횟수", desc: "점검 실시 시기 및 횟수",
     rows: [
       { head: "종합점검" },
-      { label: "하는 달", value: "사용승인일이 속하는 달", ex: true, sub: "학교는 사용승인일이 1~6월이면 6월 30일까지 가능", ref: "시행규칙 별표 3 제3호라목", laws: [{ text: "ruleB3", show: ["3.라"] }] },
+      { label: "실시 시기", value: "사용승인일이 속하는 달", ex: true, sub: "학교는 사용승인일이 1월~6월인 경우 6월 30일까지 실시 가능", ref: "시행규칙 별표 3 제3호라목", laws: [{ text: "ruleB3", show: ["3.라"] }] },
       { label: "횟수", value: "연 1회 이상", ex: true, sub: "특급은 반기 1회 이상", ref: "시행규칙 별표 3 제3호다목", laws: [{ text: "ruleB3", show: ["3.다"] }] },
       { label: "최초점검", value: "60일 이내", sub: "건축물을 사용할 수 있게 된 날부터", ref: "법 제22조제1항, 시행규칙 별표 3", laws: [{ text: "act22", show: ["1"] }, { text: "ruleB3", show: ["3.라.1"], lead: "3.라" }] },
       { head: "작동점검", tone: "green" },
-      { label: "종합점검 대상", value: "종합 후 6개월 되는 달", sub: "종합점검을 받은 달부터 6개월이 되는 달", ref: "시행규칙 별표 3 제2호라목1)", laws: [{ text: "ruleB3", show: ["2.라.1"], lead: "2.라" }] },
-      { label: "그 외", value: "사용승인 달 말일까지", sub: "사용승인일이 속하는 달의 말일까지", ref: "시행규칙 별표 3 제2호라목2)", laws: [{ text: "ruleB3", show: ["2.라.2"], lead: "2.라" }] },
+      { label: "종합점검 대상", value: "종합점검 후 6개월", sub: "종합점검을 받은 달부터 6개월이 되는 달", ref: "시행규칙 별표 3 제2호라목1)", laws: [{ text: "ruleB3", show: ["2.라.1"], lead: "2.라" }] },
+      { label: "그 밖의 대상", value: "사용승인월 말일까지", sub: "사용승인일이 속하는 달의 말일까지", ref: "시행규칙 별표 3 제2호라목2)", laws: [{ text: "ruleB3", show: ["2.라.2"], lead: "2.라" }] },
       { label: "횟수", value: "연 1회 이상", ref: "시행규칙 별표 3 제2호다목", laws: [{ text: "ruleB3", show: ["2.다"] }] },
       { head: "공통", tone: "gray" },
-      { label: "시작하는 해", value: "사용승인 다음 해", ex: true,sub: "최초점검은 제외", ref: "시행규칙 별표 3 비고", laws: [{ text: "ruleB3", show: ["비고.2", "비고.3"] }] },
-      { label: "면제·연기 신청", value: "만료일 3일 전까지", ex: true,sub: "면제는 재난이 발생한 경우만", ref: "시행규칙 제22조, 시행령 제33조", laws: [{ text: "rule22", show: ["1"] }, { text: "decree33", show: ["1", "2"] }] },
+      { label: "점검 개시 연도", value: "사용승인 다음 해", ex: true,sub: "최초점검은 제외", ref: "시행규칙 별표 3 비고", laws: [{ text: "ruleB3", show: ["비고.2", "비고.3"] }] },
+      { label: "면제·연기 신청", value: "만료일 3일 전까지", ex: true,sub: "면제는 재난이 발생한 경우에 한정", ref: "시행규칙 제22조, 시행령 제33조", laws: [{ text: "rule22", show: ["1"] }, { text: "decree33", show: ["1", "2"] }] },
     ],
     omit: ["(전자문서로 된 신청서를 포함한다)", "(전자문서를 포함한다)", "(건축물의 경우에는 건축물관리대장 또는 건물 등기사항증명서에 기재되어 있는 날, 시설물의 경우에는 「시설물의 안전 및 유지관리에 관한 특별법」 제55조제1항에 따른 시설물통합정보관리체계에 저장ㆍ관리되고 있는 날을 말하며, 건축물관리대장, 건물 등기사항증명서 및 시설물통합정보관리체계를 통해 확인되지 않는 경우에는 소방시설완공검사증명서에 기재된 날을 말한다)"],
     links: [["작동·종합 대상 판독기", "inspection"]],
   },
   {
-    id: "report", tab: "제출기한", title: "결과 제출기한", desc: "며칠 이내에 누가 어디로 내는지",
+    id: "report", tab: "제출기한", title: "결과 제출기한", desc: "보고 주체별 제출기한",
     omit: ["(전자문서로 된 보고서를 포함한다)"],
     rows: [
-      { head: "결과 보고", hint: "점검 끝난 날부터, 토·공휴일 제외" },
+      { head: "결과 보고", hint: "점검 종료일부터, 토·공휴일 제외" },
       { label: "관리업자 → 관계인", value: "10일 이내", ref: "시행규칙 제23조제1항·제3항", laws: [{ text: "rule23", show: ["1", "3"] }] },
       { label: "관계인 → 소방서", value: "15일 이내", ref: "시행규칙 제23조제2항·제3항", laws: [{ text: "rule23", show: ["2", "3"] }, { text: "act23", show: ["3"] }] },
-      { head: "보고한 뒤", tone: "gray" },
-      { label: "점검기록표 게시", value: "보고한 날부터 10일 이내", sub: "출입자가 쉽게 볼 수 있는 장소", ref: "시행규칙 제25조", laws: [{ text: "rule25", show: ["0"] }] },
-      { label: "보고서 보관", value: "점검 끝난 날부터 2년간",ref: "시행규칙 제23조제4항", laws: [{ text: "rule23", show: ["4"] }] },
+      { head: "보고 이후", tone: "gray" },
+      { label: "점검기록표 게시", value: "보고일부터 10일 이내", sub: "출입자가 쉽게 볼 수 있는 장소", ref: "시행규칙 제25조", laws: [{ text: "rule25", show: ["0"] }] },
+      { label: "보고서 보관", value: "점검 종료일부터 2년간",ref: "시행규칙 제23조제4항", laws: [{ text: "rule23", show: ["4"] }] },
     ],
-    note: isContractDocInForce() ? "" : "<b>2027. 3. 5.부터 첨부서류 추가</b><br>이 날 이후 실시한 점검부터 소방시설등 자체점검 계약서도 내야 합니다(관리업자가 점검한 경우만). 시행규칙 제23조제2항 원문의 “제3호의 서류”가 이 계약서이고, 아직 시행 전이라 목록에는 없습니다.",
+    note: isContractDocInForce() ? "" : "<b>2027. 3. 5.부터 첨부서류 추가</b><br>해당일 이후 실시한 점검부터 소방시설등 자체점검 계약서를 함께 제출해야 합니다(관리업자가 점검한 경우에 한정). 시행규칙 제23조제2항 원문의 “제3호의 서류”가 이 계약서이고, 아직 시행 전이라 목록에는 없습니다.",
     links: [["법정기한 계산기", "inspect_report"]],
   },
   {
     id: "fix", tab: "불량 조치", title: "불량사항 조치", desc: "이행기간, 완료 보고, 연기 신청",
     omit: ["(전자문서로 된 보고서를 포함한다)", "(전자문서로 된 신청서를 포함한다)", "(전자문서를 포함한다)"],
     rows: [
-      { head: "고치는 기간" },
-      { label: "중대위반사항", value: "지체 없이",sub: "펌프·제어반·전원 고장, 수신기 고장, 배관 폐쇄·차단, 방화문·자동방화셔터 훼손·철거로 제 기능을 못 하는 경우", ref: "시행령 제34조, 법 제23조제1항·제2항", laws: [{ text: "decree34", show: ["0"] }, { text: "act23", show: ["1", "2"] }] },
+      { head: "이행기간" },
+      { label: "중대위반사항", value: "지체 없이",sub: "펌프·제어반·전원 고장, 수신기 고장, 배관 폐쇄·차단, 방화문·자동방화셔터 훼손·철거로 본래의 기능을 하지 못하는 경우", ref: "시행령 제34조, 법 제23조제1항·제2항", laws: [{ text: "decree34", show: ["0"] }, { text: "act23", show: ["1", "2"] }] },
       { label: "수리·정비", value: "보고일부터 10일 이내",ref: "시행규칙 제23조제5항제1호", laws: [{ text: "rule23", show: ["5.1"], lead: "5" }] },
       { label: "철거 후 교체", value: "보고일부터 20일 이내",ref: "시행규칙 제23조제5항제2호", laws: [{ text: "rule23", show: ["5.2"], lead: "5" }] },
-      { label: "복잡한 공사", value: "달리 정할 수 있음",sub: "규모나 절차가 복잡해 기간 내 완료가 어려우면 소방서가 기간을 달리 정할 수 있음", ref: "시행규칙 제23조제5항 단서", laws: [{ text: "rule23", show: ["5"] }] },
+      { label: "기간 내 완료 곤란", value: "별도 지정 가능",sub: "규모 또는 절차가 복잡하여 기간 내 완료가 곤란한 경우 소방서가 이행기간을 달리 정할 수 있음", ref: "시행규칙 제23조제5항 단서", laws: [{ text: "rule23", show: ["5"] }] },
       { head: "보고·연기", tone: "gray" },
-      { label: "완료 보고", value: "완료한 날부터 10일 이내", sub: "전·후 사진, 공사 계약서 첨부",ref: "시행규칙 제23조제6항, 법 제23조제4항", laws: [{ text: "rule23", show: ["6"] }, { text: "act23", show: ["4"] }] },
-      { label: "연기 신청",value: "만료일 3일 전까지", sub: "소방서는 신청받은 날부터 3일 이내 결정·통보", ref: "시행규칙 제24조, 시행령 제35조", laws: [{ text: "rule24", show: ["1", "2"] }, { text: "decree35", show: ["1", "2"] }, { text: "act23", show: ["5"] }] },
+      { label: "완료 보고", value: "완료일부터 10일 이내", sub: "이행 전·후 사진, 공사 계약서 첨부",ref: "시행규칙 제23조제6항, 법 제23조제4항", laws: [{ text: "rule23", show: ["6"] }, { text: "act23", show: ["4"] }] },
+      { label: "연기 신청",value: "만료일 3일 전까지", sub: "소방서는 신청을 받은 날부터 3일 이내 결정·통보", ref: "시행규칙 제24조, 시행령 제35조", laws: [{ text: "rule24", show: ["1", "2"] }, { text: "decree35", show: ["1", "2"] }, { text: "act23", show: ["5"] }] },
     ],
     links: [["부적합 조치기한 계산", "noncompliance_action"]],
   },
   {
-    id: "penalty", tab: "과태료", title: "과태료·벌칙", desc: "점검 안 함, 지연 보고, 거짓 보고",
+    id: "penalty", tab: "과태료", title: "과태료·벌칙", desc: "점검 미실시, 지연 보고, 거짓 보고",
     omit: ["제12조제2항, 제15조제3항, 제16조제2항, 제20조제2항, ", ", 제37조제7항 또는 제45조제2항"],
     rows: [
       { head: "벌칙", hint: "징역 또는 벌금" },
-      { label: "점검을 안 함", value: "1년 · 1천만원 이하", sub: "1년 이하 징역 또는 1천만원 이하 벌금", ref: "법 제58조제1호", laws: [{ text: "act58", show: ["0.1"], lead: "0" }] },
+      { label: "점검 미실시", value: "1년 · 1천만원 이하", sub: "1년 이하 징역 또는 1천만원 이하 벌금", ref: "법 제58조제1호", laws: [{ text: "act58", show: ["0.1"], lead: "0" }] },
       { label: "조치명령 위반", value: "3년 · 3천만원 이하", sub: "3년 이하 징역 또는 3천만원 이하 벌금. 정당한 사유 없이 위반한 경우", ref: "법 제57조제1호, 제23조제6항", laws: [{ text: "act57", show: ["0.1"], lead: "0" }, { text: "act23", show: ["6"] }] },
       { head: "과태료 · 결과 보고", hint: "관계인 → 소방서" },
       { label: "10일 미만 지연", value: "50만원", ref: "시행령 별표 10 제2호아목1)", laws: [{ text: "decreeB10", show: ["2.아.1"], lead: "2.아" }] },
@@ -5226,37 +5244,285 @@ const KEY_LAW_TOPICS = [
       { label: "1개월 이상 지연·미보고", value: "200만원", ref: "시행령 별표 10 제2호아목3)", laws: [{ text: "decreeB10", show: ["2.아.3"], lead: "2.아" }] },
       { label: "거짓 보고", value: "300만원", ref: "시행령 별표 10 제2호아목4)", laws: [{ text: "decreeB10", show: ["2.아.4"], lead: "2.아" }] },
       { head: "과태료 · 그 밖", tone: "gray" },
-      { label: "이행 완료·완료 보고 위반", value: "50만~300만원",sub: "지연 기간별 금액은 결과 보고와 같음. 거짓 보고는 300만원", ref: "시행령 별표 10 제2호자목", laws: [{ text: "decreeB10", show: ["2.자"] }] },
+      { label: "이행 완료·완료 보고 위반", value: "50만~300만원",sub: "지연 기간별 금액은 결과 보고와 동일. 거짓 보고는 300만원", ref: "시행령 별표 10 제2호자목", laws: [{ text: "decreeB10", show: ["2.자"] }] },
       { label: "점검기록표 미게시",value: "100·200·300만원", sub: "1차, 2차, 3차 이상", ref: "시행령 별표 10 제2호차목", laws: [{ text: "decreeB10", show: ["2.차"] }] },
-      { label: "관리업자의 결과 미제출", value: "300만원", sub: "관리업자등이 관계인에게 점검 결과를 내지 않은 경우",ref: "시행령 별표 10 제2호바목", laws: [{ text: "decreeB10", show: ["2.바"] }] },
-      { label: "그 밖의 점검 위반",value: "300만원", sub: "점검능력평가 없이 점검, 배치기준 등 준수사항 위반, 소속 기술인력 없이 점검", ref: "시행령 별표 10 제2호마목·사목·파목", laws: [{ text: "decreeB10", show: ["2.마", "2.사", "2.파"] }] },
-      { label: "과태료 감경", value: "2분의 1 범위", ex: true,sub: "정해진 사유가 있을 때. 체납 중이면 불가", ref: "시행령 별표 10 제1호다목", laws: [{ text: "decreeB10", show: ["1.다"] }] },
+      { label: "관리업자의 결과 미제출", value: "300만원", sub: "관리업자등이 관계인에게 점검 결과를 제출하지 않은 경우",ref: "시행령 별표 10 제2호바목", laws: [{ text: "decreeB10", show: ["2.바"] }] },
+      { label: "그 밖의 점검 위반",value: "300만원", sub: "점검능력평가를 받지 않고 점검, 배치기준 등 준수사항 위반, 소속 기술인력 없이 점검", ref: "시행령 별표 10 제2호마목·사목·파목", laws: [{ text: "decreeB10", show: ["2.마", "2.사", "2.파"] }] },
+      { label: "과태료 감경", value: "2분의 1 범위", ex: true,sub: "감경 사유에 해당하는 경우. 과태료 체납자는 제외", ref: "시행령 별표 10 제1호다목", laws: [{ text: "decreeB10", show: ["1.다"] }] },
+    ],
+    links: [],
+  },
+
+  // ── 소방안전관리자 ──
+  {
+    id: "mgr-target", field: "소방안전관리자", tab: "대상", title: "소방안전관리자 선임 대상", desc: "특급, 1급, 2급, 3급 구분",
+    omit: [],
+    rows: [
+      { head: "특급", hint: "하나만 해당해도 특급" },
+      { label: "아파트", value: "50층 또는 200m 이상", sub: "지하층은 층수에서 제외", ref: "시행령 별표 4 제1호가목1)", laws: [{ text: "fDecreeB4", show: ["1.가.1"], lead: "1.가" }] },
+      { label: "아파트 외", value: "30층 또는 120m 이상", sub: "지하층도 층수에 포함", ref: "시행령 별표 4 제1호가목2)", laws: [{ text: "fDecreeB4", show: ["1.가.2"], lead: "1.가" }] },
+      { label: "아파트 외 연면적", value: "10만㎡ 이상", ref: "시행령 별표 4 제1호가목3)", laws: [{ text: "fDecreeB4", show: ["1.가.3"], lead: "1.가" }] },
+      { head: "1급", hint: "특급 제외" },
+      { label: "아파트", value: "30층 또는 120m 이상", sub: "지하층은 층수에서 제외", ref: "시행령 별표 4 제2호가목1)", laws: [{ text: "fDecreeB4", show: ["2.가.1"], lead: "2.가" }] },
+      { label: "연면적", value: "1만5천㎡ 이상", ex: true, sub: "아파트와 연립주택은 제외", ref: "시행령 별표 4 제2호가목2)", laws: [{ text: "fDecreeB4", show: ["2.가.2"], lead: "2.가" }] },
+      { label: "층수", value: "지상 11층 이상", ex: true, sub: "아파트는 제외", ref: "시행령 별표 4 제2호가목3)", laws: [{ text: "fDecreeB4", show: ["2.가.3"], lead: "2.가" }] },
+      { label: "가연성 가스", value: "1천톤 이상", ref: "시행령 별표 4 제2호가목4)", laws: [{ text: "fDecreeB4", show: ["2.가.4"], lead: "2.가" }] },
+      { head: "2급", hint: "특급·1급 제외" },
+      { label: "옥내소화전·스프링클러·물분무등", value: "설치 대상", ex: true, sub: "물분무등소화설비는 호스릴 방식만 설치할 수 있는 곳 제외", ref: "시행령 별표 4 제3호가목1)", laws: [{ text: "fDecreeB4", show: ["3.가.1"], lead: "3.가" }] },
+      { label: "가연성 가스", value: "100톤~1천톤 미만", sub: "도시가스사업 허가를 받아야 하는 가스 제조시설도 2급", ref: "시행령 별표 4 제3호가목2)", laws: [{ text: "fDecreeB4", show: ["3.가.2"], lead: "3.가" }] },
+      { label: "의무관리대상 공동주택", value: "소화설비 설치", sub: "옥내소화전설비 또는 스프링클러설비가 설치된 경우에 한정", ref: "시행령 별표 4 제3호가목4)", laws: [{ text: "fDecreeB4", show: ["3.가.4"], lead: "3.가" }] },
+      { label: "지하구", value: "전체", ref: "시행령 별표 4 제3호가목3)", laws: [{ text: "fDecreeB4", show: ["3.가.3"], lead: "3.가" }] },
+      { label: "목조건축물", value: "국보·보물", ref: "시행령 별표 4 제3호가목5)", laws: [{ text: "fDecreeB4", show: ["3.가.5"], lead: "3.가" }] },
+      { head: "3급", hint: "특급·1급·2급 제외" },
+      { label: "간이스프링클러설비", value: "설치 대상", ex: true, sub: "주택전용 간이스프링클러설비는 제외", ref: "시행령 별표 4 제4호가목1)", laws: [{ text: "fDecreeB4", show: ["4.가.1"], lead: "4.가" }] },
+      { label: "자동화재탐지설비", value: "설치 대상", ref: "시행령 별표 4 제4호가목2)", laws: [{ text: "fDecreeB4", show: ["4.가.2"], lead: "4.가" }] },
+      { head: "공통", tone: "gray" },
+      { label: "특급·1급 제외 대상", value: "제조소등, 지하구 등", sub: "동·식물원, 철강 등 불연성 물품 창고, 위험물 제조소등, 지하구", ref: "시행령 별표 4 비고 제1호", laws: [{ text: "fDecreeB4", show: ["비고.1"], lead: "비고" }] },
+      { label: "동일 대지 내 2개 이상", value: "하나의 대상물로 봄", sub: "동일하거나 인접한 대지에 있고 관리 권원을 가진 자가 동일인인 경우. 등급이 다른 경우 높은 등급을 적용", ref: "시행령 제25조제3항", laws: [{ text: "fDecree25", show: ["3"] }] },
+    ],
+    links: [],
+  },
+  {
+    id: "mgr-assist", field: "소방안전관리자", tab: "보조자", title: "소방안전관리보조자 선임", desc: "선임 대상, 인원, 자격, 기한",
+    omit: ["(전자문서를 포함한다)", ", 전자문서를 포함한다"],
+    rows: [
+      { head: "대상·인원", hint: "기본 1명" },
+      { label: "아파트 300세대 이상", value: "300세대마다 +1명", sub: "300세대를 초과하면 초과되는 300세대마다 1명 이상 추가", ref: "시행령 별표 5 제1호가목·제3호가목", laws: [{ text: "fDecreeB5", show: ["1.가", "3.가"] }] },
+      { label: "연면적 1만5천㎡ 이상", value: "1만5천㎡마다 +1명", ex: true, sub: "아파트와 연립주택은 제외. 방재실에 자위소방대가 24시간 근무하고 소방펌프차 등을 운용하는 경우 3만㎡마다", ref: "시행령 별표 5 제1호나목·제3호나목", laws: [{ text: "fDecreeB5", show: ["1.나", "3.나"] }] },
+      { label: "기숙사·의료·노유자·수련시설", value: "1명", ex: true, sub: "야간이나 휴일에 이용되지 않는 것을 소방서장이 확인한 경우 선임하지 않을 수 있음", ref: "시행령 별표 5 제1호다목·제3호다목", laws: [{ text: "fDecreeB5", show: ["1.다.1", "1.다.2", "1.다.3", "1.다.4", "3.다"], lead: "1.다" }] },
+      { label: "숙박시설", value: "1명", ex: true, sub: "바닥면적 합계 1,500㎡ 미만이고 관계인이 24시간 상시 근무하는 곳은 제외. 야간이나 휴일에 이용되지 않는 것을 소방서장이 확인한 경우 선임하지 않을 수 있음", ref: "시행령 별표 5 제1호다목5)·제3호다목", laws: [{ text: "fDecreeB5", show: ["1.다.5", "3.다"], lead: "1.다" }] },
+      { head: "선임·신고", tone: "green" },
+      { label: "선임", value: "30일 이내", sub: "신축 등은 사용승인일, 해임·퇴직은 근무를 종료한 날부터", ref: "시행규칙 제16조제1항", laws: [{ text: "fRule16", show: ["1"] }] },
+      { label: "선임신고", value: "선임 후 14일 이내", ref: "법 제26조제1항", laws: [{ text: "fAct26", show: ["1"] }] },
+      { label: "첨부서류", value: "자격 증명서류", sub: "소방안전관리자 자격증, 강습교육 수료증, 2년 이상 근무경력 증명서류 중 하나. 국가기술자격은 소방서가 행정정보로 확인(동의하지 않는 경우 사본 제출)", ref: "시행규칙 제16조제5항·제6항", laws: [{ text: "fRule16", show: ["5", "6"] }] },
+      { head: "자격·교육", tone: "gray" },
+      { label: "자격", value: "5개 요건 중 1개", sub: "소방안전관리자 자격, 국가기술자격(건축·기계·화공·위험물·전기·전자·안전관리 등), 공공기관 강습교육 수료, 소방안전관리자 강습교육 수료, 소방안전 업무 2년 이상", ref: "시행령 별표 5 제2호", laws: [{ text: "fDecreeB5", show: ["2"] }] },
+      { label: "최초 실무교육", value: "6개월 이내", ex: true, sub: "선임된 날부터. 2년 이상 근무경력으로 지정된 사람은 3개월 이내", ref: "시행규칙 제29조제4항", laws: [{ text: "fRule29", show: ["4"] }] },
+      { label: "이후 실무교육", value: "2년마다 1회 이상", ref: "시행규칙 제29조제4항", laws: [{ text: "fRule29", show: ["4"] }] },
+    ],
+    links: [["보조자 선임기한 계산기", "fire_safety_assistant_manager"]],
+  },
+  {
+    id: "mgr-appoint", field: "소방안전관리자", tab: "선임·신고", title: "소방안전관리자 선임·신고", desc: "선임 기한, 신고 서류, 연기, 자격",
+    omit: ["(전자문서를 포함한다)", "(건축물의 경우에는 「건축법」 제22조에 따라 건축물을 사용할 수 있게 된 날을 말한다. 이하 이 조 및 제16조에서 같다)", "(「기업활동 규제완화에 관한 특별조치법」 제29조제2항ㆍ제3항, 제30조제2항 또는 제32조제2항에 따라 소방안전관리자를 겸임하거나 공동으로 선임되는 사람을 포함한다)"],
+    rows: [
+      { head: "30일 이내 선임", hint: "아래 기산일부터" },
+      { label: "신축 등 신규 선임", value: "사용승인일", sub: "신축·증축·개축·재축·대수선·용도변경으로 새로 선임해야 하는 경우", ref: "시행규칙 제14조제1항제1호", laws: [{ text: "fRule14", show: ["1.1"], lead: "1" }] },
+      { label: "증축·용도변경", value: "승인일·대장 기재일", sub: "새로 대상이 되거나 등급이 바뀐 경우. 증축은 사용승인일, 용도변경은 건축물관리대장에 기재한 날", ref: "시행규칙 제14조제1항제2호", laws: [{ text: "fRule14", show: ["1.2"], lead: "1" }] },
+      { label: "매매·경매", value: "취득일·안내일", ex: true, sub: "권리를 취득한 날 또는 소방서장의 선임 안내를 받은 날. 종전 소방안전관리자를 해임하지 않은 경우는 제외", ref: "시행규칙 제14조제1항제3호", laws: [{ text: "fRule14", show: ["1.3"], lead: "1" }] },
+      { label: "해임·퇴직", value: "근무 종료일", ref: "시행규칙 제14조제1항제5호", laws: [{ text: "fRule14", show: ["1.5"], lead: "1" }] },
+      { label: "업무대행 종료", value: "대행 종료일", ref: "시행규칙 제14조제1항제6호", laws: [{ text: "fRule14", show: ["1.6"], lead: "1" }] },
+      { label: "권원 분리·조정", value: "분리·조정일", ref: "시행규칙 제14조제1항제4호", laws: [{ text: "fRule14", show: ["1.4"], lead: "1" }] },
+      { label: "자격 정지·취소", value: "정지·취소일", ref: "시행규칙 제14조제1항제7호", laws: [{ text: "fRule14", show: ["1.7"], lead: "1" }] },
+      { head: "신고·게시", tone: "green" },
+      { label: "선임신고", value: "선임 후 14일 이내", ref: "법 제26조제1항", laws: [{ text: "fAct26", show: ["1"] }] },
+      { label: "첨부서류", value: "자격증", ex: true, sub: "업무대행의 경우 감독할 수 있는 직위 증명서류와 대행 계약서 사본", ref: "시행규칙 제14조제5항", laws: [{ text: "fRule14", show: ["5"] }] },
+      { label: "현황표 게시", value: "성명·연락처 등", sub: "출입자가 쉽게 알 수 있도록 게시. 대상물 명칭·등급, 성명·선임일자, 연락처, 근무 위치", ref: "시행규칙 제15조, 법 제26조제1항", laws: [{ text: "fRule15", show: ["1", "2"] }, { text: "fAct26", show: ["1"] }] },
+      { label: "선임 연기", value: "2급·3급만", sub: "선임기간 내에 자격시험 또는 강습교육이 없는 경우. 선임될 때까지 관계인이 업무를 수행하고, 소방서는 3일 이내에 선임기간을 정해 통보", ref: "시행규칙 제14조제2항~제4항", laws: [{ text: "fRule14", show: ["2", "3", "4"] }] },
+      { head: "자격", tone: "gray", hint: "해당 등급 이상의 자격증 필요" },
+      { label: "특급", value: "기술사·관리사 등", sub: "소방기술사, 소방시설관리사, 소방설비기사(1급 실무 5년), 소방설비산업기사(1급 실무 7년), 소방공무원 20년, 특급 시험 합격", ref: "시행령 별표 4 제1호나목", laws: [{ text: "fDecreeB4", show: ["1.나"] }] },
+      { label: "1급", value: "소방설비기사 등", sub: "소방설비기사·산업기사, 소방공무원 7년, 1급 시험 합격", ref: "시행령 별표 4 제2호나목", laws: [{ text: "fDecreeB4", show: ["2.나"] }] },
+      { label: "2급", value: "위험물 자격 등", sub: "위험물기능장·산업기사·기능사, 소방공무원 3년, 2급 시험 합격", ref: "시행령 별표 4 제3호나목", laws: [{ text: "fDecreeB4", show: ["3.나"] }] },
+      { label: "3급", value: "시험 합격 등", sub: "소방공무원 1년, 3급 시험 합격", ref: "시행령 별표 4 제4호나목", laws: [{ text: "fDecreeB4", show: ["4.나"] }] },
+    ],
+    links: [["선임기한 계산기", "fire_safety_manager"]],
+  },
+  {
+    id: "mgr-work", field: "소방안전관리자", tab: "업무·교육", title: "소방안전관리 업무·교육·훈련", desc: "업무 기록, 업무대행, 실무교육, 소방훈련",
+    omit: [],
+    rows: [
+      { head: "업무" },
+      { label: "업무 내용", value: "9개 항목", sub: "소방계획서, 자위소방대, 피난·방화시설 관리, 소방시설 관리, 소방훈련·교육, 화기 감독, 업무 기록, 초기대응 등", ref: "법 제24조제5항", laws: [{ text: "fAct24", show: ["5"] }] },
+      { label: "업무 기록", value: "월 1회 이상", sub: "작성한 날부터 2년간 보관", ref: "시행규칙 제10조", laws: [{ text: "fRule10", show: ["1", "3"] }] },
+      { label: "겸직 금지", value: "특급·1급", ex: true, sub: "전기·가스·위험물 등 다른 안전관리자를 겸할 수 없음(다른 법령에 특별한 규정이 있는 경우는 제외)", ref: "법 제24조제2항, 시행령 제26조", laws: [{ text: "fAct24", show: ["2"] }, { text: "fDecree26", show: ["0"] }] },
+      { head: "업무대행", tone: "green" },
+      { label: "대행 가능 대상", value: "2급·3급, 일부 1급", sub: "1급은 지상 11층 이상에 해당하는 대상물에 한정(연면적 1만5천㎡ 이상과 아파트는 제외)", ref: "시행령 제28조제1항", laws: [{ text: "fDecree28", show: ["1"] }] },
+      { label: "대행 가능 업무", value: "시설 관리 2개 업무", sub: "피난시설·방화구획·방화시설 관리, 소방시설 관리. 그 밖의 업무는 선임된 소방안전관리자가 직접 수행", ref: "시행령 제28조제2항, 법 제25조제1항", laws: [{ text: "fDecree28", show: ["2"] }, { text: "fAct25", show: ["1"] }] },
+      { label: "감독자 교육", value: "3개월 이내", sub: "업무대행 감독자로 선임된 날부터", ref: "법 제24조제3항", laws: [{ text: "fAct24", show: ["3"] }] },
+      { head: "실무교육" },
+      { label: "최초", value: "선임 후 6개월 이내", ex: true, sub: "강습교육이나 실무교육을 받고 1년 이내에 선임된 경우 그 교육 수료일을 실무교육을 받은 날로 봄", ref: "시행규칙 제29조제3항", laws: [{ text: "fRule29", show: ["3"] }] },
+      { label: "이후", value: "2년마다 1회 이상", ref: "시행규칙 제29조제3항", laws: [{ text: "fRule29", show: ["3"] }] },
+      { head: "소방훈련·교육", tone: "gray" },
+      { label: "횟수", value: "연 1회 이상", ex: true, sub: "소방서가 요청하는 경우 2회의 범위에서 추가 실시", ref: "시행규칙 제36조제1항, 법 제37조제1항", laws: [{ text: "fRule36", show: ["1"] }, { text: "fAct37", show: ["1"] }] },
+      { label: "결과 제출(특급·1급)", value: "30일 이내", sub: "훈련·교육 실시일부터", ref: "법 제37조제2항, 시행령 제38조, 시행규칙 제37조", laws: [{ text: "fRule37", show: ["0"] }, { text: "fAct37", show: ["2"] }, { text: "fDecree38", show: ["0"] }] },
+      { label: "결과 기록부 보관", value: "2년간", sub: "훈련·교육 실시일부터", ref: "시행규칙 제36조제4항", laws: [{ text: "fRule36", show: ["4"] }] },
+    ],
+    links: [],
+  },
+  {
+    id: "mgr-penalty", field: "소방안전관리자", tab: "과태료", title: "소방안전관리자 과태료·벌칙", desc: "미선임, 지연 신고, 교육·훈련 미실시",
+    omit: [],
+    rows: [
+      { head: "벌칙", hint: "징역 또는 벌금" },
+      { label: "미선임", value: "벌금 300만원 이하", sub: "소방안전관리자, 보조자, 총괄소방안전관리자 모두 해당", ref: "법 제50조제3항제3호", laws: [{ text: "fAct50", show: ["3.3"], lead: "3" }] },
+      { label: "선임·이행명령 위반", value: "3년 · 3천만원 이하", sub: "3년 이하 징역 또는 3천만원 이하 벌금. 정당한 사유 없이 위반한 경우", ref: "법 제50조제1항제2호, 제28조", laws: [{ text: "fAct50", show: ["1.2"], lead: "1" }, { text: "fAct28", show: ["1", "2"] }] },
+      { label: "자격증 대여", value: "1년 · 1천만원 이하", sub: "1년 이하 징역 또는 1천만원 이하 벌금. 대여한 자, 대여받은 자, 알선한 자 모두 해당", ref: "법 제50조제2항제2호", laws: [{ text: "fAct50", show: ["2.2"], lead: "2" }] },
+      { head: "과태료 · 선임신고" },
+      { label: "1개월 미만 지연", value: "50만원", ref: "시행령 별표 9 제2호바목1)", laws: [{ text: "fDecreeB9", show: ["2.바.1"], lead: "2.바" }] },
+      { label: "1개월 이상 3개월 미만 지연", value: "100만원", ref: "시행령 별표 9 제2호바목2)", laws: [{ text: "fDecreeB9", show: ["2.바.2"], lead: "2.바" }] },
+      { label: "3개월 이상 지연·미신고", value: "200만원", ref: "시행령 별표 9 제2호바목3)", laws: [{ text: "fDecreeB9", show: ["2.바.3"], lead: "2.바" }] },
+      { label: "현황표 미게시", value: "50·100·200만원", sub: "1차, 2차, 3차 이상", ref: "시행령 별표 9 제2호바목4)", laws: [{ text: "fDecreeB9", show: ["2.바.4"], lead: "2.바" }] },
+      { head: "과태료 · 그 밖", tone: "gray" },
+      { label: "업무 미수행", value: "100·200·300만원", sub: "1차, 2차, 3차 이상", ref: "시행령 별표 9 제2호마목", laws: [{ text: "fDecreeB9", show: ["2.마"] }] },
+      { label: "관계인의 지도·감독 미이행", value: "300만원", ref: "시행령 별표 9 제2호사목", laws: [{ text: "fDecreeB9", show: ["2.사"] }] },
+      { label: "겸직 금지 위반", value: "300만원", ref: "시행령 별표 9 제2호라목", laws: [{ text: "fDecreeB9", show: ["2.라"] }] },
+      { label: "실무교육 미이수", value: "50만원", sub: "소방안전관리자와 보조자 모두 해당", ref: "시행령 별표 9 제2호차목", laws: [{ text: "fDecreeB9", show: ["2.차"] }] },
+      { label: "소방훈련·교육 미실시", value: "100·200·300만원", sub: "1차, 2차, 3차 이상", ref: "시행령 별표 9 제2호타목", laws: [{ text: "fDecreeB9", show: ["2.타"] }] },
+      { label: "훈련 결과 지연·미제출", value: "50만~200만원", sub: "1개월 미만 50만원, 1개월 이상 3개월 미만 100만원, 3개월 이상 또는 미제출 200만원", ref: "시행령 별표 9 제2호파목", laws: [{ text: "fDecreeB9", show: ["2.파"] }] },
+      { label: "과태료 감경", value: "2분의 1 범위", ex: true, sub: "감경 사유에 해당하는 경우. 과태료 체납자는 제외", ref: "시행령 별표 9 제1호다목", laws: [{ text: "fDecreeB9", show: ["1.다"] }] },
+    ],
+    links: [],
+  },
+
+  // ── 다중이용업소 ──
+  {
+    id: "multi-target", field: "다중이용업소", tab: "대상", title: "다중이용업소 대상 업종", desc: "면적·층·수용인원 기준",
+    omit: ["(「건축법 시행령」 제119조제1항제3호에 따라 산정한 면적을 말한다. 이하 같다)"],
+    rows: [
+      { head: "면적·층 기준 업종" },
+      { label: "휴게·일반음식점, 제과점", value: "100㎡ 이상", ex: true, sub: "지하층은 66㎡ 이상. 지상 1층이나 지상과 직접 접하는 층이고 주된 출입구가 건축물 외부의 지면과 직접 연결되는 경우는 제외(내부계단으로 연결된 복층에는 이 제외를 적용하지 않음)", ref: "시행령 제2조제1호가목", laws: [{ text: "mDecree2", show: ["1.가"], lead: "1" }] },
+      { label: "공유주방", value: "100㎡ 이상", ex: true, sub: "지하층은 66㎡ 이상. 제외되는 층은 음식점과 동일", ref: "시행령 제2조제1호의2", laws: [{ text: "mDecree2", show: ["1의2"] }] },
+      { label: "게임제공업 등", value: "면적 무관", ex: true, sub: "게임제공업, 인터넷컴퓨터게임시설제공업(PC방), 복합유통게임제공업. 지상 1층이나 지상과 직접 접하는 층이고 주된 출입구가 건축물 외부의 지면과 직접 연결되는 경우는 제외. 복합유통게임제공업은 층과 관계없이 대상", ref: "시행령 제2조제5호", laws: [{ text: "mDecree2", show: ["5"] }] },
+      { label: "만화카페업", value: "50㎡ 이상", ex: true, sub: "도서 대여·판매만 하는 곳은 제외", ref: "시행규칙 제2조제6호", laws: [{ text: "mRule2", show: ["6"] }] },
+      { head: "수용인원 기준 업종", tone: "green" },
+      { label: "학원", value: "300명 이상", ref: "시행령 제2조제3호가목", laws: [{ text: "mDecree2", show: ["3.가"], lead: "3" }] },
+      { label: "학원(일부)", value: "100~300명 미만", ex: true, sub: "하나의 건축물에 기숙사가 함께 있는 경우, 학원이 둘 이상으로 수용인원 합계가 300명 이상인 경우, 다른 다중이용업이 함께 있는 경우. 방화구획으로 나누어진 경우는 제외", ref: "시행령 제2조제3호나목", laws: [{ text: "mDecree2", show: ["3.나"], lead: "3" }] },
+      { label: "목욕장(찜질시설 있음)", value: "100명 이상", ex: true, sub: "물로 목욕하는 시설 부분의 수용인원은 제외. 찜질시설만 갖춘 목욕장업은 수용인원과 관계없이 대상", ref: "시행령 제2조제4호", laws: [{ text: "mDecree2", show: ["4"] }] },
+      { head: "면적·수용인원 무관 업종", tone: "gray" },
+      { label: "단란주점·유흥주점", value: "대상", ref: "시행령 제2조제1호나목", laws: [{ text: "mDecree2", show: ["1.나"], lead: "1" }] },
+      { label: "영화상영관, 비디오물감상실업 등", value: "대상", sub: "영화상영관, 비디오물감상실업, 비디오물소극장업, 복합영상물제공업", ref: "시행령 제2조제2호", laws: [{ text: "mDecree2", show: ["2"] }] },
+      { label: "노래연습장업, 산후조리업, 고시원업", value: "대상", ref: "시행령 제2조제6호·제7호·제7호의2", laws: [{ text: "mDecree2", show: ["6", "7", "7의2"] }] },
+      { label: "권총사격장, 가상체험 체육시설업, 안마시술소", value: "대상", sub: "권총사격장은 실내에 한정, 가상체험 체육시설업(스크린골프)은 구획된 실이 1개 이상 있는 경우에 한정", ref: "시행령 제2조제7호의3~제7호의5", laws: [{ text: "mDecree2", show: ["7의3", "7의4", "7의5"] }] },
+      { label: "방탈출카페업, 키즈카페업 등", value: "대상", sub: "전화방업·화상대화방업, 수면방업, 콜라텍업, 방탈출카페업, 키즈카페업", ref: "시행규칙 제2조제1호~제5호", laws: [{ text: "mRule2", show: ["1", "2", "3", "4", "5"], lead: "0" }] },
+      { label: "옥외 영업", value: "제외", sub: "위 업종이라도 옥외 시설 또는 옥외 장소에서 영업하는 경우는 제외", ref: "시행령 제2조 단서", laws: [{ text: "mDecree2", show: ["0"] }] },
+    ],
+    links: [["다중이용업소 해당 여부 판독기", "multiuse"]],
+  },
+  {
+    id: "multi-facility", field: "다중이용업소", tab: "안전시설", title: "다중이용업소 안전시설", desc: "소방시설, 비상구, 내부 통로, 피난안내도",
+    omit: [],
+    rows: [
+      { head: "소방시설" },
+      { label: "소화기·자동확산소화기", value: "구획된 실마다", sub: "둘 중 하나를 설치", ref: "시행령 별표 1의2, 시행규칙 별표 2", laws: [{ text: "mRuleB2", show: ["1.가.1"] }, { text: "mDecreeB1_2", show: ["1.가.1"], lead: "1.가" }] },
+      { label: "간이스프링클러설비", value: "일부 영업장", ex: true, sub: "지하층, 밀폐구조, 권총사격장, 산후조리원·고시원(산후조리원·고시원이 지상 1층 또는 지상과 직접 맞닿은 층에 있는 경우는 제외)", ref: "시행령 별표 1의2 제1호가목2)", laws: [{ text: "mDecreeB1_2", show: ["1.가.2"] }] },
+      { label: "비상벨·자동화재탐지설비", value: "구획된 실마다", ex: true, sub: "둘 중 하나 이상. 노래반주기 등 영상음향장치를 사용하는 경우 자동화재탐지설비를 설치", ref: "시행령 별표 1의2 제1호나목1), 시행규칙 별표 2", laws: [{ text: "mDecreeB1_2", show: ["1.나.1"], lead: "1.나" }, { text: "mRuleB2", show: ["1.나"] }] },
+      { label: "가스누설경보기", value: "가스 주방·난방", sub: "가스시설을 사용하는 주방 또는 난방시설이 있는 영업장에 한정", ref: "시행령 별표 1의2 제1호나목2)", laws: [{ text: "mDecreeB1_2", show: ["1.나.2"], lead: "1.나" }] },
+      { label: "피난기구", value: "2~4층 비상구", sub: "2층 이상 4층 이하 영업장의 발코니나 부속실과 연결되는 비상구", ref: "시행규칙 별표 2 제1호다목1)", laws: [{ text: "mRuleB2", show: ["1.다.1"], lead: "1.다" }, { text: "mDecreeB1_2", show: ["1.다.1"], lead: "1.다" }] },
+      { label: "피난유도선", value: "내부 통로·복도", sub: "내부 피난통로 또는 복도가 있는 영업장에 한정. 전류에 의하여 빛을 내는 방식", ref: "시행령 별표 1의2 제1호다목2), 시행규칙 별표 2", laws: [{ text: "mDecreeB1_2", show: ["1.다.2"], lead: "1.다" }, { text: "mRuleB2", show: ["1.다.2"] }] },
+      { label: "유도등·유도표지·비상조명등", value: "구획된 실마다", sub: "셋 중 하나 이상", ref: "시행규칙 별표 2 제1호다목3)", laws: [{ text: "mRuleB2", show: ["1.다.3"] }] },
+      { label: "휴대용 비상조명등", value: "구획된 실마다", ref: "시행규칙 별표 2 제1호다목4)", laws: [{ text: "mRuleB2", show: ["1.다.4"] }] },
+      { head: "비상구·통로", tone: "green" },
+      { label: "비상구", value: "75×150cm 이상", ex: true, sub: "주된 출입구 반대방향에 설치. 직통계단이 별도로 떨어져 설치된 경우 또는 피난층의 33㎡ 이하 개방된 영업장인 경우 설치하지 않을 수 있음(아래 원문의 조건 확인)", ref: "시행령 별표 1의2 제2호, 시행규칙 별표 2 제2호가목", laws: [{ text: "mDecreeB1_2", show: ["2"] }, { text: "mRuleB2", show: ["2.가.1", "2.가.2"], lead: "2.가" }] },
+      { label: "내부 피난통로", value: "폭 120cm 이상", ex: true, sub: "구획된 실이 있는 영업장에 한정. 양옆에 구획된 실이 있고 출입문이 피난통로 방향으로 열리는 경우 150cm 이상", ref: "시행령 별표 1의2 제3호, 시행규칙 별표 2 제3호", laws: [{ text: "mRuleB2", show: ["3"] }, { text: "mDecreeB1_2", show: ["3"] }] },
+      { label: "창문(고시원)", value: "50×50cm 이상", sub: "고시원업에 한정. 층별 1개 이상", ref: "시행령 별표 1의2 제5호다목, 시행규칙 별표 2 제4호", laws: [{ text: "mRuleB2", show: ["4"] }, { text: "mDecreeB1_2", show: ["5.다"], lead: "5" }] },
+      { head: "그 밖", tone: "gray" },
+      { label: "영상음향차단장치", value: "노래반주기 등", sub: "노래반주기 등 영상음향장치를 사용하는 영업장에 한정", ref: "시행령 별표 1의2 제5호가목", laws: [{ text: "mDecreeB1_2", show: ["5.가"], lead: "5" }, { text: "mRuleB2", show: ["5"] }] },
+      { label: "누전차단기", value: "설치", ref: "시행령 별표 1의2 제5호나목", laws: [{ text: "mDecreeB1_2", show: ["5.나"], lead: "5" }] },
+      { label: "실내장식물", value: "불연·준불연재료", ex: true, sub: "합판·목재는 천장과 벽 면적의 10분의 3(스프링클러·간이스프링클러가 설치된 경우 10분의 5) 이하까지 방염성능기준 이상으로 가능. 너비 10cm 이하 반자돌림대 등은 제외", ref: "법 제10조", laws: [{ text: "mAct10", show: ["1", "2"] }] },
+      { label: "피난안내도", value: "비치", ex: true, sub: "33㎡ 이하이거나, 구획된 실이 없고 어디서나 출입구와 비상구를 확인할 수 있는 경우 비치하지 않을 수 있음", ref: "시행규칙 별표 2의2 제1호", laws: [{ text: "mRuleB2_2", show: ["1", "3"] }, { text: "mAct12", show: ["1"] }] },
+      { label: "피난안내 영상물", value: "영화상영관 등", sub: "영화상영관·비디오물소극장, 노래연습장. 단란·유흥주점 등은 상영할 수 있는 시설을 갖춘 경우에 한정", ref: "시행규칙 별표 2의2 제2호", laws: [{ text: "mRuleB2_2", show: ["2", "4"] }] },
+    ],
+    note: "현재 기준입니다. 종전에 영업을 개시한 업소는 부칙에 따라 당시 기준이 적용될 수 있습니다.",
+    links: [["다중이용업소 안전시설 탐색", "multiuseSafety"]],
+  },
+  {
+    id: "multi-report", field: "다중이용업소", tab: "설치신고", title: "안전시설 설치신고·완비증명서", desc: "신고 시기, 서류, 완비증명서 재발급",
+    omit: ["(전자문서로 된 신고서를 포함한다)", "(전자문서를 포함하며, 설치신고 시에는 제1호부터 제3호까지의 서류를 말한다)"],
+    rows: [
+      { head: "신고 시기" },
+      { label: "안전시설 설치", value: "공사 전", ref: "법 제9조제3항제1호", laws: [{ text: "mAct9", show: ["3.1"], lead: "3" }] },
+      { label: "내부구조 변경", value: "공사 전", sub: "영업장 면적 증가, 구획된 실 증가, 내부통로 구조 변경", ref: "법 제9조제3항제2호", laws: [{ text: "mAct9", show: ["3.2"], lead: "3" }] },
+      { label: "완공신고", value: "공사 완료 후", ref: "법 제9조제3항제3호", laws: [{ text: "mAct9", show: ["3.3"], lead: "3" }] },
+      { head: "제출 서류", tone: "green" },
+      { label: "설치신고", value: "3종", sub: "소방시설설계업자가 작성한 설계도서, 안전시설등 설치명세서, 영업장 평면도", ref: "시행규칙 제11조제1항제1호~제3호", laws: [{ text: "mRule11", show: ["1.1", "1.2", "1.3"], lead: "1" }] },
+      { label: "완공신고", value: "보험 증명서류 등", ex: true, sub: "화재배상책임보험 증명서류. 전기안전점검 확인서(고시원, 전화방·화상대화방, 수면방, 콜라텍, 방탈출·키즈·만화카페에 한정, 소방서가 행정정보로 확인), 구조안전 확인서(발코니 비상구에 한정). 설치신고 시 제출한 서류는 변경된 경우에 한정", ref: "시행규칙 제11조제1항", laws: [{ text: "mRule11", show: ["1"] }] },
+      { head: "완비증명서", tone: "gray" },
+      { label: "발급", value: "현장 확인 후", sub: "기준에 맞지 않는 경우 시정될 때까지 발급하지 않고 서면으로 보완 요구", ref: "법 제9조제5항, 시행규칙 제11조제2항", laws: [{ text: "mRule11", show: ["2"] }, { text: "mAct9", show: ["5"] }] },
+      { label: "재발급 사유", value: "4개 사유", sub: "분실, 훼손, 시설·구조 변경 없이 실내장식물 변경이나 영업주 변경 등, 안전시설을 추가하지 않는 업종 변경", ref: "시행규칙 제11조제4항", laws: [{ text: "mRule11", show: ["4"] }] },
+      { label: "재발급 처리", value: "3일 이내", sub: "신청을 받은 날부터", ref: "시행규칙 제11조제5항", laws: [{ text: "mRule11", show: ["5"] }] },
+    ],
+    links: [],
+  },
+  {
+    id: "multi-check", field: "다중이용업소", tab: "점검·교육", title: "다중이용업소 정기점검·교육·보험", desc: "분기별 점검, 소방안전교육, 화재배상책임보험",
+    omit: [],
+    rows: [
+      { head: "정기점검" },
+      { label: "횟수", value: "분기별 1회 이상", ex: true, sub: "자체점검을 실시한 분기에는 실시하지 않을 수 있음", ref: "시행규칙 제14조제3호", laws: [{ text: "mRule14", show: ["0.3"], lead: "0" }] },
+      { label: "점검자", value: "다중이용업주 등", sub: "다중이용업주, 건물의 소방안전관리자, 자격을 갖춘 종업원, 소방시설관리업자", ref: "시행규칙 제14조제2호", laws: [{ text: "mRule14", show: ["0.2"], lead: "0" }] },
+      { label: "점검결과서 보관", value: "1년간", ref: "법 제13조제1항", laws: [{ text: "mAct13", show: ["1"] }] },
+      { head: "소방안전교육", tone: "green" },
+      { label: "교육 대상", value: "업주, 종업원 1명 이상", sub: "영업장을 관리하는 종업원 1명 이상 또는 국민연금 가입의무대상 종업원 1명 이상", ref: "시행규칙 제5조제1항", laws: [{ text: "mRule5", show: ["1"] }] },
+      { label: "신규(업주)", value: "영업 개시 전", ex: true, sub: "영업주 변경·지위승계는 신고 수리 전, 안전시설 설치신고나 내부구조 변경신고를 한 경우 완공신고 전", ref: "시행규칙 제5조제3항제1호가목", laws: [{ text: "mRule5", show: ["3.1.가"], lead: "3" }] },
+      { label: "신규(종업원)", value: "업무 종사 전", ref: "시행규칙 제5조제3항제1호나목", laws: [{ text: "mRule5", show: ["3.1.나"], lead: "3" }] },
+      { label: "보수", value: "2년 이내 1회 이상", sub: "직전 교육을 받은 달의 마지막 날부터", ref: "시행규칙 제5조제3항제3호", laws: [{ text: "mRule5", show: ["3.3"], lead: "3" }] },
+      { label: "수시(위반 적발)", value: "3개월 이내", sub: "적발된 날부터. 안전시설 기준 위반은 과태료 부과대상인 경우에 한정", ref: "시행규칙 제5조제3항제2호", laws: [{ text: "mRule5", show: ["3.2"], lead: "3" }] },
+      { label: "교육 면제", value: "다른 교육 이수 연도", sub: "그해에 소방안전관리자 강습·실무교육이나 위험물안전관리자 교육을 받은 경우", ref: "법 제8조제1항 단서", laws: [{ text: "mAct8", show: ["1"] }] },
+      { head: "보험·사고 보고", tone: "gray" },
+      { label: "화재배상책임보험", value: "의무 가입", sub: "다중이용업주에게 과실이 없는 경우에도 배상하는 보험", ref: "법 제13조의2제1항", laws: [{ text: "mAct13_2", show: ["1"] }] },
+      { label: "보험금액(사망)", value: "1명당 1억5천만원", ref: "시행령 제9조의3제1항제1호", laws: [{ text: "mDecree9_3", show: ["1.1"], lead: "1" }] },
+      { label: "보험금액(재산)", value: "1건당 10억원", ref: "시행령 제9조의3제1항제4호", laws: [{ text: "mDecree9_3", show: ["1.4"], lead: "1" }] },
+      { label: "보험 증명서 제출", value: "영업주 변경·신고 시", sub: "영업주를 변경했거나 안전시설 설치·완공신고 등을 하는 경우 소방서에 제출", ref: "법 제13조의3제1항", laws: [{ text: "mAct13_3", show: ["1"] }] },
+      { label: "사고 보고", value: "즉시", sub: "사망, 부상·중독, 화재·폭발, 비상구 추락. 전화·팩스·정보통신망 등으로 소방서에 보고", ref: "법 제14조의2, 시행령 제9조의6", laws: [{ text: "mAct14_2", show: ["1"] }, { text: "mDecree9_6", show: ["1", "2"] }] },
+    ],
+    links: [],
+  },
+  {
+    id: "multi-penalty", field: "다중이용업소", tab: "과태료", title: "다중이용업소 과태료·이행강제금", desc: "안전시설, 비상구, 교육·점검·보험 위반",
+    omit: [],
+    rows: [
+      { head: "안전시설" },
+      { label: "미설치", value: "300만원", ref: "시행령 별표 6 제2호나목3)", laws: [{ text: "mDecreeB6", show: ["2.나.3"], lead: "2.나" }] },
+      { label: "고장상태 방치", value: "200만원", sub: "펌프 고장, 수신반·제어반 전원 차단, 비상전원 차단, 배관 밸브 잠금", ref: "시행령 별표 6 제2호나목2)", laws: [{ text: "mDecreeB6", show: ["2.나.2"], lead: "2.나" }] },
+      { label: "경미한 위반 2회 이상", value: "100만원", ref: "시행령 별표 6 제2호나목1)", laws: [{ text: "mDecreeB6", show: ["2.나.1"], lead: "2.나" }] },
+      { label: "비상구 폐쇄·훼손·변경", value: "100·200·300만원", sub: "1회, 2회, 3회 이상", ref: "시행령 별표 6 제2호나목4)", laws: [{ text: "mDecreeB6", show: ["2.나.4"], lead: "2.나" }] },
+      { label: "피난통로 물건 적치", value: "100·200·300만원", sub: "1회, 2회, 3회 이상", ref: "시행령 별표 6 제2호나목5)", laws: [{ text: "mDecreeB6", show: ["2.나.5"], lead: "2.나" }] },
+      { label: "비상구 추락방지 미비", value: "300만원", ref: "시행령 별표 6 제2호라목", laws: [{ text: "mDecreeB6", show: ["2.라"] }] },
+      { label: "실내장식물 기준 위반", value: "300만원", ref: "시행령 별표 6 제2호마목", laws: [{ text: "mDecreeB6", show: ["2.마"] }] },
+      { head: "신고·점검·교육·보험", tone: "green" },
+      { label: "설치신고 미이행", value: "100만원", sub: "신고하지 않고 안전시설을 설치하거나 내부구조를 변경한 경우", ref: "시행령 별표 6 제2호다목1)·2)", laws: [{ text: "mDecreeB6", show: ["2.다.1", "2.다.2"], lead: "2.다" }] },
+      { label: "완공신고 미이행", value: "100·200·300만원", sub: "1회, 2회, 3회 이상", ref: "시행령 별표 6 제2호다목3)", laws: [{ text: "mDecreeB6", show: ["2.다.3"], lead: "2.다" }] },
+      { label: "정기점검 위반", value: "100·200·300만원", sub: "1회, 2회, 3회 이상. 점검 미실시, 점검결과서 미작성·거짓 작성, 점검결과서 미보관", ref: "시행령 별표 6 제2호자목", laws: [{ text: "mDecreeB6", show: ["2.자"] }] },
+      { label: "소방안전교육 미이수", value: "100·200·300만원", sub: "1회, 2회, 3회 이상. 종업원이 교육을 받도록 하지 않은 경우도 해당", ref: "시행령 별표 6 제2호가목", laws: [{ text: "mDecreeB6", show: ["2.가"] }] },
+      { label: "보험 미가입", value: "100만~300만원", sub: "10일 이하 100만원, 11일째부터 기간에 따라 가산", ref: "시행령 별표 6 제2호차목", laws: [{ text: "mDecreeB6", show: ["2.차"] }] },
+      { head: "그 밖", tone: "gray" },
+      { label: "피난안내도·영상물 미비치", value: "100·200·300만원", sub: "1회, 2회, 3회 이상", ref: "시행령 별표 6 제2호아목", laws: [{ text: "mDecreeB6", show: ["2.아"] }] },
+      { label: "피난·방화시설 폐쇄 등", value: "100·200·300만원", sub: "1회, 2회, 3회 이상", ref: "시행령 별표 6 제2호사목", laws: [{ text: "mDecreeB6", show: ["2.사"] }] },
+      { label: "내부구획 기준 위반", value: "100·200·300만원", sub: "1회, 2회, 3회 이상", ref: "시행령 별표 6 제2호바목", laws: [{ text: "mDecreeB6", show: ["2.바"] }] },
+      { label: "사고 미보고·거짓 보고", value: "200만원", ref: "시행령 별표 6 제2호거목", laws: [{ text: "mDecreeB6", show: ["2.거"] }] },
+      { label: "조치명령 불이행", value: "200만~1천만원", sub: "과태료가 아닌 이행강제금. 명령을 이행할 때까지 매년 2회 범위에서 반복 부과", ref: "시행령 별표 7, 법 제26조", laws: [{ text: "mDecreeB7", show: ["2"] }, { text: "mAct26", show: ["1", "4"] }] },
+      { label: "과태료 감경", value: "2분의 1 범위", ex: true, sub: "감경 사유에 해당하는 경우. 과태료 체납자는 제외", ref: "시행령 별표 6 제1호다목", laws: [{ text: "mDecreeB6", show: ["1.다"] }] },
     ],
     links: [],
   },
 ];
 
 const keyLawState = { topic: "target" };
+const keyLawFieldOf = (topic) => topic.field || KEY_LAW_FIELDS[0];
 
 // 카드 밑에 펼쳐지는 조문 원문 한 칸
 function buildKeyLawPanel(law, omit) {
-  const text = KEY_LAW_TEXT[law.text];
+  const text = KEY_LAW_TEXT[law.text] || KEY_LAW_DATA[law.text]; // KEY_LAW_DATA: assets/key-law-data.js
   const source = KEY_LAW_SRC[text.src];
+  const unit = text.unit || "차";
   const gap = `<span class="lawtx-gap">(중략)</span>`;
   const isTarget = (key) => key === law.lead || law.show.some((s) => key === s || key.startsWith(s + "."));
   const fine = (v) => {
     const n = v.split("/");
-    return `<span class="klaw-fine">${n.length === 3 ? `1차 ${n[0]} · 2차 ${n[1]} · 3차 이상 ${n[2]}만원` : `${v}만원`}</span>`;
+    return `<span class="klaw-fine">${n.length === 3 ? `1${unit} ${n[0]} · 2${unit} ${n[1]} · 3${unit} 이상 ${n[2]}만원` : /^[\d,]+$/.test(v) ? `${v}만원` : v}</span>`;
   };
   const path = source.name.replace(/ /g, "");
-  const table = /^별표 (\d+)/.exec(text.art);
+  const table = /^별표 (\d+(?:의\d+)?)/.exec(text.art);
   const href = "https://www.law.go.kr/" + (table ? `법령별표서식/(${path},별표${table[1]})` : `법령/${path}/${text.art.split("(")[0]}`);
 
   const box = document.createElement("div");
   box.className = "klaw-law";
   box.innerHTML = `
-    <div class="lawtx-name">${source.name}</div>
-    <div class="lawtx-art">${text.art}</div>
+    <div class="klaw-lawhead">
+      <span class="klaw-tag">법령 원문</span>
+      <div class="lawtx-name">${source.name}</div>
+      <div class="lawtx-art">${text.art}</div>
+    </div>
     <label class="lawtx-check"><input type="checkbox" checked>해당하는 부분만 보기</label>
     <div class="lawtx-body"></div>
     <a class="lawtx-link" href="${href}" target="_blank" rel="noopener">법제처에서 보기</a>
@@ -5285,7 +5551,7 @@ function buildKeyLawPanel(law, omit) {
     body.classList.toggle("full", !only);
     if (only) body.removeAttribute("tabindex"); else body.tabIndex = 0;
     const notes = [];
-    if (cut) notes.push("(중략)된 내용은 위 체크를 풀면 보입니다.");
+    if (cut) notes.push("(중략)된 내용은 위 체크를 해제하면 표시됩니다.");
     if (!only && text.part) notes.push(text.part);
     notes.push(`시행 ${source.eff} · ${source.no}`);
     box.querySelector(".lawtx-date").innerHTML = notes.join("<br>");
@@ -5297,7 +5563,11 @@ function buildKeyLawPanel(law, omit) {
   return box;
 }
 
-// 한 줄 답. 줄을 누르면 설명과 조문 원문이 바로 펼쳐진다
+// styles.css의 .klaw-side 폭 조건과 같아야 한다
+const keyLawWide = window.matchMedia("(min-width: 960px)");
+keyLawWide.addEventListener("change", () => renderKeyLaw());
+
+// 한 줄 답. 줄을 누르면 설명과 조문 원문이 바로 나온다 (좁은 화면은 줄 아래, 넓은 화면은 오른쪽 칸)
 function buildKeyLawRow(row, omit) {
   const el = document.createElement("div");
   el.className = "klaw-row";
@@ -5313,6 +5583,18 @@ function buildKeyLawRow(row, omit) {
   const more = el.querySelector(".klaw-more");
   const panel = el.querySelector(".klaw-panel");
   line.addEventListener("click", () => {
+    // 넓은 화면: 목록은 그대로 두고 오른쪽 칸에 보여준다. 목록 안에서 펼치면 위쪽 원문이 닫힐 때 누른 줄이 튄다
+    if (keyLawWide.matches) {
+      document.querySelectorAll("#key-law-content .klaw-line").forEach((l) => l.setAttribute("aria-expanded", String(l === line)));
+      const side = document.querySelector("#key-law-content .klaw-side");
+      side.innerHTML = `
+        <div class="klaw-side-head"><span>${row.label}</span><strong>${row.value}</strong></div>
+        ${row.sub ? `<p>${row.sub}</p>` : ""}
+        <div class="klaw-panel"></div>`;
+      side.querySelector(".klaw-panel").append(...row.laws.map((law) => buildKeyLawPanel(law, omit)));
+      side.scrollTop = 0;
+      return;
+    }
     const open = more.hidden;
     const top = line.getBoundingClientRect().top;
     // 한 번에 하나만: 먼저 열려 있던 줄을 닫는다
@@ -5332,6 +5614,19 @@ function openKeyLawLink(target) {
     showScreen("inspection");
     return;
   }
+  if (target === "multiuse") {
+    multiuseRestart();
+    showScreen("multiuse");
+    return;
+  }
+  if (target === "multiuseSafety") {
+    explorerRuntime.mode = "multiuse-only";
+    explorerRuntime.from = "multiuseSelect";
+    applyExplorerModeUI();
+    showScreen("explorer");
+    restartMultiuseOnly();
+    return;
+  }
   state.dateCalc.mode = target;
   renderDateCalculator();
   showScreen("date");
@@ -5340,28 +5635,43 @@ function openKeyLawLink(target) {
 function renderKeyLaw() {
   const root = document.getElementById("key-law-content");
   const topic = KEY_LAW_TOPICS.find((t) => t.id === keyLawState.topic);
+  const field = keyLawFieldOf(topic);
+  const topics = KEY_LAW_TOPICS.filter((t) => keyLawFieldOf(t) === field);
   root.innerHTML = `
     <div class="klaw">
-      <div class="klaw-tabs" role="group" aria-label="자체점검 항목"></div>
-      <div class="klaw-groups"></div>
-      ${topic.note ? `<p class="klaw-note">${topic.note}</p>` : ""}
-      <div class="klaw-links"></div>
+      <div class="klaw-fields" role="group" aria-label="분야"></div>
+      <div class="klaw-tabs" role="group" aria-label="${field} 항목"></div>
+      <p class="klaw-guide">항목을 선택하면 근거 법령이 표시됩니다.</p>
+      <div class="klaw-cols">
+        <div>
+          <div class="klaw-groups"></div>
+          ${topic.note ? `<p class="klaw-note">${topic.note}</p>` : ""}
+          <div class="klaw-links"></div>
+        </div>
+        <aside class="klaw-side" aria-label="근거 법령" aria-live="polite"><p class="klaw-empty">선택한 항목의 근거 법령이 표시됩니다.</p></aside>
+      </div>
     </div>`;
   root.scrollTop = 0;
   const wrap = root.firstElementChild;
-  const tabs = wrap.querySelector(".klaw-tabs");
-  KEY_LAW_TOPICS.forEach((t) => {
+  const addTab = (box, label, pressed, topicId) => {
+    const parent = wrap.querySelector(box);
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = t.tab;
-    btn.setAttribute("aria-pressed", String(t === topic));
+    btn.textContent = label;
+    btn.setAttribute("aria-pressed", String(pressed));
     btn.addEventListener("click", () => {
-      keyLawState.topic = t.id;
+      keyLawState.topic = topicId;
+      // 새로 그리는 동안, 또는 새 내용이 짧을 때 페이지가 줄어 화면이 위로 올라가지 않게 높이를 확보한다
+      const y = window.scrollY;
+      root.style.minHeight = y > 0 ? `${Math.ceil(window.innerHeight - root.getBoundingClientRect().top)}px` : "";
       renderKeyLaw();
-      document.querySelector('#key-law-content .klaw-tabs [aria-pressed="true"]').focus({ preventScroll: true });
+      window.scrollTo({ top: y, behavior: "instant" });
+      document.querySelector(`#key-law-content ${box} [aria-pressed="true"]`).focus({ preventScroll: true });
     });
-    tabs.appendChild(btn);
-  });
+    parent.appendChild(btn);
+  };
+  KEY_LAW_FIELDS.forEach((f) => addTab(".klaw-fields", f, f === field, KEY_LAW_TOPICS.find((t) => keyLawFieldOf(t) === f).id));
+  topics.forEach((t) => addTab(".klaw-tabs", t.tab, t === topic, t.id));
   const groups = wrap.querySelector(".klaw-groups");
   let group;
   topic.rows.forEach((row) => {
@@ -5385,6 +5695,7 @@ function renderKeyLaw() {
 
 function openKeyLaw(topicId) {
   keyLawState.topic = topicId || KEY_LAW_TOPICS[0].id;
+  document.getElementById("key-law-content").style.minHeight = "";
   renderKeyLaw();
   showScreen("keyLaw");
 }
@@ -21093,7 +21404,7 @@ function goToRgGuideSection(tab, sectionId) {
     },
     ...KEY_LAW_TOPICS.map((t) => ({
       icon: "i-highlight:blue", title: t.title, desc: "핵심 법령 · " + t.desc,
-      keywords: ["핵심 법령", "자체점검", "법령", "원문", t.title, t.desc],
+      keywords: ["핵심 법령", keyLawFieldOf(t), "법령", "원문", t.title, t.desc],
       action: () => openKeyLaw(t.id),
     })),
   ];

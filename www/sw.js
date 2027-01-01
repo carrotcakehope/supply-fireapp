@@ -1,9 +1,10 @@
-const CACHE = 'fireapp-v519';
+const CACHE = 'fireapp-v520';
 
 const PRECACHE_FILES = [
   './index.html',
   './styles.css',
   './app.js',
+  './assets/key-law-data.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -21,7 +22,7 @@ const PRECACHE_FILES = [
   './assets/pets/mailpup/summon-face.png',
 ];
 
-const NETWORK_FIRST = ['index.html', 'app.js', 'citizen.js', 'styles.css', 'common.css', 'edu-data.js', 'manifest.json', 'manifest-citizen.json', 'facilities-data-v2.js', 'facilities.js', 'holidays.json', 'chat streaming.html', 'intro.html', 'intro-mobile.html'];
+const NETWORK_FIRST = ['index.html', 'app.js', 'citizen.js', 'styles.css', 'common.css', 'edu-data.js', 'manifest.json', 'manifest-citizen.json', 'facilities-data-v2.js', 'facilities.js', 'key-law-data.js', 'holidays.json', 'chat streaming.html', 'intro.html', 'intro-mobile.html'];
 
 self.addEventListener('install', e => {
   e.waitUntil(
