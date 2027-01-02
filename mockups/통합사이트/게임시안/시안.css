@@ -1,4 +1,4 @@
-@import url("../../../ilgu/common.css");
+@import url("../../../../../ilgu-site/site/common.css");
 body{padding-bottom:32px}
 main{max-width:560px;margin:0 auto;padding:0 16px}
 .top{display:flex;align-items:baseline;gap:16px;padding:10px 0 6px}

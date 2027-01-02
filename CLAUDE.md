@@ -7,6 +7,8 @@
 - **그래서 app.js/index.html/styles.css 등 웹 코드 수정은 `웹배포.bat`만 돌리면 폰 앱에도 즉시 반영된다. APK 재설치 불필요.**
 - **APK 재빌드·재설치를 시키지 말 것.** capacitor 네이티브 설정/플러그인/MainActivity를 바꿀 때만 (거의 없음). 코드 버그 수정은 무조건 웹배포로 끝.
 - `server.url`이 빠지면 번들 방식이 되어 ① APK가 245MB 이미지까지 떠안아 ~283MB로 비대해지고 ② 웹배포가 앱에 안 먹혀 매번 283MB 재설치 지옥이 된다. (2026-04~05 실제로 이 일이 났었음: server.url 제거됨 → 번들 APK 설치 → 재설치 지옥. server.url 복구로 해결.)
+- **일구 사이트와 화재출동 게임은 이 저장소에 없다(2027-01-02에 떼어 냄).** 원본은 `claude/ilgu-site/site`, 주소는 `https://fire-assistant.github.io/ilgu`, 배포는 `ilgu-site/일구_웹배포.bat`. 여기 `ilgu/`에는 옛 주소를 새 주소로 넘기는 파일 3개만 있다. 지우지도 말고, 일구를 다시 넣지도 말 것.
+
 ## 뒤로가기(back) 구조와 한계 — 또 헤매지 말 것
 
 - **원격 로드 APK에는 Capacitor 네이티브 브리지가 주입되지 않는다** (원격 페이지에서 `window.Capacitor === undefined`, `window.AndroidBack === undefined`로 확인됨, 2026-05-31). 따라서 `@capacitor/app` 의 `backButton` 리스너도, `Capacitor.Plugins.App.exitApp` 도, MainActivity가 추가하는 JS 인터페이스도 **원격 페이지에선 못 쓴다.** 네이티브 back 핸들러 시도(=며칠 날림)는 이 구조에선 무의미. 다시 시도하지 말 것.
